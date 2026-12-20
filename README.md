@@ -1,8 +1,8 @@
-# top-car-racing (nascar-top)
+# Top Car Racing
 
-Juego de carreras arcade 3D para navegador, inspirado en la progresión y
-sensación de velocidad de Top Gear 2 y en el caos controlado de
-NASCAR Rumble. JavaScript + Three.js + Vite.
+Juego de carreras arcade 3D para navegador, con estilo visual semi
+realista, inspirado en la progresión y sensación de velocidad de Top
+Gear 2 y en el caos controlado de NASCAR Rumble. JavaScript + Three.js + Vite.
 
 **Estado:** estructura inicial creada. Todavía no hay código de juego:
 la Fase 1 (prototipo de conducción) es el siguiente paso.
