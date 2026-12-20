@@ -31,3 +31,7 @@ en el documento dueño del tema todavía es una propuesta.
 | 2026-12-20 | D-07: equipo de referencia portátil de gama media con GPU integrada, 1080p, Chrome estable | GDD §16 |
 | 2026-12-20 | D-09: Hot Hatch de clase Compact | GDD §16, vehiculos-y-balance |
 | 2026-12-20 | La carrera del MVP es de 6 participantes; los 12 autos de la ficha técnica son envolvente geométrica futura, no alcance. Los números y la paleta de cada auto viven en vehiculos-y-balance.md | Ficha técnica, GDD §2 |
+| 2026-12-20 | M01 Pacific Coast Blueprint B: el texto de la especificación y las vistas de sector mandan sobre las flechas y numeración del plano en cuanto al sentido de la vuelta (S1 → Curva de Playa a la izquierda → S2 → S3 → S4 a la derecha → meta); el plano es referencia de topología y proporciones | docs/mapas/M01/plan-desarrollo-m01.md |
+| 2026-12-20 | Contrato de pista ampliado para el M01: ancho variable, peralte, pendiente, ramas con progreso equivalente, bermas con muro derivado y superficie por franja lateral; sin cambios en la simulación de vehículos | docs/mapas/M01/plan-desarrollo-m01.md §2 |
+| 2026-12-20 | Cotas reales del M01 registradas en circuitos.md y el GDD (ancho 15–20 m, horquilla 13 m, pendientes 10–11 %) | docs/circuitos.md |
+| 2026-12-20 | M01: hero assets obligatorios (arco de roca, pérgola, mirador, pórtico de meta); boxes y gradas simples en el MVP | docs/mapas/M01/plan-desarrollo-m01.md §7 |

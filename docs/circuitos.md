@@ -14,7 +14,7 @@ Velocidad punta de referencia ~55 m/s; adherencia lateral ~1,4 g.
 | Abierta | ≥ 120 m | 40–55 m/s (sin frenar o soltar gas) | Fluye, premia el nitro |
 | Media | 70–120 m | 30–40 m/s | Frenada ligera |
 | Cerrada | 50–70 m | 25–30 m/s | Frenada fuerte, derrape |
-| Horquilla | 30–50 m | 18–24 m/s | Máximo 1 por circuito |
+| Horquilla | 12–15 m (ficha técnica; M01: 13 m) | ~13–15 m/s | Máximo 1 por circuito |
 
 Reglas generales:
 
@@ -22,26 +22,38 @@ Reglas generales:
   nitro y a los adelantamientos.
 - Visibilidad de salida de curva: la señalización anuncia la curva
   con ≥ 150 m de antelación.
-- Ancho: Pacific 14 m (3 autos en paralelo), Canyon 12 m.
-  Estrechamientos puntuales mínimo de 9 m.
-- Pendientes ≤ 8 % y peraltes ≤ 10° para que la física 2D con altura
-  tomada de la pista siga siendo fiable.
+- Ancho: Pacific 15–20 m (ver M01; 10,5 m en la Ruta B), Canyon 12 m.
+  Tramos técnicos de 10–12 m según la ficha técnica.
+- Pendientes ≤ 11 % (ficha técnica: 12–15 % como tope absoluto) y
+  peraltes del 8–10 % para que la física 2D con altura tomada de la
+  pista siga siendo fiable.
 - Tiempo por vuelta objetivo: Pacific ~70 s, Canyon ~90 s con el auto
   de referencia.
 
 ## Pacific Coast — introductorio
 
-Costa tropical, asfalto, soleado. ~2,5 km, dificultad fácil, ancho
-14 m.
+**Definición vigente: Mapa 01, Blueprint B** («Enlace de Bahía con
+Atajo Técnico»), en
+[docs/mapas/M01](mapas/M01/M01_track_spec_pacific_coast_blueprint_b.md);
+plan de desarrollo en
+[plan-desarrollo-m01.md](mapas/M01/plan-desarrollo-m01.md). Medidas
+registradas (aprobadas el 2026-12-20): vuelta de ~2 520 m por la Ruta A;
+ancho 20 m en la salida (16 m al entrar en la Curva de Playa), 15 m en la
+Ruta A, 10,5 m en la Ruta B y 11,5 m en la horquilla; bermas de 2–2,5 m;
+Curva de Playa R ≈ 34 m, horquilla R = 13 m, curva final peraltada R ≈ 48 m;
+bajada del 10 %, subida del 11 %, peralte 8–10 %; gálibo de la pérgola
+≥ 6 m; parrilla 3 × 4 (MVP: 6 plazas). Facetas de esta sección que se
+mantienen: dificultad fácil, soleado, 3 vueltas.
 
-- **Trazado:** circuito cerrado con curvas abiertas y 3–4 curvas
-  cerradas; una recta de meta larga paralela al mar.
-- **Ruta alternativa:** camino costero secundario de ~150 m en tierra
-  compacta; entra por una curva media y sale a la recta trasera.
-  Ahorra ~1,5 s al auto que lo toma limpio; fuera de la línea es más
-  lento.
-- **Obstáculos:** conos y barriles agrupados en 2–3 puntos con espacio
-  para esquivar.
+- **Trazado:** cuatro sectores: S1 salida y Curva de Playa, S2
+  bifurcación Ruta A / Ruta B, S3 bajada, horquilla y subida, S4 curva
+  final peraltada hacia la meta.
+- **Ruta alternativa (Ruta B):** atajo costero estrecho (10,5 m) pegado
+  al acantilado, bajo una pérgola; más corta pero castiga el error.
+  La ventaja objetivo es de ~1–2 s con ejecución limpia, sin
+  potenciadores en su interior.
+- **Obstáculos:** balizas flexibles en la punta de la bifurcación y
+  rocas decorativas fuera de la calzada.
 - **Enseña:** aceleración y frenado, giro, uso del nitro, recuperación
   tras salirse (arcén amplio y perdonador), checkpoints y vueltas.
 - **Pickups:** 2 cápsulas de nitro por vuelta (una en la ruta

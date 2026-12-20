@@ -248,7 +248,7 @@ usa nombres, logos y patrocinadores **ficticios** con tipografía retro.
 | Trazado | Curvas abiertas y algunas cerradas | Curvas cerradas, desniveles, cambio de superficie |
 | Rutas alternativas | Camino costero secundario | Túnel minero y desvío secundario |
 | Obstáculos | Sencillos | Rocas controladas |
-| Longitud / ancho | ~2,5 km / 14 m | ~3 km / 12 m |
+| Longitud / ancho | ~2,52 km / 15–20 m (Ruta B 10,5 m) | ~3 km / 12 m |
 
 Las rutas alternativas se diseñan con **tiempo equilibrado**: la
 alternativa es más corta pero más exigente (tierra, túnel, curva
