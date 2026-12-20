@@ -18,7 +18,7 @@ Plantilla de tarea: sección 7.1 del documento maestro.
 | TASK-006 | Hot Hatch procedural v0 (silueta, ADN, ruedas) | Mell | Gemini 2 | Review |
 | TASK-013 | Cámara D-01 + panel lil-gui `?debug=1` + HUD debug | Mell | Gemini 2 | Review |
 | TASK-005 | Validación de conducción (Gate G1) | Director + Mell | Gemini 2 | Ready |
-| TASK-007 | Hot Hatch v1 (paneles, librea ficticia, FPS con 6 autos) | Mell | Gemini 2 | Backlog |
+| TASK-007 | Hot Hatch v1 (paneles, librea ficticia, FPS con 6 autos) | Mell | Director | In Progress (rama `feature/hot-hatch-design`) |
 | TASK-MAP-01 | Pacific Coast (TrackDef + vista) | Antigravity | Mell | Ready |
 | TASK-MAP-02 | Red Canyon (TrackDef + vista) | Antigravity | Mell | Ready |
 | TASK-015 | IA rival | Mell | Gemini 2 | Backlog |
