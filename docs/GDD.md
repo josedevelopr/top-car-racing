@@ -41,7 +41,7 @@ trampas visibles y progreso perceptible tras cada carrera.
 | Elemento | Alcance |
 |---|---|
 | Circuitos | 2: Pacific Coast, Red Canyon |
-| Vehículos seleccionables | 4 (la biblia define 6; ver 7 y 16) |
+| Vehículos seleccionables | 6 de la biblia, todos disponibles desde el inicio (ver 7) |
 | Participantes | 6 (jugador + 5 IA) |
 | Vueltas | 3 |
 | Potenciadores | Nitro y escudo |
@@ -212,24 +212,25 @@ maestro). Una segunda vista queda como candidata 16.6.
 
 La biblia define **6 chasis** con ADN visual común (batería de 4 faros,
 faldones, interior de competición, jerarquía de calcomanías, pintura
-sólida 60/30/10); el MVP promete **4 seleccionables** en 4 clases de
-juego. La clase es un **arquetipo de jugabilidad**, no un estilo
+sólida 60/30/10); el MVP incluye **los 6, todos seleccionables desde
+el inicio** (decisión del director, D-02 revisada el 2026-12-20). La clase es un **arquetipo de jugabilidad**, no un estilo
 visual: los 6 autos tienen estética rally, así que `Rally` como clase
 significa «especialista en tierra», no «lleva faros auxiliares».
 
-| # | Auto (biblia) | Dorsal | Clase propuesta | MVP |
+| # | Auto (biblia) | Dorsal | Clase (perfil de atributos) | MVP |
 |---|---|---|---|---|
-| 1 | Hot Hatch (equilibrado) | #7 | Compact | Sí, auto inicial |
+| 1 | Hot Hatch (equilibrado) | #7 | Compact | Sí, recomendado como primer auto |
 | 2 | Coupé Ligero (rey de las curvas) | #3 | Sport | Sí |
-| 3 | GT Europeo (drift y punta) | #5 | Sport (variante) | v0.2 / desbloqueable |
+| 3 | GT Europeo (drift y punta) | #5 | Sport (variante) | Sí |
 | 4 | Sedán Turbo AWD (todoterreno) | #9 | Rally | Sí |
 | 5 | Muscle Car de rally (fuerza bruta) | #12 | Muscle | Sí |
-| 6 | Superauto en cuña («Grupo B») | #2 | Sport (élite) | v0.2 / desbloqueable |
+| 6 | Superauto en cuña («Grupo B») | #2 | Sport (élite) | Sí |
 
-Los 4 del MVP cubren las 4 clases sin ampliar alcance; los 2 restantes
-son el contenido natural de la v0.2 y de la escalada de series
-(candidata 16.8). Decisión D-02 aprobada el 2026-12-20, coherente con la
-recomendación de la sección 17.5 del maestro.
+Las 4 clases del maestro §3.2 quedan como **perfiles de atributos**
+(Sport agrupa tres autos). Todo el contenido de balance, modelado y
+pruebas se multiplica por 6: ver el efecto en el plan (arquitectura
+§15, TASK-031) y el aviso de riesgo en la sección 14. La escalada de
+series (candidata 16.8) deja de ser necesaria para repartir autos.
 
 Las tablas de tiers relativos, dimensiones y datos de cada auto viven
 en [vehiculos-y-balance.md](vehiculos-y-balance.md), único dueño de
@@ -350,6 +351,14 @@ referencia (a definir, D-07); simulación consistente a cualquier tasa
 de refresco; carga inicial < 5 s en conexión estándar; sin errores de
 consola.
 
+**Riesgo de alcance por la flota de 6:** frente al plan original de 4
+autos hay 2 chasis más que modelar, balancear y probar (6 × 2 combos de
+circuito en la pasada de balance). La estimación de 26–39 días del
+maestro §8 no se ha recalculado; se revisa tras el Gate G1, cuando haya
+datos reales de cuánto cuesta producir un auto. Mitigación: el
+constructor procedural y el ADN común se parametrizan para que cada auto
+adicional sea sobre todo datos.
+
 **Gates de producción** (el director decide el paso entre fases):
 
 | Gate | Condición | Cuándo |
@@ -370,7 +379,7 @@ definida en [arquitectura-tecnica.md](arquitectura-tecnica.md) §13.
 
 | # | Hallazgo | Tratamiento |
 |---|---|---|
-| 1 | Biblia: 6 autos; maestro: 4 seleccionables | 4 + 2 desbloqueables o v0.2 (D-02) |
+| 1 | Biblia: 6 autos; maestro original: 4 seleccionables | Resuelto: 6 seleccionables, todos libres (D-02 revisada); el maestro ya está actualizado |
 | 2 | Biblia: Hot Hatch tricolor italiano; plano del director: arena / verde oscuro | Una manda, la otra es librea alternativa (D-04) |
 | 3 | Biblia: Hot Hatch con «excelente aceleración y máxima agilidad»; maestro: Compact «sin atributo sobresaliente» | Hot Hatch = buen todoterreno, nunca el mejor en un atributo (tiers en vehiculos-y-balance) |
 | 4 | Biblia: el Sedán AWD «mantiene agarre en lluvia»; maestro: sin clima dinámico | La lluvia queda fuera; se expresa solo como grip en tierra |
@@ -387,7 +396,7 @@ definida en [arquitectura-tecnica.md](arquitectura-tecnica.md) §13.
 | ID | Decisión | Recomendación | Bloquea |
 |---|---|---|---|
 | D-01 | Perspectiva de cámara | **Aprobada 2026-12-20:** persecución híbrida; sin cabina | — |
-| D-02 | Flota del MVP | **Aprobada 2026-12-20:** 4 de 6 (Hot Hatch, Coupé, Sedán AWD, Muscle) | — |
+| D-02 | Flota del MVP | **Aprobada 2026-12-20 (revisada):** los 6 autos de la biblia, todos libres desde el inicio | — |
 | D-03 | Estilo artístico | **Aprobada 2026-12-20:** semi realista (PBR, pintura sólida con barniz) | — |
 | D-04 | Paleta y librea del Hot Hatch | Biblia manda; plano como librea alternativa; equipo ficticio | TASK-007 |
 | D-05 | Control inicial | Teclado en MVP; abstracción de mando desde el día 1 | TASK-003 |

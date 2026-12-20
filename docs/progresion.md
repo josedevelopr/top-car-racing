@@ -73,15 +73,17 @@ cada horizonte:
 | Largo plazo | Completar el campeonato sin salirte de pista |
 
 Decisión abierta: recompensa de largo plazo del MVP con solo 2
-circuitos y 4 autos (candidatas: librea especial, auto desbloqueable de
-la biblia —GT Europeo o Cuña— como premio del campeonato).
+circuitos y 6 autos libres desde el inicio (candidatas: librea especial,
+paleta exclusiva de la biblia o un reto de campeonato con carrera
+limpia; ya no hay autos que desbloquear).
 
 ## Desbloqueos (candidata 16.8)
 
-Por defecto los 4 autos están disponibles desde el inicio. El guardado
-incluye `unlockedCars` como gancho: si el director decide que algunos
-se ganan, no se rehace el sistema. **Esto debe decidirse antes de
-balancear la economía.**
+Decidido (D-02 revisada): los 6 autos están disponibles desde el
+inicio. El guardado mantiene `unlockedCars` como gancho (con los 6 por
+defecto) por si una versión posterior introduce desbloqueos sin rehacer
+el sistema. Con la flota completa libre, el valor económico del juego
+recae en las mejoras, no en comprar autos.
 
 ## Datos de guardado
 

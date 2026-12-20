@@ -12,8 +12,10 @@ en el documento dueño del tema todavía es una propuesta.
 | 2026-12-19 | Rama principal: `master`, siempre en estado válido | README |
 | 2026-12-19 | Vehículos modelados de forma procedural en Three.js desde tablas de dimensiones propias, método de la skill model-procedural-3d-cars (MIT) recortado a alcance arcade | Documento maestro, sección 17 |
 | 2026-12-19 | Vehículo 01 «El Hot Hatch» como primer auto, desde plano borrador del director; marcas y franquicias ajenas del borrador no entran al juego | Documento maestro, sección 17 |
+| 2026-12-19 | Flota de 6 autos según la biblia de diseño, en vez de los 4 vehículos iniciales del MVP | Documento maestro, secciones 3.1, 3.2 y 17 |
+| 2026-12-19 | Paleta del Hot Hatch: manda la biblia (blanco, verde esmeralda, rojo vivo); el plano arena/verde es solo referencia de silueta | Documento maestro, sección 17 |
 | 2026-12-20 | D-01: cámara de persecución híbrida (lectura clásica con comportamiento dinámico), sin vista de cabina en el MVP | GDD §5 |
-| 2026-12-20 | D-02: flota del MVP de 4 autos: Hot Hatch (Compact), Coupé Ligero (Sport), Sedán Turbo AWD (Rally) y Muscle Car (Muscle); GT Europeo y Superauto en cuña quedan para v0.2 o desbloqueables | GDD §7, docs/vehiculos-y-balance.md |
+| 2026-12-20 | D-02 (revisada): flota del MVP de **6 autos** de la biblia, **los 6 disponibles desde el inicio**. Sustituye a la versión de 4 autos aprobada ese mismo día y confirma la decisión del director del 2026-12-19; las clases quedan como perfiles de atributos | GDD §7, docs/vehiculos-y-balance.md |
 | 2026-12-20 | D-10: el nombre del juego es **Top Car Racing**; sustituye a «nascar-top» y elimina el riesgo de marca. «NASCAR Rumble» sigue citado solo como referencia de diseño | README, GDD §1 |
 | 2026-12-20 | D-03: estilo artístico **semi realista** (iluminación PBR, proporciones y materiales creíbles, pintura sólida con barniz, sin texturas fotográficas ni suciedad pesada en el MVP). La conducción sigue siendo arcade. Nivel exacto de detalle por confirmar en el vertical slice (G5) | GDD §13, docs/arte-audio-ui.md |
 | 2026-12-20 | Estructura de `src/` aprobada, incluida la adición de `src/render/` y las subcarpetas `*/view/` (T-01) | docs/arquitectura-tecnica.md §3 |

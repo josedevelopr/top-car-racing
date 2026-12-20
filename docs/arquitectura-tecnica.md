@@ -507,7 +507,7 @@ derrape) se activan por snapshot y se desactivan con la calidad baja.
 { version: 1,
   credits: 0,
   selectedCar: 'hot-hatch',
-  unlockedCars: ['hot-hatch','coupe','sedan-awd','muscle'],   // gancho 16.8
+  unlockedCars: ['hot-hatch','coupe','gt','sedan-awd','muscle','wedge'],   // gancho 16.8
   upgrades: { 'hot-hatch': { engine:0, tires:0, brakes:0, nitro:0 } },
   difficulty: { skill: 0.5, recent: [] },                      // gancho 16.3
   championship: { round:0, points:0, inProgress:false },
@@ -640,7 +640,7 @@ sigue la plantilla del maestro §7.1 con archivos permitidos explícitos.
 | 028 | `RankingSystem` con ramas y flujo de fin de carrera | Muse | Gemini 2 | 018, 026 |
 | 029 | Perfiles de IA y gestos firma (datos) | Gemini 1 | Claude | 026 |
 | 030 | `tools/simulate-race` y pruebas IA headless | Muse | Gemini 2 | 026, 028 |
-| 031 | Vehículos 2–4 (Coupé, Sedán AWD, Muscle) y tabla de balance | Gemini 1 datos / Muse | Gemini 2 | 007, 004 |
+| 031 | Vehículos 2–6 (Coupé, GT, Sedán AWD, Muscle, Cuña): datos, modelo y tabla de balance; conviene partirla en tareas por auto | Gemini 1 datos / Muse | Gemini 2 | 007, 004 |
 
 ### Fase 4 — Gameplay y progresión (gate G4)
 

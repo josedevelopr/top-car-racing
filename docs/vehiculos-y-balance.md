@@ -13,21 +13,23 @@ tras el primer controlador (documento maestro, sección 3.2).
 Atributos configurables por vehículo: `maxSpeed`, `acceleration`,
 `braking`, `handling`, `grip`, `driftControl`, `nitroCapacity`.
 
-## Flota completa y asignación de clases (D-02, aprobada 2026-12-20)
+## Flota y asignación de clases (D-02 revisada, 2026-12-20)
 
 La [biblia](01-biblia-de-diseno-de-vehiculos.md) define 6 chasis; el
-MVP promete 4 seleccionables. Aprobado: 4 en el MVP, 2 en v0.2 o como
-desbloqueables. La clase es un arquetipo de jugabilidad; todos los
-autos comparten el ADN visual rally.
+maestro original prometía 4. **Decisión del director: el MVP incluye
+los 6, todos seleccionables desde el inicio.** Las clases del maestro
+(Compact, Muscle, Rally, Sport) son perfiles de atributos, no estilos
+visuales; todos los autos comparten el ADN visual rally. Sport agrupa
+tres autos.
 
 | # | Auto | Dorsal | Clase | MVP | Rol en pista |
 |---|---|---|---|---|---|
 | 1 | Hot Hatch | #7 | Compact | Sí (inicial) | Fácil de controlar, ágil en curva cerrada |
 | 2 | Coupé Ligero | #3 | Sport | Sí | Mejor `handling`; castiga los errores |
-| 3 | GT Europeo | #5 | Sport (variante) | v0.2 | Punta alta y derrapes largos |
+| 3 | GT Europeo | #5 | Sport (variante) | Sí | Punta alta y derrapes largos |
 | 4 | Sedán Turbo AWD | #9 | Rally | Sí | Estable en tierra y cambios de rasante |
 | 5 | Muscle Car de rally | #12 | Muscle | Sí | Potencia en recta; frenar con antelación |
-| 6 | Superauto en cuña | #2 | Sport (élite) | v0.2 (desbloqueable) | Máximo rendimiento, exigente |
+| 6 | Superauto en cuña | #2 | Sport (élite) | Sí | Máximo rendimiento, exigente |
 
 Referencias reales de la biblia (modelos, marcas, patrocinadores) son
 solo inspiración interna: el juego usa nombres, logos y patrocinadores
@@ -121,8 +123,10 @@ del auto a ras de suelo.
 
 Pasos de rueda ensanchados tipo caja, alerón trasero de doble plano,
 batería de 4 faros auxiliares, toma de aire en el techo, faldones de
-goma, rines multipalo blancos, paleta arena / verde oscuro / negro
-con acentos rojos y dorsal #7 en el plano; la biblia pide blanco con
-verde y rojo italianos para este auto: conflicto por resolver. Emblemas, patrocinadores y referencias
+goma y rines multipalo blancos. Paleta vigente por decisión del
+director (2026-12-19): la de la biblia — base blanco puro, franjas
+verde esmeralda y rojo vivo, faldones rojos — y dorsal #7. La paleta
+arena/verde del plano queda descartada como color y el plano se
+conserva solo como referencia de silueta y equipamiento. Emblemas, patrocinadores y referencias
 de franquicias ajenas del borrador se sustituyen por equipo y
 patrocinadores ficticios propios.
