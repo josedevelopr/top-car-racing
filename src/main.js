@@ -1,2 +1,3 @@
-// Punto de entrada de Top Car Racing.
-// Pendiente: bootstrap de Three.js (TASK-003 del documento maestro).
+import {Game} from './app/Game.js';
+const game=new Game(document.getElementById('app'),document.getElementById('hud'));
+game.start();
