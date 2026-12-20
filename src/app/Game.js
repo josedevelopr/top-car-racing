@@ -11,6 +11,7 @@ import {buildVehicleMesh} from '../vehicles/view/buildVehicleMesh.js';
 import {VehicleView} from '../vehicles/view/VehicleView.js';
 import {buildTrackMesh} from '../tracks/view/buildTrackMesh.js';
 import {SceneRenderer} from '../render/SceneRenderer.js';
+import {loadEnvironment} from '../render/Environment.js';
 import {CameraRig} from '../render/CameraRig.js';
 import {RaceManager} from '../race/RaceManager.js';
 import {DebugHud} from '../ui/DebugHud.js';
@@ -27,7 +28,9 @@ export class Game{
     this.def=vehicleById(params.get('car')??'hot-hatch');
     this.track=new Track(trackDefById(params.get('track')));
     this.view=new SceneRenderer(container);
-    this.view.scene.add(buildTrackMesh(this.track));
+    this.trackView=buildTrackMesh(this.track);
+    this.view.scene.add(this.trackView);
+    loadEnvironment(this.view,'victoria_sunset_2k.hdr').catch((e)=>console.warn('HDRI no disponible, cielo plano',e));
     this.controller=new VehicleController(this.def,deriveParams(this.def));
     const slot=this.track.gridSlot(0);
     this.state=this.controller.createState('player',slot);
@@ -102,6 +105,7 @@ export class Game{
         this.cameraRig.update(this.state,1/60,
           {nitro:this.nitroOn,maxSpeed:this.controller.params.maxSpeed,groundY:ground.y});
         this.view.focus(this.state.x,ground.y,this.state.z);
+        this.trackView.userData.tick?.(now/1000);
         this.view.render();
         const stats=this.view.stats;
         globalThis.__perf={fps:this.fps,...stats};

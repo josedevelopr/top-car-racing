@@ -112,53 +112,70 @@ toman con la cámara de persecución real, no desde arriba.
 
 ## 5.1 Estado de implementación (rama `feat/m01-pacific-coast`)
 
-**Hecho (WP1–WP5):**
+**Hecho (WP1–WP9, primera pasada de arte):**
 
 - **Contrato** (`bakeTrack`, `Track`, `schemas`, `contracts`): `widthProfile`,
   `bankingProfile`, `shoulder`, `curbs`, `escapes`, `branches` (Ruta B con
-  progreso equivalente e histéresis), `terrain`; superficies `coastal` y
-  `shoulder`; `Collision` coloca el muro tras la berma de cada lado.
-- **Trazado:** `tools/m01-layout.js` define el circuito con rectas y arcos
-  de radio exacto, cierra bucle y altura por resolución (no por dibujo) y
-  `tools/gen-m01.js` genera `src/data/tracks/pacific-coast.js`. Para
-  cambiar el trazado se edita el layout y se corre `npm run gen-m01`; el
-  archivo de datos no se edita a mano.
-- **Medidas logradas:** longitud 2 523,7 m (±5 % de 2 520); radio mínimo
-  12,8 m (horquilla); pendiente máxima 11,1 %; peralte 9 % en S4; ancho
-  20 → 16 → 15 → 11,5 → 20 m; Ruta B 10,5 m y 50 m más corta que la A
-  (333 m), separadas ≥ 12,75 m lejos de la bifurcación.
-- **Vista:** calzada con ancho variable y peralte, pianos, bermas, líneas
-  de borde, barreras, Ruta B, terreno que sigue la cota y mar plano
-  provisional; el auto y la cámara siguen cota, cabeceo y balanceo.
-  70–75 draw calls y ~75 k triángulos (presupuesto 120–150).
-- **Comprobación:** `tests/m01.test.js` (especificación), `tests/m01-drive.test.js`
-  y `npm run drive-lap`: la flota completa de 6 autos da la vuelta por la
-  Ruta A y el Hot Hatch también por la B (A ≈ 91 s, B ≈ 83 s por vuelta;
-  3 vueltas ≈ 4–4,5 min).
-- **Ayuda de depuración:** con `?debug=1` queda `__game.teleport(s,d)`
-  para colocar el auto en cualquier punto.
+  progreso equivalente e histéresis), `terrain` (`cell`, `margin`,
+  `seaLevel`), `zones`; superficies `coastal` y `shoulder`; `Collision`
+  coloca el muro tras la berma de cada lado.
+- **Trazado sobre el plano:** `tools/m01-layout.js` recorre los vértices
+  del plano (píxeles, espejados para que la recta salga al este y los
+  boxes queden a la izquierda) con empalmes circulares de radio exacto
+  (Playa 34 m, final 48 m, horquilla 13 m). Escala 2,05 px/m para respetar
+  la longitud de la especificación (a 3,6 px/m el dibujo mide 1 540 m).
+  `tools/gen-m01.js` genera `src/data/tracks/pacific-coast.js` (cota,
+  ancho, peralte según el sentido de cada curva, pianos, escapes, CP1–CP10,
+  props, zonas y señalización); no se edita a mano: `npm run gen-m01`.
+- **Medidas logradas:** longitud 2 515,8 m; radio mínimo 12,8 m; pendiente
+  ≤ 11,5 %; peralte 8–9 %; ancho 20 → 16 → 15 → 11,5 → 20 m; Ruta B 10,5 m
+  y ≈ 45 m más corta que la A (472 m entre bifurcación y convergencia).
+- **Entorno (WP6):** HDRI `victoria_sunset` (iluminación de entorno, cielo,
+  dirección del sol y color de niebla sacados del propio HDRI), tone
+  mapping ACES, isla de costa irregular con acantilados y playa, mezcla
+  hierba/roca/arena en shader (roca triplanar), mar con color por
+  profundidad, espuma de orilla y oleaje por normal map procedural.
+- **Calzada y bordes:** asfalto PBR (`asphalt_track`, `worn_asphalt` en la
+  Ruta B), pianos y barreras de hormigón, bermas de grava; UV en metros.
+- **Props (WP7):** muros de neumáticos rojo/blanco en horquilla, curva de
+  S4 y curva peraltada; barriles en la punta de la bifurcación; palmeras
+  (tronco con corteza PBR y hojas con alfa) y selva instanciadas; rocas
+  costeras; farolas en la recta de meta.
+- **Estructuras (WP8):** pórtico de meta, pórtico de bifurcación (rótulos
+  Ruta A / Ruta B ATAJO 6,0 m), pérgola sobre la Ruta B (gálibo ≥ 6 m),
+  arco de roca sobre la Ruta B, boxes, gradas con público, carpas y
+  miradores. El terreno se aplana bajo las estructuras grandes.
+- **Señalización (WP9):** carteles 130/100/10 m, flechas de bifurcación,
+  chevrones del gore, flechas pintadas de S4, marcas de frenada,
+  casillas de parrilla, línea de meta a damero, banners de patrocinadores
+  ficticios y potenciadores (2 nitro + 1 escudo en la Ruta A y 1 nitro a
+  la salida de S4, solo visuales).
+- **Presupuesto medido:** ≈ 100–115 draw calls y ≈ 450–520 k triángulos
+  (presupuesto 300 draw calls y 600 k). Los mapas se reducen al cargar
+  (canvas) para respetar los 160 MB de texturas en GPU; la conversión a
+  KTX2 queda pendiente.
+- **Comprobación:** `tests/m01.test.js` (especificación),
+  `tests/m01-drive.test.js` y `npm run drive-lap`: la flota de 6 autos da
+  la vuelta por la Ruta A y el Hot Hatch también por la B (A ≈ 87 s,
+  B ≈ 85 s). Con `?debug=1` queda `__game.teleport(s,d,ramal)`.
 
 **Desviaciones respecto a la especificación / el plano:**
 
-- El bounding box del circuito es ≈ 800 × 520 m (el plano sugería
-  ≈ 650 × 330 m). Para llegar a 2 520 m con radios y rectas de la tabla,
-  el trazado paramétrico ocupa más espacio; las proporciones por zona
-  (recta de salida, Curva de Playa, S2 con bifurcación, horquilla, S4
-  peraltada) se respetan pero **no es un calco del dibujo**. Afinar la
-  forma para acercarla al plano es tarea de arte de mapas y no cambia las
-  medidas validadas.
-- La Ruta A es un desvío en S tierra adentro; la B es el atajo
-  recto. Es una reinterpretación del plano (que no distingue bien las
-  cotas): si se prefiere otra forma, se ajusta en `m01-layout.js`.
-- La ventaja de la Ruta B (≈ 8 s por vuelta con el piloto de pruebas) es
-  alta para un atajo de 50 m: queda para el balance de Fase 4 (subir el
-  castigo de agarre de `coastal` o estrechar más B).
+- El bounding box del circuito es ≈ 915 × 480 m (el plano a su escala
+  nominal sugiere ≈ 650 × 330 m con 1 540 m de longitud). Se escaló el
+  plano para cumplir la longitud de la especificación; la topología y el
+  orden de zonas son los del plano. Radios y anchos van en metros.
+- La Ruta B es el arco corto por el lado de los acantilados y la A el
+  desvío interior; la diferencia de tiempo (≈ 2,5 s) deja la B como
+  atajo con riesgo, a validar en el balance de Fase 4.
+- Los binarios de `public/assets/m01/` (≈ 46 MB) no están en el
+  repositorio todavía: sin ellos el mapa cae a colores planos (ver
+  `public/assets/CREDITS.md` y `plan-assets-m01.md` para re-descargarlos).
 
-**Pendiente:** WP6 (terreno, mar, playa) y WP7–WP9 (vegetación, hero
-assets, señalización, potenciadores y obstáculos como geometría), y WP10
-con 6 IA y checkpoints cuando existan `AIController` y la lógica de CP
-en `RaceManager` (hoy solo cuenta vueltas por `s`; los datos de CP1–CP10
-y CP4 en la Ruta B ya están en el `TrackDef`).
+**Pendiente:** conversión a KTX2, LOD de árboles, estudio de aspecto de
+palmeras y árboles (hoy son formas estilizadas), pit lane y parking
+interior, aviso de gálibo, WP10 con 6 IA y CP en `RaceManager` (los datos
+CP1–CP10 y CP4 en la Ruta B ya están en el `TrackDef`).
 
 ## 6. Aceptación
 
