@@ -31,6 +31,16 @@ export async function loadVehicleModel(def,url,liveryName='sunagakure'){
     const group=new THREE.Group();group.name=def.id;
     group.add(model);
     // Adaptación a nuestro diseño: librea por materiales nombrados.
+    // Los GLB de carKit ya traen librea/decals: no superponer nada.
+    if(url.includes('carkit')){
+      const wheels={};
+      for(const key of ['fl','fr','rl','rr']){
+        const node=model.getObjectByName(`wheel_${key.toUpperCase()}`);
+        if(node)wheels[key]={steer:node,spin:node};
+      }
+      group.traverse((o)=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});
+      return {group,body:model,wheels,materials:{},livery:null,source:url};
+    }
     const liv=LIVERY[liveryName]??LIVERY.sunagakure;
     model.traverse((o)=>{
       if(!(o instanceof THREE.Mesh))return;
