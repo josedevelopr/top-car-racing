@@ -73,3 +73,31 @@ ruta de producción final.
    junto al procedural para comparar.
 4. Si la silueta convence: UVs + librea Sunagakure/tricolor +
    horneado, y recién ahí repetir el pipeline en los otros 5 autos.
+
+## Hallazgos 2026-12-20: skills y generadores procedurales
+
+- **model-procedural-3d-cars** (MengTo/Skills, MIT): la skill que ya
+  evaluamos; método de estaciones/puntos duros en Three.js. Útil como
+  método, techo semi realista.
+- **CRT/vehicle-generator** (git.crt.fyi, MIT, alpha 0.1.0): el
+  desarrollo procedural más serio encontrado. Carrocerías por
+  superficie de subdivisión desde jaulas autoradas por estilo
+  (13 estilos, hatchback incluido), paneles con gaps reales, pasos de
+  rueda recortados, mods (widebody, spoiler, hoodScoop, lightBar,
+  rollCage, mudFlaps), libreas rally, 3 LODs, rig con Ackermann,
+  colisionador y export GLB. Spec JSON con dimensiones reales.
+  Riesgo: alpha, API inestable, requiere Bun; la jaula hatchback es
+  genérica, no nuestro plano, pero se puede autorar una jaula propia.
+- **octopodas/carKit** (GitHub, MIT): taller procedural en Blender
+  con skill propia `car-modelling` para réplicas fieles desde fotos/
+  dibujos, herramientas de trazado de siluetas y comparación, export
+  GLB con AO horneado y asset.json de pivotes. Solo trae un Classic
+  Saloon; estilos de partida coupe/saloon/hatch/wagon. Requiere
+  Blender 5.x. Es el pipeline Blender ya empaquetado.
+- **vehicle-artist** (arjun988/blender-skills, MIT): skill de agente
+  para modelar vehículos en Blender vía MCP, con flujo orto →
+  blockout → paneles → UV → LOD → export. Método, no generador.
+- **Cargen Procedural Cars** (BlendAtlas, US$21): addon de Blender
+  paramétrico con ~100 partes nombradas y rig; pago y cerrado.
+- Descartados por primitivas/low-poly: cinematic-3d-asset-codegen,
+  @adatechnology/game-vehicles, threejs-vehicles (flotas instanciadas).
