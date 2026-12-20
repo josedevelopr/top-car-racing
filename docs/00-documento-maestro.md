@@ -28,7 +28,7 @@ entregables verificables.
 ### Objetivo del MVP 0.1
 
 Entregar una versión jugable que permita: - Iniciar una carrera desde un
-menú. - Seleccionar uno de cuatro vehículos. - Competir en dos
+menú. - Seleccionar uno de seis vehículos. - Competir en dos
 circuitos. - Correr contra cinco rivales controlados por IA. - Completar
 carreras de tres vueltas. - Utilizar nitro y un potenciador defensivo
 básico. - Consultar resultados y recibir recompensas. - Comprar mejoras
@@ -91,7 +91,7 @@ escenarios. - Economía compleja o monetización.
   Elemento                                                    Alcance
   --------------------------- ---------------------------------------
   Circuitos                                                         2
-  Vehículos seleccionables                                          4
+  Vehículos seleccionables                                          6
   Participantes por carrera                        6 (jugador + 5 IA)
   Vueltas por carrera                                               3
   Potenciadores                                        Nitro y escudo
@@ -127,6 +127,16 @@ estabilidad durante el derrape. - `nitroCapacity`: capacidad del nitro.
 
 Los valores concretos se definirán en una tabla de balance después de
 implementar el primer controlador.
+
+**Flota de 6 autos (decisión del director, 2026-12-19):** se trabaja
+sobre los 6 autos de la biblia de diseño
+(`docs/01-biblia-de-diseno-de-vehiculos.md`), cada uno con rol propio:
+Hot Hatch #7 (equilibrado, auto inicial), Coupé Ligero #3 (manejo),
+GT Europeo #5 (drift y velocidad), Sedán Turbo AWD #9 (todoterreno
+estable), Muscle Car de Rally #12 (fuerza bruta) y Superauto en Cuña
+#2 (extremo, sugerido desbloqueable). Las clases de la tabla anterior
+quedan como perfiles de atributos; la disponibilidad inicial o por
+desbloqueo de cada auto se define en progresión.
 
 ### 3.3. Circuito 01 --- Pacific Coast
 
@@ -1063,7 +1073,7 @@ confirmarse en playtest.
     contenido nuevo.
 -   **Encaje:** `ProgressionSystem` + HUD/menús (Fase 4).
 -   **Decisión pendiente:** ¿cuál es la recompensa de largo plazo del
-    MVP con solo 2 circuitos y 4 vehículos?
+    MVP con solo 2 circuitos y 6 vehículos?
 
 ### 16.8. Escalada de series y clases (2 votos --- usuario eliminado)
 
@@ -1205,7 +1215,8 @@ construcción. Faltan o deben corregirse:
 - **Texto y marcas de terceros:** el borrador trae emblemas y
   patrocinadores reales y referencias a una franquicia ajena en la
   librea. Nada de eso entra al juego: se sustituyen por equipo y
-  patrocinadores ficticios propios, conservando la paleta y el dorsal.
+  patrocinadores ficticios propios, con la paleta de la biblia
+  (blanco, verde esmeralda y rojo vivo) y el dorsal #7.
   La decisión de nombre de equipo y librea final es del director.
 - **Detalle que no se modela en el MVP:** textos pequeños de
   patrocinador, tornillería, motor y bajos; el interior solo como
@@ -1216,7 +1227,7 @@ construcción. Faltan o deben corregirse:
 ### 17.3. Contrato de vehículo para implementación
 
 Antes de escribir el constructor procedural deben cerrarse estas
-convenciones, que luego heredan los 4 vehículos y los rivales:
+convenciones, que luego heredan los 6 vehículos y los rivales:
 
 - **Unidades y ejes:** metros, +Y arriba, +Z hacia el morro, origen en
   el centro del auto a ras de suelo. Toda tabla de dimensiones usa
@@ -1265,15 +1276,13 @@ Antes de construir (bloquean el primer auto):
 
 - [ ] Confirmar la clase del Hot Hatch: Compact equilibrado según la
       biblia, pese a su equipamiento de rally.
-- [ ] Alcance de flota: la biblia define 6 autos y el MVP promete 4
-      vehículos seleccionables (sección 3.1). Recomendación: 4
-      seleccionables en el MVP y 2 desbloqueables o de v0.2, sin
-      ampliar el alcance por la puerta de atrás.
-- [ ] Paleta del Hot Hatch: la biblia pide blanco con verde y rojo
-      italianos y el plano trae arena y verde oscuro; una de las dos
-      manda, o el plano queda como librea alternativa.
+- [x] Alcance de flota: se trabaja sobre los 6 autos de la biblia
+      (decisión del director, 2026-12-19).
+- [x] Paleta del Hot Hatch: manda la biblia — blanco puro con verde
+      esmeralda y rojo vivo —; el plano arena/verde queda como
+      referencia de silueta y equipamiento, no de color.
 - [ ] Nombre de equipo y librea ficticia que sustituye a las marcas
-      del borrador, conservando o no la paleta arena/verde y el #7.
+      del borrador, con la paleta blanco/verde/rojo de la biblia.
 - [ ] Nivel de detalle visual: estilizado arcade (recomendado) o
       semi-realista, en línea con la dirección artística pendiente.
 - [ ] Perspectiva de cámara definitiva (sección 13): si hubiera vista

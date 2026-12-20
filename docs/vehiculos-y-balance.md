@@ -56,8 +56,10 @@ del auto a ras de suelo.
 
 Pasos de rueda ensanchados tipo caja, alerón trasero de doble plano,
 batería de 4 faros auxiliares, toma de aire en el techo, faldones de
-goma, rines multipalo blancos, paleta arena / verde oscuro / negro
-con acentos rojos y dorsal #7 en el plano; la biblia pide blanco con
-verde y rojo italianos para este auto: conflicto por resolver. Emblemas, patrocinadores y referencias
+goma y rines multipalo blancos. Paleta vigente por decisión del
+director (2026-12-19): la de la biblia — base blanco puro, franjas
+verde esmeralda y rojo vivo, faldones rojos — y dorsal #7. La paleta
+arena/verde del plano queda descartada como color y el plano se
+conserva solo como referencia de silueta y equipamiento. Emblemas, patrocinadores y referencias
 de franquicias ajenas del borrador se sustituyen por equipo y
 patrocinadores ficticios propios.

@@ -12,3 +12,5 @@ en el documento dueño del tema todavía es una propuesta.
 | 2026-12-19 | Rama principal: `master`, siempre en estado válido | README |
 | 2026-12-19 | Vehículos modelados de forma procedural en Three.js desde tablas de dimensiones propias, método de la skill model-procedural-3d-cars (MIT) recortado a alcance arcade | Documento maestro, sección 17 |
 | 2026-12-19 | Vehículo 01 «El Hot Hatch» como primer auto, desde plano borrador del director; marcas y franquicias ajenas del borrador no entran al juego | Documento maestro, sección 17 |
+| 2026-12-19 | Flota de 6 autos según la biblia de diseño, en vez de los 4 vehículos iniciales del MVP | Documento maestro, secciones 3.1, 3.2 y 17 |
+| 2026-12-19 | Paleta del Hot Hatch: manda la biblia (blanco, verde esmeralda, rojo vivo); el plano arena/verde es solo referencia de silueta | Documento maestro, sección 17 |

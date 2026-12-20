@@ -46,9 +46,11 @@ interacción.
 
 ## 5. Vehículos
 
-Cuatro clases diferenciadas por atributos, no por controles distintos:
-Compact (equilibrado), Muscle (potente), Rally (adaptable a tierra) y
-Sport (preciso). Detalle y atributos en
+Seis autos diferenciados por rol y atributos, no por controles
+distintos: Hot Hatch (equilibrado), Coupé Ligero (manejo), GT Europeo
+(drift y velocidad), Sedán Turbo AWD (todoterreno), Muscle Car de
+Rally (fuerza bruta) y Superauto en Cuña (extremo). Diseño visual en
+la biblia de vehículos; detalle y atributos en
 [vehiculos-y-balance.md](vehiculos-y-balance.md).
 
 ## 6. Circuitos
