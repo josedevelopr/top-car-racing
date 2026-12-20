@@ -4,8 +4,13 @@ Juego de carreras arcade 3D para navegador, con estilo visual semi
 realista, inspirado en la progresión y sensación de velocidad de Top
 Gear 2 y en el caos controlado de NASCAR Rumble. JavaScript + Three.js + Vite.
 
-**Estado:** estructura inicial creada. Todavía no hay código de juego:
-la Fase 1 (prototipo de conducción) es el siguiente paso.
+**Estado:** base de implementación jugable en la rama
+`feature/define-base-project`: simulación a 120 Hz, controlador arcade
+con derrape y nitro, Hot Hatch procedural v0 (y datos de los 6 autos),
+pista de prueba horneada con consultas (s,d), cámara de persecución
+D-01, HUD de depuración y tests de arquitectura. Antigravity trabaja
+los mapas sobre el contrato `TrackDef`; Mell sigue con la jugabilidad
+de autos (ver handoffs en `ai-workspace/handoffs/`).
 
 ## Documentación
 
@@ -23,9 +28,19 @@ la Fase 1 (prototipo de conducción) es el siguiente paso.
 3. `master` siempre en estado válido; trabajo en ramas `feat/...` y
    fusión solo con aprobación del director del proyecto.
 
-## Cómo correrlo (cuando exista la Fase 1)
+## Cómo correrlo
 
 ```bash
 npm install
-npm run dev
+npm run dev        # juego en el navegador
+npm test           # unitarios + reglas de arquitectura
+npm run typecheck  # contratos JSDoc con tsc
+npm run build      # build de producción
+npm run validate-data
+npm run simulate   # harness headless de conducción
 ```
+
+Controles: W/S acelerar/frenar, A/D girar, Espacio derrape, Shift
+nitro, E ítem, R mantener para reiniciar. Parámetros: `?car=<id>`
+(otro auto de la flota), `?debug=1` (panel de ajuste), `?autostart=1`
+(sin cuenta atrás).

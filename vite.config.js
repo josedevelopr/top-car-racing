@@ -1,2 +1,5 @@
-// Configuración de Vite. Se completa en la Fase 1 (bootstrap Three.js).
-export default {};
+import { defineConfig } from 'vitest/config';
+export default defineConfig({
+  base: './',
+  test: { include: ['tests/**/*.test.js'] },
+});
