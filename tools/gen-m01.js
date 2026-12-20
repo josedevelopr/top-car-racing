@@ -107,6 +107,7 @@ const signage=[
 ];
 const def={
   id:'pacific-coast',name:'Pacific Coast',closed:true,width:15,
+  terrain:{cell:14,margin:300,drop:0.06,maxDrop:14},
   targetLength:2520,controlPoints,widthProfile,bankingProfile,
   shoulder:{width:2.5},curbs,escapes,
   surfaces:[{from:0,to:1,surface:'asphalt'}],

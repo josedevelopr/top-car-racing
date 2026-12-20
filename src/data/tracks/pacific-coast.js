@@ -10,6 +10,12 @@ export const PACIFIC_COAST={
  "name": "Pacific Coast",
  "closed": true,
  "width": 15,
+ "terrain": {
+  "cell": 14,
+  "margin": 300,
+  "drop": 0.06,
+  "maxDrop": 14
+ },
  "targetLength": 2520,
  "controlPoints": [
   {

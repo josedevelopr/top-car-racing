@@ -2,7 +2,7 @@ import {GameLoop} from '../core/GameLoop.js';
 import {KeyboardDevice} from '../input/KeyboardDevice.js';
 import {InputManager,neutralInput} from '../input/InputManager.js';
 import {vehicleById} from '../data/vehicles/index.js';
-import {TEST_TRACK} from '../data/tracks/test-track.js';
+import {trackDefById} from '../tracks/registry.js';
 import {Track} from '../tracks/Track.js';
 import {deriveParams} from '../vehicles/deriveParams.js';
 import {VehicleController} from '../vehicles/VehicleController.js';
@@ -25,7 +25,7 @@ export class Game{
   constructor(container,hudEl){
     const params=new URLSearchParams(location.search);
     this.def=vehicleById(params.get('car')??'hot-hatch');
-    this.track=new Track(TEST_TRACK);
+    this.track=new Track(trackDefById(params.get('track')));
     this.view=new SceneRenderer(container);
     this.view.scene.add(buildTrackMesh(this.track));
     this.controller=new VehicleController(this.def,deriveParams(this.def));
@@ -36,7 +36,7 @@ export class Game{
     this.view.scene.add(this.carMesh.group);
     this.carView=new VehicleView(this.carMesh,this.def);
     this.cameraRig=new CameraRig(this.view.camera);
-    this.cameraRig.snap(this.state);
+    this.cameraRig.snap(this.state,this.track.pointAt(slot.s,slot.d).y);
     this.keyboard=new KeyboardDevice();this.keyboard.attach();
     this.input=new InputManager(this.keyboard);
     this.race=new RaceManager(this.track,{laps:3,countdown:params.has('autostart')?0:3});
@@ -44,7 +44,7 @@ export class Game{
     this.loop=new GameLoop({stepHz:120,maxSteps:8});
     this.projection=this.track.project(this.state.x,this.state.z);
     this.nitroOn=false;this.fps=60;this.lastFrame=performance.now();
-    if(params.get('debug')==='1')this.mountDebugPanel();
+    if(params.get('debug')==='1'){this.mountDebugPanel();globalThis.__game=this;}
     globalThis.__perf={fps:0,drawCalls:0,triangles:0};
   }
   async mountDebugPanel(){
@@ -58,11 +58,21 @@ export class Game{
     gui.add(this.cameraRig.params,'height',1.2,4.5);
     gui.add(this.cameraRig.params,'fovMax',62,92);
   }
+  /** Ayuda de depuración (?debug=1): coloca el auto en (s,d) con velocidad nula. */
+  teleport(s,d=0,seg='main'){
+    const set=seg==='main'?this.track.samples:this.track.branchById(seg).samples;
+    const m=seg==='main'?this.track.sampleAt(s):set.reduce((a,b)=>Math.abs(b.s-s)<Math.abs(a.s-s)?b:a);
+    Object.assign(this.state,this.controller.createState('player',
+      {x:m.x+m.nx*d,z:m.z+m.nz*d,heading:m.heading}));
+    this.projection=this.track.project(this.state.x,this.state.z,-1,seg);
+    this.state.s=this.projection.s;this.state.d=this.projection.d;
+    this.cameraRig.snap(this.state,this.groundAt().y);
+  }
   resetCar(){
     const slot=this.track.gridSlot(0);
     Object.assign(this.state,this.controller.createState('player',slot));
     this.state.s=slot.s;this.state.d=slot.d;
-    this.cameraRig.snap(this.state);
+    this.cameraRig.snap(this.state,this.track.pointAt(slot.s,slot.d).y);
   }
   step(dt){
     const frame=this.race.racing?this.input.sample(dt):neutralInput();
@@ -75,6 +85,11 @@ export class Game{
     this.state.s=this.projection.s;this.state.d=this.projection.d;
     this.race.update(dt,[this.state]);
   }
+  /** Cota, cabeceo y balanceo del terreno bajo el auto (solo vista). */
+  groundAt(){
+    const m=this.projection.sample,d=this.projection.d;
+    return {y:m.y+Math.tan(m.banking??0)*d,pitch:-Math.atan(m.slope??0),roll:m.banking??0};
+  }
   start(){
     this.loop.start(
       (dt)=>this.step(dt),
@@ -82,9 +97,11 @@ export class Game{
         const now=performance.now();
         this.fps=this.fps*0.92+(1000/Math.max(now-this.lastFrame,1))*0.08;
         this.lastFrame=now;
-        this.carView.sync(this.state,1/60);
+        const ground=this.groundAt();
+        this.carView.sync(this.state,1/60,ground);
         this.cameraRig.update(this.state,1/60,
-          {nitro:this.nitroOn,maxSpeed:this.controller.params.maxSpeed});
+          {nitro:this.nitroOn,maxSpeed:this.controller.params.maxSpeed,groundY:ground.y});
+        this.view.focus(this.state.x,ground.y,this.state.z);
         this.view.render();
         const stats=this.view.stats;
         globalThis.__perf={fps:this.fps,...stats};

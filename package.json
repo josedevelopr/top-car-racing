@@ -11,7 +11,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p jsconfig.json",
     "validate-data": "node tools/validate-data.js",
-    "simulate": "node tools/simulate-race.js"
+    "simulate": "node tools/simulate-race.js",
+    "drive-lap": "node tools/drive-lap.js",
+    "gen-m01": "node tools/gen-m01.js"
   },
   "dependencies": {
     "lil-gui": "0.21.0",

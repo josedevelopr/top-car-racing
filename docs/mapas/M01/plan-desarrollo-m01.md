@@ -99,29 +99,79 @@ toman con la cámara de persecución real, no desde arriba.
 
 | # | Paquete | Entrega | Depende de |
 |---|---|---|---|
-| WP1 | Digitalizar el trazado y verificarlo | `src/data/tracks/pacific-coast.js` (borrador de spline) y `tools/` con mediciones contra la tabla | Rama (hecho) |
-| WP2 | Ampliar el contrato del mapa | Propuesta de cambio a `TrackDef` y `bakeTrack` (sección 2) | Decisión 7.2 |
-| WP3 | `TrackDef` completo + validación + pruebas | Datos, esquema, pruebas de longitud, puertas y parrilla | WP1, WP2 |
-| WP4 | Selección de mapa en la composición | `?track=pacific-coast` en `Game.js` | WP3 |
-| WP5 | Calzada, pianos, bermas, marcas, muros | Malla de pista con perfil de ancho y peralte | WP2, WP3 |
+| WP1 ✅ | Digitalizar el trazado y verificarlo | `src/data/tracks/pacific-coast.js` (borrador de spline) y `tools/` con mediciones contra la tabla | Rama (hecho) |
+| WP2 ✅ | Ampliar el contrato del mapa | Propuesta de cambio a `TrackDef` y `bakeTrack` (sección 2) | Decisión 7.2 |
+| WP3 ✅ | `TrackDef` completo + validación + pruebas | Datos, esquema, pruebas de longitud, puertas y parrilla | WP1, WP2 |
+| WP4 ✅ | Selección de mapa en la composición | `?track=pacific-coast` en `Game.js` | WP3 |
+| WP5 ✅ (base) | Calzada, pianos, bermas, marcas, muros | Malla de pista con perfil de ancho y peralte | WP2, WP3 |
 | WP6 | Terreno, mar, playa | Malla única, shader ligero de agua, espuma | WP3 |
 | WP7 | Vegetación, rocas, props de seguridad | `InstancedMesh` por familia | WP5 |
 | WP8 | Estructuras | Boxes, gradas, pórtico, pérgola, mirador, arco de roca | WP5 |
 | WP9 | Señalización sutil 16.2, potenciadores y obstáculos | Datos y vista: flechas, marcas, carteles de frenada, balizas | WP3, WP5 |
 | WP10 | Verificación | Vuelta completa del auto de la base, simulación de 6 IA en Node, capturas con cámara de persecución, presupuesto | Todos |
 
+## 5.1 Estado de implementación (rama `feat/m01-pacific-coast`)
+
+**Hecho (WP1–WP5):**
+
+- **Contrato** (`bakeTrack`, `Track`, `schemas`, `contracts`): `widthProfile`,
+  `bankingProfile`, `shoulder`, `curbs`, `escapes`, `branches` (Ruta B con
+  progreso equivalente e histéresis), `terrain`; superficies `coastal` y
+  `shoulder`; `Collision` coloca el muro tras la berma de cada lado.
+- **Trazado:** `tools/m01-layout.js` define el circuito con rectas y arcos
+  de radio exacto, cierra bucle y altura por resolución (no por dibujo) y
+  `tools/gen-m01.js` genera `src/data/tracks/pacific-coast.js`. Para
+  cambiar el trazado se edita el layout y se corre `npm run gen-m01`; el
+  archivo de datos no se edita a mano.
+- **Medidas logradas:** longitud 2 523,7 m (±5 % de 2 520); radio mínimo
+  12,8 m (horquilla); pendiente máxima 11,1 %; peralte 9 % en S4; ancho
+  20 → 16 → 15 → 11,5 → 20 m; Ruta B 10,5 m y 50 m más corta que la A
+  (333 m), separadas ≥ 12,75 m lejos de la bifurcación.
+- **Vista:** calzada con ancho variable y peralte, pianos, bermas, líneas
+  de borde, barreras, Ruta B, terreno que sigue la cota y mar plano
+  provisional; el auto y la cámara siguen cota, cabeceo y balanceo.
+  70–75 draw calls y ~75 k triángulos (presupuesto 120–150).
+- **Comprobación:** `tests/m01.test.js` (especificación), `tests/m01-drive.test.js`
+  y `npm run drive-lap`: la flota completa de 6 autos da la vuelta por la
+  Ruta A y el Hot Hatch también por la B (A ≈ 91 s, B ≈ 83 s por vuelta;
+  3 vueltas ≈ 4–4,5 min).
+- **Ayuda de depuración:** con `?debug=1` queda `__game.teleport(s,d)`
+  para colocar el auto en cualquier punto.
+
+**Desviaciones respecto a la especificación / el plano:**
+
+- El bounding box del circuito es ≈ 800 × 520 m (el plano sugería
+  ≈ 650 × 330 m). Para llegar a 2 520 m con radios y rectas de la tabla,
+  el trazado paramétrico ocupa más espacio; las proporciones por zona
+  (recta de salida, Curva de Playa, S2 con bifurcación, horquilla, S4
+  peraltada) se respetan pero **no es un calco del dibujo**. Afinar la
+  forma para acercarla al plano es tarea de arte de mapas y no cambia las
+  medidas validadas.
+- La Ruta A es un desvío en S tierra adentro; la B es el atajo
+  recto. Es una reinterpretación del plano (que no distingue bien las
+  cotas): si se prefiere otra forma, se ajusta en `m01-layout.js`.
+- La ventaja de la Ruta B (≈ 8 s por vuelta con el piloto de pruebas) es
+  alta para un atajo de 50 m: queda para el balance de Fase 4 (subir el
+  castigo de agarre de `coastal` o estrechar más B).
+
+**Pendiente:** WP6 (terreno, mar, playa) y WP7–WP9 (vegetación, hero
+assets, señalización, potenciadores y obstáculos como geometría), y WP10
+con 6 IA y checkpoints cuando existan `AIController` y la lógica de CP
+en `RaceManager` (hoy solo cuenta vueltas por `s`; los datos de CP1–CP10
+y CP4 en la Ruta B ya están en el `TrackDef`).
+
 ## 6. Aceptación
 
 Cubre la sección 10 de la especificación y el handoff:
 
-- [ ] `npm run validate-data` y `npm test` en verde con M01 incluido.
-- [ ] Longitud dentro de ±5 % de 2 520 m; radios, pendientes y anchos
+- [x] `npm run validate-data` y `npm test` en verde con M01 incluido.
+- [x] Longitud dentro de ±5 % de 2 520 m; radios, pendientes y anchos
       dentro de la tabla.
-- [ ] Parrilla 3 × 4 sin colisiones; 6 plazas del MVP dentro del asfalto.
-- [ ] Ruta A y Ruta B transitables sin saltos en el conteo de vueltas ni
+- [x] Parrilla 3 × 4 sin colisiones; 6 plazas del MVP dentro del asfalto.
+- [x] Ruta A y Ruta B transitables sin saltos en el conteo de vueltas ni
       en la posición al converger.
 - [ ] Cámara de persecución sin cortes bajo la pérgola (gálibo ≥ 6 m).
-- [ ] Muros suaves: se desliza sin quedar atrapado.
+- [x] Muros suaves: se desliza sin quedar atrapado (0 toques de muro con el piloto; atasco no reproducido en la flota).
 - [ ] 6 IA completan 3 vueltas sin atascarse en la horquilla ni en la
       convergencia.
 - [ ] Presupuesto: ≤ 120–150 draw calls en la vista del mapa (spec §9.7)

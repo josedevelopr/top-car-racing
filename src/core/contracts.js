@@ -21,6 +21,7 @@
  * @typedef {{id:string,name:string,closed:boolean,width:number,
  *   controlPoints:{x:number,y:number,z:number}[],
  *   targetLength?:number,
+ *   terrain?:{cell:number,margin:number,drop:number,maxDrop:number},
  *   widthProfile?:{at:number,width:number}[],
  *   bankingProfile?:{at:number,percent:number}[],
  *   shoulder?:{width:number},
