@@ -74,3 +74,44 @@ Blender 5.2, en metros, X transversal / +Y frente / Z arriba:
   `?model=glb&file=hot-hatch-strada`.
 - Presupuesto ≤60k triángulos: se recorta el detalle de rueda (sin leyenda
   moldeada ni sipes individuales densos) y el bevel a 2 segmentos.
+
+## Ronda 2: cabina y paneles (2026-12-20, orden de Jose)
+
+Jose eligió seguir puliendo esta versión: cabina y paneles. Cambios sobre la
+misma rama, sin reemplazar el modelo por defecto:
+
+- **Greenhouse rediseñado contra la lámina lateral:** parabrisas con más rake
+  (base y=-0,92 → cima y=-0,24 en espacio Blender), techo más corto y con
+  caída, cristal trasero lateral en cuña, pilar C inclinado y esculpido que
+  baja en diagonal hasta el haunch, cintura wedge y hombro trasero abultado
+  (haunch) con la puerta recogida para contraste. Cola más recogida.
+- **Paneles separados con retorno** (lección de la cutter sobre la piel
+  Strada): puerta, capó y portón como receso oscuro de gap + piel de panel
+  desplazada + borde enrollado; shutlines de guardafangos/cuarto con receso
+  y retorno. Compromiso: no son paneles con espesor real de chapa ni
+  bisagras modeladas; es el punto medio que conserva la superficie continua.
+- **Librea continua por segmentos:** la franja diagonal y el rocker se
+  dibujan en tres segmentos alineados (guardafangos/puerta/cuarto) sobre
+  cada panel; los decals laterales, banner, emblema de capó y dorsal de
+  techo son parches curvos con UV que siguen la piel, sin placas flotantes.
+  No es todavía un atlas UV único de carrocería.
+- **Color:** el oliva del script era `#173528`, más oscuro que la spec;
+  corregido a `#2F5241`. Renders en AgX (antes Filmic Medium High Contrast,
+  que lavaba el arena) y preview Three con exposición 0,95 y sol 2,6
+  (antes 1,05/3) para leer el arena `#D8C39E` más fiel bajo ACES.
+
+### Desviaciones blandas del brief (propuesta a aprobar por Jose)
+
+El perfil esbelto de la lámina no sale con las cotas exactas del brief; se
+aplicó la desviación mínima y queda a aprobación:
+
+| Cota | Brief | Ronda 1 | Ronda 2 |
+| :--- | ---: | ---: | ---: |
+| Cima del techo | 1465 mm | 1465 mm | **1445 mm** (-20) |
+| Largo del techo | 1600 mm (1720→3320) | 1620 mm | **1440 mm** (-160) |
+| Fin del techo | 1410 mm @3320 | 1410 mm | **1368 mm @3200** |
+| Cintura en eje trasero | 930 mm | 930 mm | **965 mm** (+35) |
+| Cintura en eje delantero | 860 mm | 855 mm | 855 mm |
+
+Medidas duras intactas: batalla 2560, vía 1594, rueda 660×245, ancho
+1875/2075 con espejos, alto total 1590 con endplates, pivotes de la spec.

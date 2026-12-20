@@ -84,12 +84,12 @@ def image_material(name, path, rough=0.35):
 
 M = {
     'paint':  material('Paint arena Sunagakure', srgb('#D8C39E'), .05, .20, coat=.8),
-    'olive':  material('Paint olive stripe', srgb('#173528'), .05, .35, coat=.5),
+    'olive':  material('Paint olive stripe', srgb('#2F5241'), .05, .35, coat=.5),
     'matte':  material('Matte black panel', srgb('#1E1E1E'), .05, .75),
     'piano':  material('Piano black trim', (.008, .009, .012), .35, .30, coat=.65),
     'carbon': material('Carbon composite', (.012, .012, .013), .1, .45),
     'red':    material('Competition red', srgb('#C8232C'), 0, .35, coat=.4),
-    'glass':  material('Smoked glazing', srgb('#141c24'), .35, .06, coat=.65, alpha=.86),
+    'glass':  material('Smoked glazing', srgb('#141c24'), .10, .12, coat=.65, alpha=.84),
     'tyre':   material('Tyre rubber', (.006, .006, .007), .05, .82),
     'dark':   material('Dark polymer', (.01, .01, .012), .1, .7),
     'rim':    material('Rally white rim', srgb('#F4F4F4'), .15, .35, coat=.4),
@@ -175,7 +175,11 @@ def grid(name, U, V, fn, mat, rev=False, bevel=0.0):
             a = j * len(U) + i
             f = (a, a + 1, a + len(U) + 1, a + len(U))
             faces.append(f[::-1] if rev else f)
-    return mesh(name, verts, faces, mat, bevel=bevel)
+    uvs = [(i / max(len(U) - 1, 1), j / max(len(V) - 1, 1))
+           for j in range(len(V)) for i in range(len(U))]
+    if rev:  # espejar U para que el decal no se lea al reves en el flanco -X
+        uvs = [(1 - a, b) for a, b in uvs]
+    return mesh(name, verts, faces, mat, bevel=bevel, uvs=uvs)
 
 def tube(name, pts, r, mat, sides=8, closed=False):
     """Tubo por transporte paralelo simplificado (trim/jaula de Strada)."""
@@ -279,13 +283,16 @@ def plate(name, center, normal, size, mat, up=(0, 0, 1)):
 # 0.0125 = 0.9375 (ancho total 1.875); puerta 0.875 -> flare +62.5 mm.
 WIDTH = [(-1.9975, .78), (-1.84, .835), (-1.58, .895), (AXLE_F, .925),
          (-.88, .905), (-.55, .88), (0, .875), (.65, .912), (1.0, .932),
-         (AXLE_R, .925), (1.58, .902), (1.82, .84), (1.9975, .76)]
+         (AXLE_R, .925), (1.58, .902), (1.82, .818), (1.9975, .725)]
+# Ronda 2 (cabina/paneles): cintura wedge mas marcada que el brief
+# (860/930 mm en ejes -> 855/965) y deck trasero mas alto, para el haunch
+# de la lamina. Desviacion blanda propuesta a Jose; ver strada-base-tecnica.md.
 WAIST = [(-1.9975, .52), (-1.84, .66), (-1.58, .79), (AXLE_F, .855),
-         (-.88, .90), (0, .905), (.65, .922), (AXLE_R, .93),
-         (1.58, .95), (1.82, .96), (1.9975, .90)]
+         (-.88, .885), (0, .905), (.65, .94), (AXLE_R, .965),
+         (1.58, .985), (1.82, .99), (1.9975, .92)]
 TOPC = [(-1.9975, .52), (-1.84, .67), (-1.58, .82), (AXLE_F, .885),
-        (-.88, .94), (-.3, .925), (.6, .93), (1.32, .96),
-        (1.76, .99), (1.9975, .90)]          # centro capó/deck (cabina oculta)
+        (-.88, .94), (-.3, .925), (.6, .945), (1.32, 1.005),
+        (1.76, 1.02), (1.9975, .92)]         # centro capó/deck (cabina oculta)
 ROLL = [(-1.9975, .10), (-1.58, .075), (AXLE_F, .06), (0, .065),
         (AXLE_R, .06), (1.9975, .09)]        # radio de hombro
 
@@ -305,7 +312,11 @@ def side_x(y, z):
     crease = .020 * smooth(.10, .30, t) * smooth(.55, .40, t) * between
     rocker = .012 * smooth(.28, .16, z) * between
     flare = .0125 * smooth(.10, .015, d) * smooth(0, .05, t)  # labio del flare
-    return W - (taper + crease - rocker) * smooth(.02, .20, d) + flare
+    # haunch: masa sobre la rueda trasera, con la puerta recogida antes
+    haunch = .016 * exp(-((y - 1.28) / .34) ** 2) * exp(-((z - .86) / .17) ** 2)
+    door_tuck = .010 * exp(-((y - .05) / .55) ** 2) * smooth(.45, .75, z)
+    return (W - (taper + crease - rocker + door_tuck) * smooth(.02, .20, d)
+            + flare + haunch * smooth(.05, .25, d))
 
 def top_point(y, a):
     """Superficie superior coronada tipo top() de Strada. a: -1..1."""
@@ -345,7 +356,7 @@ def body_stations():
         ys += [(axle - ARCH_R - .03 * t * t, mix(WHEEL_R, .14, t))
                for t in seq(1, 0, 5)[:-1]]
         ys += [(axle + ARCH_R * sin(a), WHEEL_R + ARCH_R * cos(a))
-               for a in seq(-pi * .5, pi * .5, 22)]
+               for a in seq(-pi * .5, pi * .5, 18)]
         ys += [(axle + ARCH_R + .03 * t * t, mix(WHEEL_R, .14, t))
                for t in seq(0, 1, 5)[1:-1]]
         w = axle + ARCH_R + .03
@@ -433,63 +444,93 @@ def shell():
     block('Undertray', (0, 0, .115), (1.35, 3.7, .05), 'dark', bevel=.02)
 
 # --- glasshouse por secciones ------------------------------------------------
-ROOF_Y0, ROOF_Y1 = -.30, 1.32
+# Ronda 2: greenhouse rediseñado contra la lámina lateral. Techo más corto
+# (1,44 m vs 1,60 del brief) y más bajo (cima 1,445 vs 1,465), parabrisas con
+# más rake, pilar C inclinado y esculpido sobre el haunch en vez de losa.
+# Desviaciones blandas documentadas en strada-base-tecnica.md.
+ROOF_Y0, ROOF_Y1 = -.24, 1.20
+ROOF_PEAK = 1.445
 def roof_z(y):
-    return curve(y, [(ROOF_Y0, 1.435), (.2, 1.462), (.68, ROOF_Z), (ROOF_Y1, 1.41)])
+    return curve(y, [(ROOF_Y0, 1.408), (.05, 1.438), (.42, ROOF_PEAK),
+                     (.85, 1.432), (ROOF_Y1, 1.368)])
 def belt_z(y):
-    return curve(y, [(-.75, .905), (0, .915), (.8, .935), (1.3, .945)])
+    return curve(y, [(-.80, .888), (-.2, .905), (.45, .932), (.95, .962),
+                     (1.35, .982)])
 def glass_x(y, z):
     t = clamp((z - belt_z(y)) / max(roof_z(min(max(y, ROOF_Y0), ROOF_Y1)) - belt_z(y), .01))
-    return mix(.858, .585, t ** .8) - .02 * smooth(1.0, 1.32, y)
+    return mix(.848, .552, t ** .78) - .028 * smooth(.85, 1.20, y)
 
 def glasshouse():
-    # parabrisas con corona y banda cerámica
+    # parabrisas con más rake: base y=-.92 (cowl) -> cima y=-.24
     def shield(u, v):
-        y = mix(-.88, ROOF_Y0, v) - .035 * (1 - u * u) * sin(v * pi)
-        z = mix(.94, 1.435, v ** .92)
-        return (u * mix(.685, .54, v), y, z)
-    grid('Windscreen', seq(-1, 1, 16), seq(0, 1, 8), shield, 'glass')
+        y = mix(-.92, ROOF_Y0, v ** 1.06) - .040 * (1 - u * u) * sin(v * pi)
+        z = mix(.935, 1.408, v ** .90)
+        return (u * mix(.678, .528, v), y, z)
+    grid('Windscreen', seq(-1, 1, 16), seq(0, 1, 9), shield, 'glass')
     grid('Windscreen ceramic band', seq(-1, 1, 16), seq(0, .09, 2),
          lambda u, v: tuple(Vector(shield(u, v)) + Vector((0, -.004, .002))), 'piano')
-    # techo mate con corona
-    grid('Roof matte', seq(-1, 1, 14), seq(ROOF_Y0, ROOF_Y1, 12),
-         lambda u, y: (u * .575, y, roof_z(y) + .030 * (1 - u * u)), 'matte')
-    # luneta del portón
+    # techo mate corto, con caída trasera
+    grid('Roof matte', seq(-1, 1, 14), seq(ROOF_Y0, ROOF_Y1, 14),
+         lambda u, y: (u * mix(.545, .512, smooth(ROOF_Y0, ROOF_Y1, y)), y,
+                       roof_z(y) + .026 * (1 - u * u)), 'matte')
+    # luneta en pendiente continua desde el fin del techo
     def rear_glass(u, v):
-        y = mix(ROOF_Y1, 1.76, v) + .02 * (1 - u * u) * sin(v * pi)
-        z = mix(1.41, .99, v ** 1.05)
-        return (u * mix(.56, .63, v), y, z)
-    grid('Rear window', seq(-1, 1, 16), seq(0, 1, 8), rear_glass, 'glass')
+        y = mix(ROOF_Y1, 1.80, v ** 1.04) + .018 * (1 - u * u) * sin(v * pi)
+        z = mix(1.368, 1.005, v ** 1.02)
+        return (u * mix(.520, .618, v), y, z)
+    grid('Rear window', seq(-1, 1, 16), seq(0, 1, 9), rear_glass, 'glass')
     grid('Rear ceramic band', seq(-1, 1, 16), seq(.9, 1, 2),
          lambda u, v: tuple(Vector(rear_glass(u, v)) + Vector((0, .004, .002))), 'piano')
     for s in (-1, 1):
-        # cristales laterales delantero/trasero con pilar B
-        for name, y0, y1 in (('Front side glass', -.72, .30), ('Rear side glass', .40, 1.26)):
-            def side_glass(u, v, s=s, y0=y0, y1=y1):
-                y = mix(y0, y1, u)
-                top = roof_z(min(max(y, ROOF_Y0), ROOF_Y1)) - .035
-                if y < ROOF_Y0:
-                    top = mix(1.02, 1.40, smooth(-.72, ROOF_Y0, y))
-                z = mix(belt_z(y) + .015, top, v)
-                return (s * glass_x(y, z), y, z)
-            grid(name, seq(0, 1, 12), seq(0, 1, 6), side_glass, 'glass', rev=s < 0)
-            border = [side_glass(u, 0) for u in seq(0, 1, 8)] + \
-                     [side_glass(1, v) for v in seq(0, 1, 4)] + \
-                     [side_glass(u, 1) for u in seq(1, 0, 8)] + \
-                     [side_glass(0, v) for v in seq(1, 0, 4)]
-            tube(name + ' seal', border, .0075, 'piano', sides=6, closed=True)
-        # pilar A en color carrocería, B negro, C ancho pintado
-        tube('A pillar', [(s * .685, -.86, .96), (s * .63, -.58, 1.20),
-                          (s * .555, -.32, 1.425)], .022, 'paint', sides=8)
-        block('B pillar', (s * .735, .35, 1.16), (.05, .075, .52), 'piano',
-              bevel=.012, rot=('Y', s * .30))
-        grid('C pillar', seq(0, 1, 6), seq(0, 1, 6),
-             lambda u, v, s=s: (s * mix(glass_x(1.26, mix(.95, 1.36, v)),
-                                        side_x(1.62, mix(.95, 1.30, v)) - .01, u),
-                                mix(1.26, 1.66, u), mix(.95, 1.36 - .06 * u, v)),
+        # cristales laterales: delantero trapezoidal, trasero en cuña que se
+        # cierra hacia el pilar C inclinado (como la lámina)
+        def front_glass(u, v, s=s):
+            y_bot = mix(-.76, .30, u)
+            y_top = mix(-.34, .30, u)
+            y = mix(y_bot, y_top, v)
+            top = roof_z(min(max(y, ROOF_Y0), ROOF_Y1)) - .032
+            if y < ROOF_Y0:
+                top = mix(1.03, 1.378, smooth(-.76, ROOF_Y0, y))
+            z = mix(belt_z(y_bot) + .014, top, v)
+            return (s * glass_x(y, z), y, z)
+        def rear_side_glass(u, v, s=s):
+            y_bot = mix(.40, 1.24, u)
+            y_top = mix(.40, .94, u)          # cuña: arriba termina antes
+            y = mix(y_bot, y_top, v)
+            top = roof_z(min(max(y, ROOF_Y0), ROOF_Y1)) - .034 - .10 * u * u
+            z = mix(belt_z(y_bot) + .014, top, v)
+            return (s * glass_x(y, z), y, z)
+        for name, fn in (('Front side glass', front_glass),
+                         ('Rear side glass', rear_side_glass)):
+            grid(name, seq(0, 1, 14), seq(0, 1, 7), fn, 'glass', rev=s < 0)
+            border = [fn(u, 0) for u in seq(0, 1, 9)] + \
+                     [fn(1, v) for v in seq(0, 1, 4)] + \
+                     [fn(u, 1) for u in seq(1, 0, 9)] + \
+                     [fn(0, v) for v in seq(1, 0, 4)]
+            tube(name + ' seal', border, .007, 'piano', sides=6, closed=True)
+        # pilar A fino siguiendo el rake, B negro inclinado
+        tube('A pillar', [(s * .678, -.90, .95), (s * .612, -.56, 1.185),
+                          (s * .538, -.26, 1.398)], .018, 'paint', sides=8)
+        block('B pillar', (s * .708, .35, 1.15), (.045, .065, .50), 'piano',
+              bevel=.011, rot=('Y', s * .34))
+        # pilar C esculpido: nace en la cuña del cristal trasero y baja en
+        # diagonal hasta el haunch; el borde superior cae hacia atrás y la
+        # superficie se funde con el hombro (nada de losa vertical)
+        def c_pillar(u, v, s=s):
+            y_top = mix(1.02, 1.54, u)
+            z_top = mix(1.342, 1.045, u ** 1.15)
+            y_bot = mix(1.24, 1.74, u)
+            z_bot = mix(belt_z(1.24), 1.00, u)
+            y = mix(y_bot, y_top, v)
+            z = mix(z_bot, z_top, v)
+            x_glass = glass_x(min(y, 1.20), min(z, 1.36)) + .004
+            x_body = side_x(y, min(z, curve(y, WAIST))) - .004
+            x = mix(x_body, x_glass, v ** .8) + .010 * sin(u * pi) * sin(v * pi)
+            return (s * x, y, z)
+        grid('C pillar sculpted', seq(0, 1, 10), seq(0, 1, 8), c_pillar,
              'paint', rev=s < 0)
-        tube('Roof rail', [(s * .60, ROOF_Y0, 1.44), (s * .605, .5, 1.465),
-                           (s * .59, ROOF_Y1, 1.42)], .02, 'matte', sides=8)
+        tube('Roof rail', [(s * .568, ROOF_Y0, 1.415), (s * .572, .42, 1.448),
+                           (s * .545, ROOF_Y1, 1.375)], .017, 'matte', sides=8)
 
 def interior():
     block('Floor', (0, .15, .22), (1.42, 2.7, .06), 'floor', bevel=.02)
@@ -516,13 +557,13 @@ def interior():
         block('Door card', (s * .73, -.05, .62), (.04, 1.25, .48), 'dark', bevel=.02)
     # jaula roja
     for yy in (-.30, .58):
-        tube('Roll cage hoop', [(-.60, yy, .26), (-.62, yy, .95), (-.47, yy, 1.33),
-                                (0, yy, 1.395), (.47, yy, 1.33), (.62, yy, .95),
+        tube('Roll cage hoop', [(-.60, yy, .26), (-.62, yy, .95), (-.47, yy, 1.30),
+                                (0, yy, 1.365), (.47, yy, 1.30), (.62, yy, .95),
                                 (.60, yy, .26)], .021, 'red', sides=8)
     for s in (-1, 1):
-        tube('Cage roof bar', [(s * .47, -.30, 1.33), (s * .47, .58, 1.33)], .019, 'red', sides=8)
+        tube('Cage roof bar', [(s * .47, -.30, 1.30), (s * .47, .58, 1.30)], .019, 'red', sides=8)
         tube('Cage door bar', [(s * .615, -.30, .64), (s * .615, .58, .64)], .019, 'red', sides=8)
-        tube('Cage rear stay', [(s * .47, .58, 1.33), (s * .55, 1.48, .48)], .019, 'red', sides=8)
+        tube('Cage rear stay', [(s * .47, .58, 1.30), (s * .55, 1.48, .48)], .019, 'red', sides=8)
     tube('Cage dash bar', [(-.60, -.30, .98), (.60, -.30, .98)], .019, 'red', sides=8)
     # volante (pivot propio)
     CURRENT[0] = 'steering_wheel'
@@ -607,20 +648,24 @@ def rear():
     for s in (-1, 1):
         block('Wing endplate', (s * .73, 1.75, 1.485), (.012, .44, .21),
               'carbon', bevel=.006)
-        block('Wing support', (s * .34, 1.66, 1.34), (.05, .34, .36),
+        block('Wing support', (s * .34, 1.68, 1.33), (.035, .26, .30),
               'carbon', bevel=.01, rot=('X', -.28))
         # luz trasera 380x130 con barra LED
-        block('Tail lamp housing', (s * .60, 1.94, .885), (.32, .07, .145),
+        block('Tail lamp housing', (s * .62, 1.965, .885), (.37, .07, .145),
               'piano', bevel=.03, rot=('Z', s * .10))
-        block('Tail lamp lens', (s * .60, 1.968, .885), (.30, .025, .13),
+        block('Tail lamp lens', (s * .62, 1.995, .885), (.35, .025, .13),
               'tail', bevel=.025, rot=('Z', s * .10))
-        block('Tail LED bar', (s * .60, 1.982, .905), (.27, .012, .022),
+        block('Tail LED bar', (s * .62, 2.008, .905), (.31, .012, .022),
               'led', bevel=.005, rot=('Z', s * .10))
         lathe('Exhaust tip', (s * .46, 1.95, .25), (0, 1, 0),
               [(-.06, .0525), (.05, .0525), (.075, .047), (.075, .042), (.02, .042)],
               'steel', n=22)
         plate('Decal SUNA LUMEN rear', (s * .73, 1.99, .53), (0, 1, 0),
               (.19, .055), 'decal_lumen')
+    block('Tail trim band', (0, 1.995, .885), (.92, .03, .10), 'piano', bevel=.02)
+    block('Plate recess', (0, 2.0, .60), (.44, .025, .24), 'piano', bevel=.015)
+    tube('Rear crease', [(-.78, 1.985, .76), (-.4, 2.005, .775), (0, 2.012, .78),
+                         (.4, 2.005, .775), (.78, 1.985, .76)], .006, 'gap', sides=6)
     block('Rear diffuser', (0, 1.85, .235), (1.24, .28, .17), 'carbon',
           bevel=.02, rot=('X', -.20))
     for x in (-.39, -.13, .13, .39):
@@ -628,62 +673,122 @@ def rear():
               bevel=.004, rot=('X', -.20))
 
 def livery_and_trim():
-    # capó central mate + franjas oliva (parches sobre la superficie superior)
+    # Ronda 2: paneles separados con retorno sobre la piel Strada (lección de
+    # la cutter sin perder la superficie continua): receso oscuro de gap +
+    # piel de panel desplazada + borde enrollado. La librea se dibuja por
+    # segmentos alineados sobre cada panel y los decals son parches curvos
+    # con UV que siguen el flanco, no placas flotantes.
+    def side_patch(name, s, y0, y1, z0, z1, off, mat, ny=10, nz=6):
+        return grid(name, seq(y0, y1, ny), seq(0, 1, nz),
+                    lambda y, v, s=s, z0=z0, z1=z1, off=off:
+                    on_side(s, y, mix(z0(y) if callable(z0) else z0,
+                                      z1(y) if callable(z1) else z1, v), off),
+                    mat, rev=s < 0)
+    def decal_side(name, s, yc, zc, w, h, mat, off=.004):
+        return side_patch(name, s, yc - w / 2, yc + w / 2,
+                          zc - h / 2, zc + h / 2, off, mat, ny=10, nz=6)
+    def stripe_segment(s, ya, yb, off):
+        def pt(y, v):
+            u = (y + .82) / 2.14
+            z = mix(.22, .94, u) + (v - .5) * .13
+            return on_side(s, y, z, off)
+        grid('Olive side stripe', seq(ya, yb, 10), seq(0, 1, 3), pt,
+             'olive', rev=s < 0)
+    # capó: receso de gap + panel mate separado con borde enrollado
+    grid('Hood gap recess', seq(-1, 1, 12), seq(-1.90, -.86, 12),
+         lambda u, y: on_top(u * mix(.70, .72, smooth(-1.90, -.86, y)), y, .0025),
+         'gap')
     grid('Matte hood panel', seq(-1, 1, 12), seq(-1.86, -.90, 12),
-         lambda u, y: on_top(u * mix(.34, .46, smooth(-1.86, -.90, y)), y, .0035),
+         lambda u, y: on_top(u * mix(.34, .46, smooth(-1.86, -.90, y)), y, .007),
          'matte')
+    hood_edge = [on_top(u * mix(.34, .46, smooth(-1.86, -.90, y)), y, .007)
+                 for y, u in [(-1.86, -1), (-1.86, 1), (-.90, 1), (-.90, -1)]]
+    tube('Hood panel edge', hood_edge, .005, 'matte', sides=6, closed=True)
     for s in (-1, 1):
         grid('Olive hood stripe', seq(0, 1, 3), seq(-1.84, -.92, 12),
              lambda t, y, s=s: on_top(s * (mix(.475, .585, smooth(-1.84, -.92, y))
-                                            + t * .075), y, .0035), 'olive')
-        # franja diagonal oliva lateral ajustada al flanco
-        def stripe(u, v, s=s):
-            y = mix(-.82, 1.32, u)
-            z = mix(.22, .94, u) + (v - .5) * .155
-            return on_side(s, y, z, .0035)
-        grid('Olive side stripe', seq(0, 1, 16), seq(0, 1, 3), stripe, 'olive', rev=s < 0)
-        grid('Olive rocker', seq(-.84, .90, 16), seq(0, 1, 2),
-             lambda y, v, s=s: on_side(s, y, mix(.155, .24, v), .003), 'olive', rev=s < 0)
-        # shutlines: puerta, capó, portón (tubos finos sobre la piel)
-        door = [(-.62, .30), (.48, .30), (.52, .62), (.50, .885), (-.58, .885), (-.63, .60)]
-        tube('Door shutline', [on_side(s, y, z, .0015) for y, z in door],
-             .0035, 'gap', sides=6, closed=True)
-        block('Door handle', on_side(s, .30, .845, .008), (.022, .15, .028),
+                                            + t * .075), y, .008), 'olive')
+        # puerta separada: receso + piel con corona + borde enrollado
+        side_patch('Door gap recess', s, -.628, .508, .242,
+                   lambda y: belt_z(y) - .004, .0018, 'gap')
+        side_patch('Door skin', s, -.60, .48, .272,
+                   lambda y: belt_z(y) - .026, .0055, 'paint')
+        door_edge = []
+        for y in seq(-.60, .48, 10):
+            door_edge.append(on_side(s, y, .272, .0055))
+        for v in seq(0, 1, 4):
+            door_edge.append(on_side(s, .48, mix(.272, belt_z(.48) - .026, v), .0055))
+        for y in seq(.48, -.60, 10):
+            door_edge.append(on_side(s, y, belt_z(y) - .026, .0055))
+        for v in seq(1, 0, 4):
+            door_edge.append(on_side(s, -.60, mix(.272, belt_z(-.60) - .026, v), .0055))
+        tube('Door rolled edge', door_edge, .0052, 'paint', sides=6, closed=True)
+        # shutlines de guardafangos delantero y cuarto trasero (receso + retorno)
+        for yy in (-.655, .535):
+            tube('Fender shutline recess',
+                 [on_side(s, yy, z, .0018) for z in seq(.28, belt_z(yy) - .01, 6)],
+                 .0075, 'gap', sides=6)
+            tube('Fender shutline edge',
+                 [on_side(s, yy + .012, z, .004) for z in seq(.28, belt_z(yy) - .01, 6)],
+                 .004, 'paint', sides=6)
+        block('Door handle', on_side(s, .30, .855, .013), (.022, .15, .028),
               'piano', bevel=.008)
+        # franja diagonal continua por segmentos (guardafangos/puerta/cuarto)
+        stripe_segment(s, -.82, -.632, .0035)
+        stripe_segment(s, -.598, .478, .0098)
+        stripe_segment(s, .512, 1.32, .0035)
+        # rocker oliva segmentado igual
+        for ya, yb, off in ((-.84, -.632, .003), (-.598, .478, .0095),
+                            (.512, .92, .003)):
+            side_patch('Olive rocker', s, ya, yb, .155, .242, off, 'olive',
+                       ny=10, nz=2)
         # espejo rally (ancho total 2075)
-        block('Mirror arm', (s * .905, -0.62, .93), (.12, .03, .03), 'matte', bevel=.01)
-        block('Mirror housing', (s * .97, -0.62, .955), (.135, .11, .085),
+        block('Mirror arm', (s * .885, -0.64, .925), (.12, .03, .03), 'matte', bevel=.01)
+        block('Mirror housing', (s * .97, -0.64, .95), (.135, .11, .085),
               'matte', bevel=.028)
-        plate('Mirror glass', (s * .97, -0.562, .955), (0, 1, 0), (.11, .065), 'mirror')
-        # mudflaps rojos detrás de cada rueda
+        plate('Mirror glass', (s * .97, -0.582, .95), (0, 1, 0), (.11, .065), 'mirror')
         for axle in (AXLE_F, AXLE_R):
             block('Mudflap', (s * .80, axle + .415, .185), (.275, .007, .26),
                   'red', bevel=.008)
-        # decals laterales
-        plate('Decal dorsal door', (s * .888, -.02, .60), (s, 0, 0), (.46, .42),
-              'decal_dorsal')
-        plate('Decal KAZEKAGE', (s * .945, 1.22, .94), (s, 0, 0), (.58, .105),
-              'decal_kazekage')
-        plate('Decal KAZE TIRES', (s * .905, -1.04, .72), (s, 0, 0), (.19, .045),
-              'decal_kaze')
-        plate('Decal SABAKU', (s * .888, -.34, .335), (s, 0, 0), (.17, .05),
-              'decal_sabaku')
-        plate('Decal SHINOBI', (s * .888, .16, .335), (s, 0, 0), (.17, .05),
-              'decal_shinobi')
-    tube('Hood shutline', [on_top(x, y, .0015) for x, y in
-                           [(-.64, -1.84), (.64, -1.84), (.66, -.92), (-.66, -.92)]],
-         .0035, 'gap', sides=6, closed=True)
-    # toma de techo 460x260 h80 con boca
-    ellipsoid('Roof scoop', (0, .02, 1.50), (.135, .24, .048), 'matte')
-    block('Roof scoop mouth', (0, -.205, 1.492), (.22, .035, .055), 'piano', bevel=.01)
-    # decals superiores/traseros/banner/emblema
-    plate('Decal dorsal roof', (0, .68, roof_z(.68) + .042), (0, 0, 1),
-          (.52, .48), 'decal_roof', up=(0, -1, 0))
-    plate('Decal dorsal rear', (0, 2.006, .645), (0, 1, 0), (.26, .17), 'decal_roof')
-    plate('Decal emblem rear', (-.32, 2.0, .645), (0, 1, 0), (.11, .15), 'decal_emblem')
-    plate('Decal banner', (0, -.455, 1.34), (0, -.62, .78), (1.10, .13), 'decal_banner')
-    plate('Decal emblem hood', (0, -1.40, on_top(0, -1.40)[2] + .006),
-          (0, -.18, .98), (.34, .44), 'decal_emblem', up=(0, 1, 0))
+        # decals curvos con UV siguiendo la piel (sin placas flotantes)
+        decal_side('Decal dorsal door', s, -.02, .605, .46, .42,
+                   'decal_dorsal', off=.0135)
+        decal_side('Decal KAZEKAGE', s, 1.02, .968, .58, .11,
+                   'decal_kazekage', off=.014)
+        decal_side('Decal KAZE TIRES', s, -1.04, .72, .19, .045,
+                   'decal_kaze', off=.004)
+        decal_side('Decal SABAKU', s, -.34, .198, .17, .05,
+                   'decal_sabaku', off=.0098)
+        decal_side('Decal SHINOBI', s, .16, .198, .17, .05,
+                   'decal_shinobi', off=.0098)
+    # portón: panel separado sobre el deck con receso perimetral
+    grid('Hatch gap recess', seq(-1, 1, 12), seq(1.70, 1.975, 8),
+         lambda u, y: on_top(u * .66, y, .0025), 'gap')
+    grid('Hatch panel', seq(-1, 1, 12), seq(1.735, 1.955, 8),
+         lambda u, y: on_top(u * .625, y, .006), 'paint')
+    hatch_edge = [on_top(u * .625, y, .006)
+                  for y, u in [(1.735, -1), (1.735, 1), (1.955, 1), (1.955, -1)]]
+    tube('Hatch panel edge', hatch_edge, .005, 'paint', sides=6, closed=True)
+    # toma de techo acorde al techo rebajado
+    ellipsoid('Roof scoop', (0, .02, 1.478), (.135, .24, .045), 'matte')
+    block('Roof scoop mouth', (0, -.205, 1.470), (.22, .035, .052), 'piano', bevel=.01)
+    # dorsal de techo curvo sobre la corona
+    grid('Decal dorsal roof', seq(-1, 1, 10), seq(.32, .80, 10),
+         lambda u, y: (u * .26, y,
+                       roof_z(y) + .026 * (1 - (u * .26 / .545) ** 2) + .004),
+         'decal_roof')
+    plate('Decal dorsal rear', (0, 2.016, .63), (0, 1, 0), (.26, .17), 'decal_roof')
+    plate('Decal emblem rear', (-.32, 2.008, .63), (0, 1, 0), (.11, .15), 'decal_emblem')
+    # banner curvo sobre el parabrisas
+    def banner(u, v):
+        vv = mix(.80, .975, v)
+        y = mix(-.92, ROOF_Y0, vv ** 1.06) - .040 * (1 - u * u) * sin(vv * pi) - .004
+        z = mix(.935, 1.408, vv ** .90) + .003
+        return (u * mix(.678, .528, vv) * .96, y, z)
+    grid('Decal banner', seq(-1, 1, 14), seq(0, 1, 4), banner, 'decal_banner')
+    # emblema de capó curvo sobre el panel mate
+    grid('Decal emblem hood', seq(-1, 1, 10), seq(-1.62, -1.18, 10),
+         lambda u, y: on_top(u * .17, y, .0105), 'decal_emblem')
 
 # --- rueda (lathe de neumático tipo Strada + 15 radios) ----------------------
 def wheel(key, side, axle):
@@ -699,7 +804,7 @@ def wheel(key, side, axle):
                  (w * k + .003, WHEEL_R - .007), (w * k + .006, WHEEL_R - .001)]
     prof += [(w * .88, WHEEL_R - .004), (w * .96, WHEEL_R - .014),
              (w, WHEEL_R - .031), (w * .97, rim_r + .02), (w * .84, rim_r)]
-    lathe('Tyre', center, (side, 0, 0), prof, 'tyre', n=44)
+    lathe('Tyre', center, (side, 0, 0), prof, 'tyre', n=36)
     lathe('Sidewall ring', center, (side, 0, 0),
           [(w * .985, rim_r + .045), (w * .995, rim_r + .055),
            (w * .985, rim_r + .065)], 'dark', n=44)
@@ -708,8 +813,8 @@ def wheel(key, side, axle):
            (w * .86, rim_r + .002), (w * .92, rim_r - .008)], 'rim', n=36, rev=True)
     lathe('Brake disc', center, (side, 0, 0),
           [(.01, .055), (.01, .1775), (.035, .1775), (.035, .055)], 'alloy', n=32)
-    for i in range(12):                               # perforaciones del disco
-        a = i / 12 * tau
+    for i in range(8):                                # perforaciones del disco
+        a = i / 8 * tau
         lathe('Disc hole', (center[0] + side * .036, axle + .145 * cos(a),
                             WHEEL_R + .145 * sin(a)), (side, 0, 0),
               [(0, .009), (.004, .009)], 'dark', n=8)
@@ -828,8 +933,8 @@ def merge_parts():
                 col_layer = me.color_attributes.get('AO')
                 has_uv = has_uv and uv_layer is not None
                 has_color = has_color and col_layer is not None
+                uvs += [(0, 0)] * len(me.vertices)
                 if uv_layer:
-                    uvs += [(0, 0)] * len(me.vertices)
                     for poly in me.polygons:
                         for li in poly.loop_indices:
                             uvs[base + me.loops[li].vertex_index] = tuple(uv_layer.data[li].uv)
@@ -912,8 +1017,9 @@ def render_views():
     sc.cycles.device = 'CPU'
     sc.render.resolution_x, sc.render.resolution_y = 768, 480
     sc.render.resolution_percentage = 100
-    sc.view_settings.view_transform = 'Filmic'
-    sc.view_settings.look = 'Medium High Contrast'
+    sc.view_settings.view_transform = 'AgX'
+    sc.view_settings.look = 'None'
+    sc.view_settings.exposure = -0.15
     world = bpy.data.worlds.new('World')
     sc.world = world
     world.use_nodes = True
@@ -957,7 +1063,7 @@ def render_views():
                 b.data.energy *= 1.6
         else:
             bg.inputs[0].default_value = (.75, .80, .85, 1)
-            bg.inputs[1].default_value = .9
+            bg.inputs[1].default_value = .62
             ground.data.materials[0] = material('Ground light', (.62, .65, .68), 0, .95)
             for b in bars:
                 b.data.energy /= 1.6
@@ -969,7 +1075,7 @@ def render_views():
                 continue
             cam.location = pos
             cam.rotation_euler = (Vector(look) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler()
-            sc.render.filepath = str(RENDER_DIR / f'render-strada-{style}-{name}.png')
+            sc.render.filepath = str(RENDER_DIR / f'render-strada2-{style}-{name}.png')
             bpy.ops.render.render(write_still=True)
             print('RENDER', sc.render.filepath)
 
