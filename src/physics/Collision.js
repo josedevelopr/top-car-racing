@@ -14,7 +14,10 @@ export function collideCars(a,b,defA,defB){
   return true;
 }
 export function clampToTrack(state,track,def,projection){
-  const limit=projection.sample.halfWidth-def.dims.width/2;
+  const m0=projection.sample;
+  // el muro está tras la berma: asfalto + berma (0 si el mapa no la define)
+  const shoulder=projection.d<0?(m0.shoulderNeg??m0.shoulder??0):(m0.shoulderPos??m0.shoulder??0);
+  const limit=m0.halfWidth+shoulder-def.dims.width/2;
   if(Math.abs(projection.d)<=limit)return false;
   const d=clamp(projection.d,-limit,limit);
   const m=projection.sample;

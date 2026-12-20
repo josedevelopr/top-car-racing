@@ -20,7 +20,16 @@
  *   dna:Record<string,boolean|number>}} VehicleDef
  * @typedef {{id:string,name:string,closed:boolean,width:number,
  *   controlPoints:{x:number,y:number,z:number}[],
- *   gates:{id:string,at:number}[],surfaces:{from:number,to:number,surface:string}[],
+ *   targetLength?:number,
+ *   widthProfile?:{at:number,width:number}[],
+ *   bankingProfile?:{at:number,percent:number}[],
+ *   shoulder?:{width:number},
+ *   curbs?:{from:number,to:number,side:number,color?:string}[],
+ *   escapes?:{from:number,to:number,side:number,width:number}[],
+ *   branches?:{id:string,controlPoints:{x:number,y:number,z:number}[],
+ *     splitAt:number,mergeAt:number,width:number,surface:string}[],
+ *   gates:{id:string,at:number,route?:string,branch?:string}[],
+ *   surfaces:{from:number,to:number,surface:string}[],
  *   signage:{at:number,side:number,kind:string}[],
  *   props:{kind:string,at:number,offset:number,scale:number}[],
  *   startGrid:{rows:number,columns:number,spacing:number,lateral:number}}} TrackDef

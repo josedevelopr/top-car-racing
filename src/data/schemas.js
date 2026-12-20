@@ -20,5 +20,21 @@ export function validateTrack(t){
   const ats=(t.gates??[]).map((g)=>g.at);
   if(ats.some((a)=>a<0||a>=1))errors.push(`${t.id}: puerta fuera de [0,1)`);
   if([...ats].sort((a,b)=>a-b).join()!==ats.join())errors.push(`${t.id}: puertas desordenadas`);
+  const inUnit=(a)=>a>=0&&a<=1;
+  for(const w of t.widthProfile??[]){
+    if(!inUnit(w.at))errors.push(`${t.id}: widthProfile.at fuera de [0,1]`);
+    if(!(w.width>=8&&w.width<=24))errors.push(`${t.id}: widthProfile ${w.width} m fuera de 8–24`);}
+  for(const b of t.bankingProfile??[]){
+    if(!inUnit(b.at))errors.push(`${t.id}: bankingProfile.at fuera de [0,1]`);
+    if(Math.abs(b.percent)>12)errors.push(`${t.id}: peralte ${b.percent}% > 12%`);}
+  for(const c of [...(t.curbs??[]),...(t.escapes??[])])
+    if(!inUnit(c.from)||!inUnit(c.to)||c.from>c.to)errors.push(`${t.id}: rango de piano/zona inválido`);
+  for(const br of t.branches??[]){
+    if(!br.id||(br.controlPoints?.length??0)<2)errors.push(`${t.id}: rama sin id o puntos`);
+    if(!(br.splitAt>=0&&br.mergeAt<=1&&br.splitAt<br.mergeAt))errors.push(`${t.id}: rama ${br.id} con split/merge inválidos`);
+    if(!(br.width>=8&&br.width<=24))errors.push(`${t.id}: ancho de rama ${br.id} fuera de rango`);}
+  const ids=new Set((t.branches??[]).map((b)=>b.id));
+  for(const g of t.gates??[])
+    if(g.branch&&!ids.has(g.branch))errors.push(`${t.id}: puerta ${g.id} apunta a rama inexistente`);
   return errors;
 }

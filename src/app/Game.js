@@ -70,7 +70,7 @@ export class Game{
     const result=this.controller.step(this.state,frame,this.projection.info,dt);
     this.nitroOn=result.nitroOn;
     this.projection=this.track.project(
-      this.state.x,this.state.z,this.projection.index);
+      this.state.x,this.state.z,this.projection.index,this.projection.seg);
     clampToTrack(this.state,this.track,this.def,this.projection);
     this.state.s=this.projection.s;this.state.d=this.projection.d;
     this.race.update(dt,[this.state]);
