@@ -2,9 +2,16 @@
 
 **Escala del proyecto:** 1:1 en motor 3D (`1 unidad = 1 metro`).  
 **Unidad de diseño en blueprints:** Milímetros (`mm`), dividir entre `1000` al importar a Blender / Three.js.  
-**Capacidad máxima en pista:** 12 vehículos simultáneos.
+**Capacidad de diseño de la pista:** hasta 12 vehículos como envolvente geométrica futura. **El MVP corre con 6 participantes** (jugador + 5 IA, GDD §2): la parrilla, la IA y los presupuestos de rendimiento del MVP se dimensionan para 6, no para 12.
 
 ---
+
+> **Fuente de verdad:** los números y la paleta de cada auto viven en
+> `docs/vehiculos-y-balance.md`; esta ficha los resume para producción
+> y, si difieren, manda aquel documento. Corregida el 2026-12-20 para
+> alinear el Hot Hatch con el plano (alto 1465 mm), los valores
+> iniciales propuestos (rueda, despeje y voladizos) y la paleta de la
+> biblia decidida por el director.
 
 ## 1. Estándar de Medidas para Vehículos
 
@@ -25,7 +32,7 @@ Cada vehículo debe documentar obligatoriamente **8 medidas base** antes de pasa
 
 | Vehículo | Rol / Postura | Largo | Ancho | Alto | Batalla | Voladizos (Del / Tras) | Despeje | Rueda (Diám × Ancho) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **01. Hot Hatch** | Compacto, alto, ágil | 3995 | 1875 | 1455 | 2560 | 785 / 650 | 135 | 630 × 235 |
+| **01. Hot Hatch** | Compacto, alto, ágil | 3995 | 1875 | 1465 | 2560 | 720 / 715 | 140 | 660 × 245 |
 | **02. Coupé Ligero** | Corto, muy bajo, técnico | 4180 | 1860 | 1250 | 2420 | 900 / 860 | 125 | 640 × 245 |
 | **03. GT Europeo** | Cadera ancha, *drift* | 4520 | 1950 | 1300 | 2450 | 1010 / 1060 | 125 | 670 × 275 |
 | **04. Sedán AWD** | Estable, 4 puertas, sólido | 4600 | 1900 | 1440 | 2670 | 960 / 970 | 145 | 650 × 245 |
@@ -55,7 +62,7 @@ Separación en 3 canales (**60% Base / 30% Franjas / 10% Acentos**) para permiti
 
 | Vehículo | Base (60%) | Franjas (30%) | Acentos (10%) | Rines | Faldones |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **01. Hot Hatch** *(Arena / Suna)* | `#D8C39E` | `#1F4D36` / `#1C1C1C` (mate) | `#C82829` | `#F4F4F4` | `#C82829` |
+| **01. Hot Hatch** *(Tricolor italiano, biblia)* | `#F4F4F0` | `#00916E` | `#D7263D` | `#F4F4F4` | `#D7263D` |
 | **02. Coupé Ligero** *(Nube / Clásico)* | `#F5F5F5` | `#1B3B82` / `#3FA9F5` | `#D92323` | `#F4F4F4` | `#D92323` |
 | **03. GT Europeo** *(Azul Rally)* | `#1446A0` | `#F2C94C` / `#F5F5F5` | `#F2C94C` | `#C59B27` | `#F2C94C` |
 | **04. Sedán AWD** *(Niebla / Rojo)* | `#C81D25` | `#F5F5F5` / `#1A1A1A` | `#1A1A1A` | `#F4F4F4` | `#1A1A1A` |
@@ -80,7 +87,7 @@ Separación en 3 canales (**60% Base / 30% Franjas / 10% Acentos**) para permiti
 
 ---
 
-## 5. Especificaciones de Pista y Mapa (Hasta 12 Autos)
+## 5. Especificaciones de Pista y Mapa (envolvente hasta 12 autos; MVP con 6)
 
 Referencia base: el vehículo más ancho mide **`2.04 m`** y en derrape (*drift*) ocupa hasta **`~3.2 m`** de ancho efectivo.
 
@@ -90,11 +97,12 @@ Referencia base: el vehículo más ancho mide **`2.04 m`** y en derrape (*drift*
 * **Recta principal / Zona de largada:** `18 m` a `20 m`.
 * **Pianos (*Curbs*) y bermas:** `1.5 m` a `2.5 m` adicionales a cada lado antes del muro físico.
 
-### Parrilla de Salida (*Starting Grid*) — 12 Autos
-* **Formación:** `3 autos por fila × 4 filas`.
+### Parrilla de Salida (*Starting Grid*)
+* **MVP (vigente):** 6 posiciones en filas escalonadas de 2, según GDD §10.
+* **Envolvente futura (no es alcance del MVP):** `3 autos por fila × 4 filas` = 12 autos, solo si el director amplía el tamaño de carrera.
 * **Separación lateral entre centros:** `4.5 m` (~2.5 m libres entre espejos).
 * **Separación longitudinal entre filas:** `8.5 m` (~3.7 m entre parachoques).
-* **Largo total de la parrilla:** `~34 m`.
+* **Largo total de la parrilla de 12 (envolvente futura):** `~34 m`.
 * **Recta libre antes de la primera curva:** Mínimo `120 m` para permitir que el pelotón se estire antes de frenar.
 
 ### Geometría de Pista, Cámara y Colisiones

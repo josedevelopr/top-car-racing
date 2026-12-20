@@ -1196,12 +1196,11 @@ solo fija método, alcance y decisiones.
 **Asignación de clase:** la biblia define el Hot Hatch como «el
 equilibrado», auto inicial fácil de controlar, lo que lo asigna a la
 clase **Compact** de la sección 3.2 aunque su equipamiento sea de
-rally. Queda por confirmar por el director, porque el MVP separa
-Compact y Rally y este auto pisa ambas ideas.
+rally. Confirmado por el director (D-09, 2026-12-20).
 
 ### 17.2. Qué le falta al plano para construir
 
-El plano sirve como referencia de silueta y librea, no como plano de
+El plano sirve como referencia de silueta y equipamiento, no como plano de
 construcción. Faltan o deben corregirse:
 
 - **Medidas ausentes:** diámetro y ancho de neumático, ancho de vía
@@ -1274,8 +1273,8 @@ sprint sin cambiar su criterio de salida.
 
 Antes de construir (bloquean el primer auto):
 
-- [ ] Confirmar la clase del Hot Hatch: Compact equilibrado según la
-      biblia, pese a su equipamiento de rally.
+- [x] Clase del Hot Hatch: Compact equilibrado según la biblia
+      (D-09 aprobada el 2026-12-20).
 - [x] Alcance de flota: se trabaja sobre los 6 autos de la biblia
       (decisión del director, 2026-12-19).
 - [x] Paleta del Hot Hatch: manda la biblia — blanco puro con verde
@@ -1283,11 +1282,11 @@ Antes de construir (bloquean el primer auto):
       referencia de silueta y equipamiento, no de color.
 - [ ] Nombre de equipo y librea ficticia que sustituye a las marcas
       del borrador, con la paleta blanco/verde/rojo de la biblia.
-- [ ] Nivel de detalle visual: estilizado arcade (recomendado) o
-      semi-realista, en línea con la dirección artística pendiente.
-- [ ] Perspectiva de cámara definitiva (sección 13): si hubiera vista
-      de cabina, el alcance del interior cambia.
-- [ ] Equipo de referencia y resolución para el objetivo de 60 FPS.
+- [x] Nivel de detalle visual: semi realista PBR (D-03 aprobada).
+- [x] Perspectiva de cámara: persecución híbrida, sin cabina en el
+      MVP (D-01 aprobada).
+- [x] Equipo de referencia: portátil de gama media con GPU integrada,
+      1080p, Chrome estable (D-07 aprobada).
 
 Pueden resolverse con valores por defecto y ajustarse en playtest:
 medidas ausentes del plano, colores exactos, materiales, tamaño de

@@ -26,3 +26,8 @@ en el documento dueño del tema todavía es una propuesta.
 | 2026-12-20 | T-06: librea por máscara RGB con paleta como uniformes, sobre material PBR | docs/arquitectura-tecnica.md §10.1 |
 | 2026-12-20 | T-07: dependencias con versión exacta y `package-lock.json` versionado | docs/arquitectura-tecnica.md §17 |
 | 2026-12-20 | T-08: pruebas automáticas de arquitectura (imports permitidos, sin ciclos, sin `Math.random` en la simulación) | docs/arquitectura-tecnica.md §13 |
+| 2026-12-20 | D-04: paleta del Hot Hatch según la biblia; el plano arena/verde es solo referencia de silueta. Equipo y patrocinadores ficticios quedan para el diseñador | GDD §16, ficha técnica |
+| 2026-12-20 | D-05: teclado como control del MVP, con abstracción de mando desde el día 1 | GDD §16 |
+| 2026-12-20 | D-07: equipo de referencia portátil de gama media con GPU integrada, 1080p, Chrome estable | GDD §16 |
+| 2026-12-20 | D-09: Hot Hatch de clase Compact | GDD §16, vehiculos-y-balance |
+| 2026-12-20 | La carrera del MVP es de 6 participantes; los 12 autos de la ficha técnica son envolvente geométrica futura, no alcance. Los números y la paleta de cada auto viven en vehiculos-y-balance.md | Ficha técnica, GDD §2 |

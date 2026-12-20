@@ -347,7 +347,8 @@ procedural o con licencia verificable y registrada; ver 16.
 ## 14. Calidad y criterios de salida
 
 **Requisitos no funcionales:** 60 FPS con 6 autos en el equipo de
-referencia (a definir, D-07); simulación consistente a cualquier tasa
+referencia (D-07 aprobada: portátil de gama media con GPU integrada,
+1080p, Chrome estable); simulación consistente a cualquier tasa
 de refresco; carga inicial < 5 s en conexión estándar; sin errores de
 consola.
 
@@ -380,7 +381,7 @@ definida en [arquitectura-tecnica.md](arquitectura-tecnica.md) §13.
 | # | Hallazgo | Tratamiento |
 |---|---|---|
 | 1 | Biblia: 6 autos; maestro original: 4 seleccionables | Resuelto: 6 seleccionables, todos libres (D-02 revisada); el maestro ya está actualizado |
-| 2 | Biblia: Hot Hatch tricolor italiano; plano del director: arena / verde oscuro | Una manda, la otra es librea alternativa (D-04) |
+| 2 | Biblia: Hot Hatch tricolor italiano; plano del director: arena / verde oscuro | Resuelto: manda la biblia (D-04 aprobada 2026-12-20); el plano es solo referencia de silueta |
 | 3 | Biblia: Hot Hatch con «excelente aceleración y máxima agilidad»; maestro: Compact «sin atributo sobresaliente» | Hot Hatch = buen todoterreno, nunca el mejor en un atributo (tiers en vehiculos-y-balance) |
 | 4 | Biblia: el Sedán AWD «mantiene agarre en lluvia»; maestro: sin clima dinámico | La lluvia queda fuera; se expresa solo como grip en tierra |
 | 5 | `Rally` es clase de juego y estética de toda la flota | Clase = arquetipo de jugabilidad (sección 7) |
@@ -398,12 +399,12 @@ definida en [arquitectura-tecnica.md](arquitectura-tecnica.md) §13.
 | D-01 | Perspectiva de cámara | **Aprobada 2026-12-20:** persecución híbrida; sin cabina | — |
 | D-02 | Flota del MVP | **Aprobada 2026-12-20 (revisada):** los 6 autos de la biblia, todos libres desde el inicio | — |
 | D-03 | Estilo artístico | **Aprobada 2026-12-20:** semi realista (PBR, pintura sólida con barniz) | — |
-| D-04 | Paleta y librea del Hot Hatch | Biblia manda; plano como librea alternativa; equipo ficticio | TASK-007 |
-| D-05 | Control inicial | Teclado en MVP; abstracción de mando desde el día 1 | TASK-003 |
+| D-04 | Paleta y librea del Hot Hatch | **Aprobada 2026-12-20:** paleta de la biblia (blanco, verde esmeralda, rojo vivo); plano solo como referencia de silueta. Nombre de equipo y patrocinadores ficticios quedan para el diseñador | TASK-007 |
+| D-05 | Control inicial | **Aprobada 2026-12-20:** teclado en MVP; abstracción de mando desde el día 1 | TASK-003 |
 | D-06 | Modelo de progresión | Créditos + 4 mejoras × 3 niveles + campeonato de 4 rondas | Fase 4 |
-| D-07 | Equipo y resolución de referencia | Portátil de gama media con GPU integrada, 1080p, Chrome estable | Gate G6 |
+| D-07 | Equipo y resolución de referencia | **Aprobada 2026-12-20:** portátil de gama media con GPU integrada, 1080p, Chrome estable | Gate G6 |
 | D-08 | Política de assets | Procedural o licencia verificable, registro de procedencia | Fase 5 |
-| D-09 | Clase del Hot Hatch | Compact (biblia) | TASK-006 |
+| D-09 | Clase del Hot Hatch | **Aprobada 2026-12-20:** Compact (biblia) | TASK-006 |
 | D-10 | Nombre comercial | **Aprobada 2026-12-20:** Top Car Racing | — |
 | D-11 | Coste del empuje entre autos | Cada contacto resta 3–5 % de velocidad a ambos | Fase 3 |
 | D-12 | Mini-turbo: ¿barra propia o la del nitro? | Barra de nitro compartida | Gate G1 |

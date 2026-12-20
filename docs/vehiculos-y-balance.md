@@ -82,7 +82,7 @@ consume, ver arquitectura §10.1):
   mass:1.0, surfaceAffinity:{ dirt:1.0 },
   dna:{ lightPods:{count:4, mount:'hood'}, mudflaps:true, rollCage:true,
         windshieldBanner:true, doorNumber:7 },
-  palette:{ base:'#f4f4f0', stripe:'#00916e', accent:'#d7263d' },   // por decidir D-04
+  palette:{ base:'#f4f4f0', stripe:'#00916e', accent:'#d7263d' },   // D-04 aprobada
   livery:{ team:'<ficticio>', sponsors:['<ficticio>'] } }
 ```
 
@@ -91,7 +91,7 @@ consume, ver arquitectura §10.1):
 Compacto de rally AWD, retro-moderno Grupo B / Grupo A, dorsal #7.
 Plano de referencia: `assets-source/vehiculos/01-hot-hatch-plano-borrador.png`.
 Método y alcance: documento maestro, sección 17. Clase Compact según la biblia de diseño
-(`docs/01-biblia-de-diseno-de-vehiculos.md`), por confirmar.
+(`docs/01-biblia-de-diseno-de-vehiculos.md`), confirmada (D-09).
 
 ### Puntos duros del plano
 
