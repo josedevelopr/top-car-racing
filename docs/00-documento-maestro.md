@@ -1133,4 +1133,155 @@ Nada de esta sección modifica los límites de alcance de la sección
 2.3 ni los criterios de aceptación de la sección 10 hasta que el
 director apruebe feature por feature.
 
+------------------------------------------------------------------------
+
+## 17. Vehículos procedurales y primer auto
+
+**Origen:** biblia de diseño de vehículos del proyecto
+(`docs/01-biblia-de-diseno-de-vehiculos.md`, estilo Retro-Modern Rally
+con ADN común de batería de faros, faldones, interior de competición
+visible y jerarquía de calcomanías), skill externa `model-procedural-3d-cars` de MengTo/Skills
+(licencia MIT),
+https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/model-procedural-3d-cars/SKILL.md
+— revisada el 2026-12-19 — y plano borrador del Vehículo 01 aportado
+por el director el mismo día, guardado como referencia fuera del
+runtime en `assets-source/vehiculos/01-hot-hatch-plano-borrador.png`.
+
+**Decisión de método:** los vehículos del MVP se modelan de forma
+procedural en Three.js desde tablas de dimensiones propias, sin
+depender de modelos externos. Se adopta el método de la skill
+(silueta primero, puntos duros medidos, paneles por estaciones,
+ruedas con dirección y giro independientes, niveles de detalle para
+rivales, revisión en movimiento), recortado al alcance arcade de este
+proyecto: sin manos ni volante de cabina y sin acabado realista de
+paneles mientras la cámara sea de persecución. El interior de
+competición que pide la biblia se resuelve como silueta simplificada
+—jaula, asientos y arneses insinuados tras cristales oscuros—, no
+como cabina detallada.
+
+### 17.1. Vehículo 01 — «El Hot Hatch» (borrador)
+
+Compacto de rally AWD, especificación retro-moderna Grupo B / Grupo A,
+dorsal #7. Rasgos de identidad que deben leerse desde la cámara de
+persecución: pasos de rueda ensanchados tipo caja, alerón trasero de
+doble plano, batería de 4 faros auxiliares, toma de aire en el techo,
+faldones de goma, rines multipalo blancos y librea arena / verde
+oscuro / negro con acentos rojos.
+
+Dimensiones del plano, que pasan a ser los puntos duros iniciales:
+
+  -----------------------------------------------------------------------
+  Medida                              Valor
+  ----------------------------------- -----------------------------------
+  Largo total                         3,995 m
+  Distancia entre ejes                2,560 m
+  Ancho total (con pasos ensanchados) 1,875 m
+  Alto total                          1,465 m
+  -----------------------------------------------------------------------
+
+El detalle vivo de este vehículo (tabla de estaciones, atributos y
+balance) es propiedad de `docs/vehiculos-y-balance.md`; esta sección
+solo fija método, alcance y decisiones.
+
+**Asignación de clase:** la biblia define el Hot Hatch como «el
+equilibrado», auto inicial fácil de controlar, lo que lo asigna a la
+clase **Compact** de la sección 3.2 aunque su equipamiento sea de
+rally. Queda por confirmar por el director, porque el MVP separa
+Compact y Rally y este auto pisa ambas ideas.
+
+### 17.2. Qué le falta al plano para construir
+
+El plano sirve como referencia de silueta y librea, no como plano de
+construcción. Faltan o deben corregirse:
+
+- **Medidas ausentes:** diámetro y ancho de neumático, ancho de vía
+  delantero y trasero, altura libre al suelo, reparto de voladizos
+  delantero/trasero, altura del alerón sobre el techo y posición de
+  la base del parabrisas. Se proponen valores iniciales en
+  `docs/vehiculos-y-balance.md` y se validan en la revisión visual.
+- **Vistas no ortográficas:** las vistas frontal, lateral, superior y
+  3/4 no comparten escala ni alineación exactas; la silueta manda
+  sobre el detalle cuando las vistas se contradicen.
+- **Texto y marcas de terceros:** el borrador trae emblemas y
+  patrocinadores reales y referencias a una franquicia ajena en la
+  librea. Nada de eso entra al juego: se sustituyen por equipo y
+  patrocinadores ficticios propios, conservando la paleta y el dorsal.
+  La decisión de nombre de equipo y librea final es del director.
+- **Detalle que no se modela en el MVP:** textos pequeños de
+  patrocinador, tornillería, motor y bajos; el interior solo como
+  silueta tras los cristales. La librea se
+  resuelve con materiales por zona y calcomanías grandes legibles a
+  distancia de persecución.
+
+### 17.3. Contrato de vehículo para implementación
+
+Antes de escribir el constructor procedural deben cerrarse estas
+convenciones, que luego heredan los 4 vehículos y los rivales:
+
+- **Unidades y ejes:** metros, +Y arriba, +Z hacia el morro, origen en
+  el centro del auto a ras de suelo. Toda tabla de dimensiones usa
+  esta convención.
+- **Datos separados de la malla:** cada vehículo es una tabla en
+  `src/data/` (dimensiones, estaciones de carrocería, ejes, ruedas,
+  colores) más sus atributos de balance. El constructor en
+  `src/vehicles/` solo convierte datos en geometría.
+- **Colisión desde las dimensiones:** la caja de colisión sale de
+  largo, ancho y batalla, nunca de la malla visual.
+- **Partes móviles independientes:** ruedas delanteras con dirección,
+  las cuatro con giro por velocidad, y carrocería con inclinación
+  visual; un único valor de dirección alimenta todo.
+- **Niveles de detalle:** el auto del jugador lleva el detalle
+  completo del MVP; los 5 rivales comparten silueta, pasos de rueda y
+  firma de faros con menos segmentos y materiales compartidos.
+- **Presupuesto de rendimiento:** objetivo de 60 FPS con 6 autos en
+  pista en el equipo de referencia que se defina (sección 13); si el
+  detalle lo compromete, se recorta geometría antes que conducción.
+
+### 17.4. Orden de implementación del primer auto
+
+El primer auto no adelanta a la conducción: entra dentro del primer
+sprint sin cambiar su criterio de salida.
+
+1. **TASK-003 — Bootstrap:** dependencias (Three.js, Vite), escena,
+   cámara de persecución, plano de prueba, vehículo provisional e
+   input de teclado.
+2. **TASK-004 — Controlador arcade:** aceleración, frenado, giro,
+   derrape y nitro sobre el vehículo provisional, con timestep fijo.
+3. **TASK-006 — Hot Hatch procedural v0:** caja gris con las
+   dimensiones y puntos duros del plano; ruedas en su sitio, con
+   dirección y giro. Criterio: se lee como el plano en silueta desde
+   la cámara de persecución.
+4. **TASK-007 — Hot Hatch v1:** paneles por estaciones, cabina y
+   cristales, pasos ensanchados, alerón, faros auxiliares, faldones,
+   rines y librea ficticia. Criterio: capturas frontal, lateral,
+   trasera y 3/4 comparadas contra el plano, giro a tope sin que la
+   rueda atraviese el paso, y FPS medidos con 6 autos.
+5. **TASK-005 — Validación de conducción** sobre el auto ya
+   reconocible, antes de parametrizar las demás clases.
+
+### 17.5. Decisiones que necesita el director
+
+Antes de construir (bloquean el primer auto):
+
+- [ ] Confirmar la clase del Hot Hatch: Compact equilibrado según la
+      biblia, pese a su equipamiento de rally.
+- [ ] Alcance de flota: la biblia define 6 autos y el MVP promete 4
+      vehículos seleccionables (sección 3.1). Recomendación: 4
+      seleccionables en el MVP y 2 desbloqueables o de v0.2, sin
+      ampliar el alcance por la puerta de atrás.
+- [ ] Paleta del Hot Hatch: la biblia pide blanco con verde y rojo
+      italianos y el plano trae arena y verde oscuro; una de las dos
+      manda, o el plano queda como librea alternativa.
+- [ ] Nombre de equipo y librea ficticia que sustituye a las marcas
+      del borrador, conservando o no la paleta arena/verde y el #7.
+- [ ] Nivel de detalle visual: estilizado arcade (recomendado) o
+      semi-realista, en línea con la dirección artística pendiente.
+- [ ] Perspectiva de cámara definitiva (sección 13): si hubiera vista
+      de cabina, el alcance del interior cambia.
+- [ ] Equipo de referencia y resolución para el objetivo de 60 FPS.
+
+Pueden resolverse con valores por defecto y ajustarse en playtest:
+medidas ausentes del plano, colores exactos, materiales, tamaño de
+alerón y faros, y atributos iniciales de balance.
+
 **Fin del documento maestro --- Arcade Racing MVP 0.1**
