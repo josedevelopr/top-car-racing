@@ -31,8 +31,8 @@ export async function loadVehicleModel(def,url,liveryName='sunagakure'){
     const group=new THREE.Group();group.name=def.id;
     group.add(model);
     // Adaptación a nuestro diseño: librea por materiales nombrados.
-    // Los GLB de carKit ya traen librea/decals: no superponer nada.
-    if(url.includes('carkit')){
+    // Los GLB propios (carKit/Strada) ya traen librea/decals: no superponer nada.
+    if(url.includes('carkit')||url.includes('strada')){
       const wheels={};
       for(const key of ['fl','fr','rl','rr']){
         const node=model.getObjectByName(`wheel_${key.toUpperCase()}`);

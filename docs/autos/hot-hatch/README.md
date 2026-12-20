@@ -165,3 +165,44 @@ hombro) y cutter que corta sobre la piel continua:
   simplificados y sin AO horneado: el build final con bake AO de
   Cycles (2048, 96 samples, CPU) se intentó dos veces y no avanzó
   en ~8 min en este Blender 4.0.2, así que se entrega el draft.
+
+## Versión base Strada (2026-12-20, rama `feature/hot-hatch-strada`)
+
+Jose ordenó tomar de base STRADA — Passo Sera (Leon Lin, MIT) para
+diseñar y construir el Hot Hatch. Auditoría y decisiones en
+[`strada-base-tecnica.md`](strada-base-tecnica.md); créditos MIT en
+`assets-source/hot-hatch-strada/CREDITS.md` (sin assets ni música de
+Strada: se adaptó el método).
+
+- Método: carrocería analítica por curvas longitudinales derivadas de
+  las 15 estaciones del brief (ancho/cintura/capó/hombro), superficie
+  superior coronada con línea de carácter, flancos con corona de
+  puerta/crease/labio de box flare, estaciones con arcos teardrop
+  r380 y liner, fairing limitado de la piel, glasshouse por secciones
+  con banda cerámica y sellos, detalle como parches paramétricos
+  (pod con cartuchos ópticos, parrilla con intercooler, difusor,
+  escapes), bevel + weighted normals, AO horneado por vértice
+  (sin depender del bake de Cycles), rueda con neumático por lathe
+  con canales, disco perforado y pinza roja.
+- Fuente reproducible en `assets-source/hot-hatch-strada/`
+  (`build_hot_hatch.py` + decals propios), Blender 4.0.2.
+  Salida `public/assets/vehicles/hot-hatch-strada.glb`:
+  **55.450 triángulos**, 1,36 MB, 48 mallas fusionadas por material,
+  nodos `body / wheel_FL/FR/RL/RR / steering_wheel` con pivotes
+  exactos de la spec (ejes z +1,2775/−1,2825, ruedas x ±0,797,
+  centro y 0,330). Medidas: 4,033 × 2,075 × 1,589 m (largo con
+  splitter/escapes; el loader normaliza a 3,995), batalla 2,560.
+- Comparación sin reemplazar el modelo por defecto:
+  `preview.html?model=glb&file=hot-hatch-strada&view=hero|front|side|rear|top|chase`
+  y estudio oscuro tipo Gemini con `&studio=1`.
+- Renders Cycles: `referencia/render-strada-standard-{hero,front,side,rear,top,chase}.png`
+  y `referencia/render-strada-studio-{hero,side,chase}.png`.
+- Lectura honesta: gana vs la cutter en superficie continua con
+  highlights estampados, ópticas con detalle interno, interior
+  visible tras cristal transparente y AO; sigue aproximado en
+  cabina alta/vertical y cuarto trasero tipo losa frente a las
+  láminas (la forma base manda y el brief fija cintura/techo),
+  gaps como tubos sobre la piel en vez de paneles separados, y
+  librea por parches/placas en vez de atlas UV continuo.
+  Decisión de Jose: adoptar como modelo del juego, seguir puliendo
+  esta base o quedarse con la cutter.
