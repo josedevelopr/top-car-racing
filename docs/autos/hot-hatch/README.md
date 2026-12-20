@@ -135,3 +135,33 @@ flanco hasta la aleta trasera y KAZEKAGE más grande. 57.724
 triángulos, medidas del brief intactas (4,020 × 2,075 × 1,590 m).
 Sigue aproximado: superficies suaves sin quiebres de panel reales,
 sin AO horneado y faros simplificados frente a la lámina.
+
+## Salto a Body+cutter con UV (2026-12-20)
+
+Jose eligió el salto tras el pulido (`ce988f4`). `model.py` se
+reescribió con el enfoque Body+cutter de carKit: niveles horizontales
+(outlines en planta) derivados de las 15 estaciones del brief
+(semiancho/hombro/cintura/techo, con nivel extra en el quiebre de
+hombro) y cutter que corta sobre la piel continua:
+
+- Pasos de rueda r380, parabrisas/luneta/ventanillas inset con
+  gaskets de goma, faros principales y traseros recortados en la
+  superficie, parrilla inset, puertas/capó/portón como paneles
+  separados con gap real de 5 mm y flange (nodos `front_left`,
+  `front_right`, `hood`, `trunk` con pivotes de bisagra).
+- Librea por UV: atlas `decals/livery-atlas.png` en espacio
+  paramétrico (theta/t) aplicado a carrocería/puertas/capó/portón
+  con capa UV `Decal` (la capa `AO` queda reservada para el bake);
+  zonas mate/oliva/rocker como regiones del cutter y decals de texto
+  como placas (dorsal #7, banner, KAZEKAGE, emblema, patrocinadores).
+  Hoja combinada en `decals/decal-atlas.png`.
+- Kit rally del brief intacto. **57.849 triángulos** (≤60k), GLB
+  2,06 MB, medidas 4,020 × 2,075 × 1,590 m, batalla 2,560.
+- Ganó vs `ce988f4`: quiebres de hombro/cintura y gaps reales en vez
+  de tubos sobre loft suave, cristales con gasket, faros integrados
+  en la piel y librea texturizada por UV continua entre paneles.
+- Sigue aproximado: la silueta aún se lee más redondeada que las
+  láminas (el cutter afina paneles, no la forma base), faros
+  simplificados y sin AO horneado: el build final con bake AO de
+  Cycles (2048, 96 samples, CPU) se intentó dos veces y no avanzó
+  en ~8 min en este Blender 4.0.2, así que se entrega el draft.
