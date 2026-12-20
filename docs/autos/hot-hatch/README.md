@@ -123,3 +123,15 @@ SHINOBI OIL).
   carrocería, sin AO horneado (el bake `--preview` falla en este
   Blender sin OpenImageDenoiser; se entrega el draft).
 - Renders: `referencia/render-exacto-{hero,side,front,rear,chase}.png`.
+
+## Pulido visual carKit (2026-12-20)
+
+Pilares A/B/C en color carrocería separando techo negro mate de los
+cristales, cristal tintado reflectivo con transparencia leve (se ve
+jaula/buckets), líneas de panel (puertas, capó, portón, parachoques)
+con manijas, faros con carcasa/reflector/3 proyectores LED/DRL,
+box flares con labio plano y remaches, franja diagonal pegada al
+flanco hasta la aleta trasera y KAZEKAGE más grande. 57.724
+triángulos, medidas del brief intactas (4,020 × 2,075 × 1,590 m).
+Sigue aproximado: superficies suaves sin quiebres de panel reales,
+sin AO horneado y faros simplificados frente a la lámina.
