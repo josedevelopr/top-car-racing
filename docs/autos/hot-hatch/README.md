@@ -64,3 +64,22 @@ el plano. Renders de la iteración actual en `referencia/render-*.png`.
 - LOD1/LOD2 para rivales y máscara RGB si se quieren más libreas.
 - Revisión visual del director en movimiento, desde la cámara de
   persecución real, antes de cerrar la v1.
+
+## Modelo base de tienda (2026-12-20)
+
+A pedido de Jose se buscó un modelo gratuito adaptable. El elegido es
+**"Rally Hatchback" by vinish.dev** (https://vinish.dev/free-3d-models/),
+**CC BY 4.0**: uso comercial y modificación permitidos con crédito.
+Diseño original sin marcas, ruedas separadas `Wheel_FL/FR/RL/RR`,
+interior completo y materiales de pintura nombrados.
+
+- Archivo adaptado: `public/assets/vehicles/hot-hatch.glb`
+  (simplificado con gltf-transform de 143.816 a ~43k triángulos).
+- Adaptación en `src/vehicles/view/loadVehicleModel.js`: escala a las
+  medidas de la spec, librea Sunagakure/tricolor por materiales,
+  dorsal #7, KAZEKAGE, banner SUNAGAKURE RACING y alerón doble.
+- Preview: `preview.html?model=glb` (sin el parámetro, procedural).
+- Crédito obligatorio en créditos del juego: "Rally Hatchback" by
+  vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modificado.
+- Pendiente: LOD1/LOD2, box flares más marcados y emblemas de la spec
+  en Blender si Jose aprueba esta base.

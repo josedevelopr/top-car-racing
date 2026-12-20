@@ -77,32 +77,40 @@ function sideDecal(def, liv) {
   const mesh = canvasDecal(1024, 320, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = liv.stripe;
-    ctx.beginPath(); // barrido principal ascendente hacia la cola
-    ctx.moveTo(0, h * 0.86); ctx.quadraticCurveTo(w * 0.45, h * 0.78, w, h * 0.3);
-    ctx.lineTo(w, h * 0.52); ctx.quadraticCurveTo(w * 0.45, h * 0.98, 0, h);
-    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); // barrido bajo que sube por la aleta trasera (plano)
+    ctx.moveTo(0, h * 0.88);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.84, w * 0.78, h * 0.52);
+    ctx.quadraticCurveTo(w * 0.9, h * 0.38, w, h * 0.34);
+    ctx.lineTo(w, h * 0.58);
+    ctx.quadraticCurveTo(w * 0.72, h * 0.78, w * 0.45, h * 0.98);
+    ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
     ctx.fillStyle = liv.accent;
-    ctx.beginPath();
-    ctx.moveTo(0, h * 0.8); ctx.quadraticCurveTo(w * 0.45, h * 0.72, w, h * 0.24);
-    ctx.lineTo(w, h * 0.3); ctx.quadraticCurveTo(w * 0.45, h * 0.78, 0, h * 0.86);
+    ctx.beginPath(); // filete rojo sobre el barrido
+    ctx.moveTo(0, h * 0.84);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.8, w * 0.78, h * 0.48);
+    ctx.quadraticCurveTo(w * 0.9, h * 0.34, w, h * 0.3);
+    ctx.lineTo(w, h * 0.34);
+    ctx.quadraticCurveTo(w * 0.9, h * 0.38, w * 0.78, h * 0.52);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.84, 0, h * 0.88);
     ctx.closePath(); ctx.fill();
-    // dorsal blanco con número
-    ctx.fillStyle = '#f7f7f2'; ctx.fillRect(w * 0.4, h * 0.08, w * 0.2, h * 0.62);
+    // dorsal blanco con número, sobre la puerta
+    ctx.fillStyle = '#f7f7f2'; ctx.fillRect(w * 0.42, h * 0.1, w * 0.17, h * 0.56);
     ctx.strokeStyle = '#14181f'; ctx.lineWidth = 6;
-    ctx.strokeRect(w * 0.4, h * 0.08, w * 0.2, h * 0.62);
+    ctx.strokeRect(w * 0.42, h * 0.1, w * 0.17, h * 0.56);
     ctx.fillStyle = '#14181f';
-    ctx.font = `900 ${h * 0.5}px Arial, sans-serif`;
+    ctx.font = `900 ${h * 0.46}px Arial, sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(def.number), w * 0.5, h * 0.42);
-    // bloques de patrocinador ficticio (sin marcas reales)
-    ctx.font = `700 ${h * 0.11}px Arial, sans-serif`;
-    ctx.fillStyle = '#14181f';
-    ctx.fillText(liv.side, w * 0.78, h * 0.16);
+    ctx.fillText(String(def.number), w * 0.505, h * 0.4);
+    // nombre grande en la aleta trasera, como el KAZEKAGE del plano
+    ctx.font = `900 ${h * 0.17}px Arial, sans-serif`;
+    ctx.fillStyle = liv.stripe;
+    ctx.fillText(liv.side, w * 0.8, h * 0.2);
+    // bloques ficticios pequeños en el guardabarros delantero
+    ctx.font = `700 ${h * 0.09}px Arial, sans-serif`;
+    ctx.fillStyle = 'rgba(20,24,31,0.8)';
+    ctx.fillText('TOP CAR', w * 0.16, h * 0.22);
     ctx.fillStyle = liv.accent;
-    ctx.fillText('RACING', w * 0.78, h * 0.28);
-    ctx.fillStyle = 'rgba(20,24,31,0.75)';
-    ctx.font = `600 ${h * 0.07}px Arial, sans-serif`;
-    ctx.fillText('TOP CAR · RALLY TEAM', w * 0.2, h * 0.2);
+    ctx.fillText('RALLY TEAM', w * 0.16, h * 0.34);
   });
   return mesh;
 }
@@ -170,7 +178,7 @@ export function buildVehicleMesh(def, { livery } = {}) {
     glass: new THREE.MeshPhysicalMaterial({
       color: '#0f1419', roughness: 0.05, metalness: 0.1, clearcoat: 1,
       clearcoatRoughness: 0.06, envMapIntensity: 1.4,
-      transparent: true, opacity: 0.9, depthWrite: false }),
+      transparent: true, opacity: 0.94, depthWrite: false }),
     dark: standard('#14181f', { roughness: 0.85, metalness: 0 }),
     carbon: standard('#1b1f26', { roughness: 0.42, metalness: 0.25 }),
     tire: standard('#161616', { roughness: 0.94 }),
@@ -186,30 +194,40 @@ export function buildVehicleMesh(def, { livery } = {}) {
   group.add(body);
   const belt = H * 0.6;
 
-  // Carrocería: estaciones con morro bajo, capó inclinado y cadera trasera
+  // Carrocería: morro bajo y redondeado, cadera trasera marcada y
+  // cola que cae hacia el portón (sin cubierta plana tipo pick-up).
   body.add(loft([
-    { z: zF,        hw: bw * 0.8,  tw: bw * 0.55, y0: clearance + 0.12, y1: H * 0.4,  y2: H * 0.47 },
-    { z: zF - 0.28, hw: bw * 0.95, tw: bw * 0.74, y0: clearance + 0.02, y1: H * 0.48, y2: H * 0.55 },
-    { z: WB / 2 + 0.25, hw: bw * 0.99, tw: bw * 0.82, y0: clearance,    y1: H * 0.55, y2: H * 0.62 },
-    { z: WB / 2,    hw: bw,           tw: bw * 0.84, y0: clearance,        y1: belt,     y2: H * 0.65 },
-    { z: 0.55,      hw: bw * 0.96, tw: bw * 0.83, y0: clearance,        y1: belt,     y2: H * 0.66 },
-    { z: -0.35,     hw: bw * 0.97, tw: bw * 0.84, y0: clearance,        y1: belt,     y2: H * 0.66 },
-    { z: -WB / 2 + 0.2, hw: bw * 1.0, tw: bw * 0.85, y0: clearance,     y1: belt,     y2: H * 0.66 },
-    { z: -WB / 2,   hw: bw,           tw: bw * 0.84, y0: clearance,        y1: belt,     y2: H * 0.65 },
-    { z: zR + 0.32, hw: bw * 0.96, tw: bw * 0.78, y0: clearance + 0.05, y1: H * 0.58, y2: H * 0.64 },
-    { z: zR,        hw: bw * 0.86, tw: bw * 0.62, y0: clearance + 0.18, y1: H * 0.53, y2: H * 0.6 },
+    { z: zF,        hw: bw * 0.74, tw: bw * 0.48, y0: clearance + 0.1,  y1: H * 0.36, y2: H * 0.44 },
+    { z: zF - 0.22, hw: bw * 0.92, tw: bw * 0.68, y0: clearance + 0.01, y1: H * 0.45, y2: H * 0.53 },
+    { z: WB / 2 + 0.28, hw: bw * 0.99, tw: bw * 0.8, y0: clearance,     y1: H * 0.54, y2: H * 0.61 },
+    { z: WB / 2,    hw: bw,           tw: bw * 0.82, y0: clearance,        y1: belt,     y2: H * 0.64 },
+    { z: 0.55,      hw: bw * 0.96, tw: bw * 0.82, y0: clearance,        y1: belt,     y2: H * 0.65 },
+    { z: -0.35,     hw: bw * 0.97, tw: bw * 0.83, y0: clearance,        y1: belt,     y2: H * 0.65 },
+    { z: -WB / 2 + 0.2, hw: bw * 1.01, tw: bw * 0.84, y0: clearance,     y1: belt,     y2: H * 0.65 },
+    { z: -WB / 2,   hw: bw,           tw: bw * 0.82, y0: clearance,        y1: belt,     y2: H * 0.63 },
+    { z: zR + 0.3,  hw: bw * 0.94, tw: bw * 0.72, y0: clearance + 0.04, y1: H * 0.55, y2: H * 0.6 },
+    { z: zR,        hw: bw * 0.84, tw: bw * 0.58, y0: clearance + 0.16, y1: H * 0.5,  y2: H * 0.56 },
   ], materials.base));
-  // Cabina: parabrisas tendido, techo curvo, luneta hatchback
+  // Cabina hatchback: el cristal llega hasta el portón trasero con
+  // luneta inclinada continua; no queda cubierta trasera plana.
   body.add(loft([
-    { z: 1.05,  hw: hw * 0.66, tw: hw * 0.42, y0: H * 0.62, y1: H * 0.68, y2: H * 0.72 },
-    { z: 0.62,  hw: hw * 0.76, tw: hw * 0.56, y0: H * 0.62, y1: H * 0.84, y2: H * 0.95 },
-    { z: 0.1,   hw: hw * 0.79, tw: hw * 0.6,  y0: H * 0.62, y1: H * 0.9,  y2: H * 0.995 },
-    { z: -0.55, hw: hw * 0.79, tw: hw * 0.6,  y0: H * 0.62, y1: H * 0.9,  y2: H },
-    { z: -1.05, hw: hw * 0.75, tw: hw * 0.52, y0: H * 0.62, y1: H * 0.84, y2: H * 0.93 },
-    { z: -1.5,  hw: hw * 0.66, tw: hw * 0.36, y0: H * 0.62, y1: H * 0.72, y2: H * 0.78 },
+    { z: 1.02,  hw: hw * 0.64, tw: hw * 0.4,  y0: H * 0.6,  y1: H * 0.66, y2: H * 0.7 },
+    { z: 0.6,   hw: hw * 0.75, tw: hw * 0.55, y0: H * 0.6,  y1: H * 0.83, y2: H * 0.94 },
+    { z: 0.08,  hw: hw * 0.78, tw: hw * 0.59, y0: H * 0.6,  y1: H * 0.89, y2: H * 0.99 },
+    { z: -0.55, hw: hw * 0.78, tw: hw * 0.59, y0: H * 0.6,  y1: H * 0.89, y2: H * 0.995 },
+    { z: -1.08, hw: hw * 0.76, tw: hw * 0.54, y0: H * 0.6,  y1: H * 0.86, y2: H * 0.95 },
+    { z: -1.48, hw: hw * 0.72, tw: hw * 0.46, y0: H * 0.6,  y1: H * 0.8,  y2: H * 0.86 },
+    { z: -1.82, hw: hw * 0.66, tw: hw * 0.38, y0: H * 0.6,  y1: H * 0.7,  y2: H * 0.74 },
   ], materials.glass));
-  // techo pintado siguiendo la curva + banner + pilares
-  const roof = box(W * 0.6, 0.03, 1.1, materials.roofMatte, 0, H * 0.998, -0.22, 0.01);
+  // Techo mate como loft fino que sigue la curva de la cabina,
+  // sin losa rectangular que sobresalga por los lados.
+  const roof = loft([
+    { z: 0.58,  hw: hw * 0.58, tw: hw * 0.5,  y0: H * 0.925, y1: H * 0.94,  y2: H * 0.955 },
+    { z: 0.08,  hw: hw * 0.62, tw: hw * 0.55, y0: H * 0.975, y1: H * 0.99,  y2: H * 1.0 },
+    { z: -0.55, hw: hw * 0.62, tw: hw * 0.55, y0: H * 0.98,  y1: H * 0.995, y2: H * 1.005 },
+    { z: -1.08, hw: hw * 0.57, tw: hw * 0.48, y0: H * 0.935, y1: H * 0.95,  y2: H * 0.965 },
+    { z: -1.34, hw: hw * 0.5,  tw: hw * 0.4,  y0: H * 0.885, y1: H * 0.9,   y2: H * 0.915 },
+  ], materials.roofMatte);
   roof.name = 'chassis_glass';
   body.add(roof);
   const banner = canvasDecal(1024, 128, (ctx, w, h) => {
@@ -226,8 +244,12 @@ export function buildVehicleMesh(def, { livery } = {}) {
     body.add(banner);
   }
   for (const side of [-1, 1]) {
-    body.add(box(0.04, H * 0.38, 0.06, materials.base, side * hw * 0.68, H * 0.8, 0.78, -0.72));
-    body.add(box(0.05, H * 0.36, 0.09, materials.base, side * hw * 0.66, H * 0.8, -1.22, 0.55));
+    // Pilar B negro a ras del cristal y pilar C ancho en color
+    // carrocería cerrando la luneta, como en el plano.
+    body.add(box(0.025, H * 0.3, 0.07, materials.dark, side * hw * 0.775, H * 0.76, -0.18));
+    const cPillar = box(0.035, H * 0.24, 0.2, materials.base,
+      side * hw * 0.685, H * 0.72, -1.6);
+    cPillar.rotation.x = 0.5; body.add(cPillar);
     // librea lateral por calcomanía entre ejes
     const decal = sideDecal(def, liv);
     if (decal) {
@@ -236,22 +258,22 @@ export function buildVehicleMesh(def, { livery } = {}) {
       decal.rotation.y = side * Math.PI / 2;
       body.add(decal);
     }
-    // línea de puerta + manija + espejo aerodinámico
-    body.add(box(0.012, H * 0.34, 0.018, materials.dark, side * (bw + 0.002), H * 0.44, 0.52));
-    body.add(box(0.012, H * 0.34, 0.018, materials.dark, side * (bw + 0.002), H * 0.44, -0.62));
+    // línea de puerta + manija + espejo pegado a la carrocería
+    body.add(box(0.01, H * 0.3, 0.014, materials.dark, side * (bw + 0.002), H * 0.44, 0.52));
+    body.add(box(0.01, H * 0.3, 0.014, materials.dark, side * (bw + 0.002), H * 0.44, -0.62));
     body.add(box(0.02, 0.03, 0.16, materials.dark, side * (bw + 0.008), H * 0.57, -0.45));
-    const mirror = box(0.17, 0.09, 0.06, materials.base, side * (bw + 0.07), H * 0.7, 0.78);
-    body.add(mirror);
-    body.add(box(0.02, 0.07, 0.05, materials.glass, side * (bw + 0.155), H * 0.7, 0.78));
-    body.add(box(0.09, 0.035, 0.035, materials.dark, side * (bw - 0.01), H * 0.67, 0.78));
+    const mirror = box(0.14, 0.08, 0.07, materials.base, side * (bw + 0.01), H * 0.69, 0.72);
+    mirror.rotation.y = side * -0.12; body.add(mirror);
+    body.add(box(0.015, 0.06, 0.055, materials.glass, side * (bw + 0.01), H * 0.69, 0.682));
+    body.add(box(0.12, 0.03, 0.04, materials.dark, side * (bw - 0.04), H * 0.655, 0.72));
     // zócalo negro
     body.add(box(0.025, 0.1, WB * 0.88, materials.carbon,
       side * (bw - 0.03), clearance + 0.04, 0));
   }
   // capó: centro mate + emblema (spec) pegados a su inclinación
-  const hoodPanel = box(W * 0.44, 0.012, L * 0.3, materials.roofMatte,
-    0, H * 0.628, L * 0.3);
-  hoodPanel.rotation.x = 0.1; body.add(hoodPanel);
+  const hoodPanel = box(W * 0.36, 0.01, L * 0.26, materials.roofMatte,
+    0, H * 0.615, L * 0.3);
+  hoodPanel.rotation.x = 0.13; body.add(hoodPanel);
   const emblem = canvasDecal(256, 256, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     ctx.strokeStyle = liv.base; ctx.lineWidth = 14;
@@ -263,14 +285,14 @@ export function buildVehicleMesh(def, { livery } = {}) {
   });
   if (emblem) {
     emblem.scale.set(0.42, 0.42, 1);
-    emblem.position.set(0, H * 0.64, L * 0.32);
+    emblem.position.set(0, H * 0.628, L * 0.32);
     emblem.rotation.x = -Math.PI / 2 + 0.1;
     body.add(emblem);
   }
   // dorsal de techo orientado a vista superior (spec)
   const roofPlate = numberPlate(def, 0.44);
   if (roofPlate) {
-    roofPlate.position.set(0, H * 1.02, -0.62);
+    roofPlate.position.set(0, H * 1.012, -0.62);
     roofPlate.rotation.x = -Math.PI / 2;
     roofPlate.rotation.z = Math.PI;
     body.add(roofPlate);
@@ -288,8 +310,8 @@ export function buildVehicleMesh(def, { livery } = {}) {
     interior.add(m);
   };
   for (const side of [-1, 1]) {
-    tube(side * 0.52, H * 0.62, -0.55, side * 0.52, H * 0.95, -0.55);
-    tube(side * 0.52, H * 0.95, -0.55, side * 0.5, H * 0.68, 0.75);
+    tube(side * 0.5, H * 0.62, -0.55, side * 0.5, H * 0.9, -0.55);
+    tube(side * 0.5, H * 0.9, -0.55, side * 0.48, H * 0.68, 0.72);
     const seat = box(0.46, 0.62, 0.12, materials.dark, side * 0.34, H * 0.72, -0.28, -0.18);
     const base = box(0.46, 0.1, 0.44, materials.dark, side * 0.34, H * 0.6, -0.08);
     interior.add(seat, base);
@@ -298,54 +320,81 @@ export function buildVehicleMesh(def, { livery } = {}) {
         side * 0.34 + s2 * 0.11, H * 0.74, -0.2, -0.18));
     }
   }
-  tube(-0.52, H * 0.95, -0.55, 0.52, H * 0.95, -0.55);
+  tube(-0.5, H * 0.9, -0.55, 0.5, H * 0.9, -0.55);
   body.add(interior);
-  // Frente integrado: paragolpes, parrilla trapezoidal, faros rasgados
-  body.add(box(W * 0.88, H * 0.3, 0.14, materials.base, 0, H * 0.3, zF - 0.04));
-  const grille = box(W * 0.54, H * 0.15, 0.05, materials.dark, 0, H * 0.24, zF + 0.02);
-  grille.rotation.x = 0.08; body.add(grille);
-  body.add(box(W * 0.7, 0.035, 0.24, materials.carbon, 0, clearance - 0.05, zF - 0.05));
+  // Frente integrado: paragolpes envolvente, parrilla trapezoidal
+  // hundida y faros rasgados con carcasa oscura, como el plano.
+  const bumper = box(W * 0.84, H * 0.26, 0.16, materials.base, 0, H * 0.28, zF - 0.07);
+  bumper.rotation.x = 0.06; body.add(bumper);
+  const grille = box(W * 0.5, H * 0.16, 0.05, materials.dark, 0, H * 0.22, zF + 0.005);
+  grille.rotation.x = 0.1; body.add(grille);
+  body.add(box(W * 0.44, 0.025, 0.02, materials.carbon, 0, H * 0.3, zF + 0.03));
+  // splitter pegado al paragolpes, sin flotar bajo el morro
+  body.add(box(W * 0.78, 0.03, 0.3, materials.carbon, 0, clearance - 0.015, zF - 0.08));
+  body.add(box(W * 0.72, H * 0.09, 0.1, materials.carbon, 0, clearance + 0.03, zF - 0.06));
   for (const side of [-1, 1]) {
-    const head = box(W * 0.24, H * 0.07, 0.06, materials.headlamp,
-      side * W * 0.32, H * 0.52, zF - 0.08);
-    head.rotation.set(-0.12, side * 0.22, side * -0.06); body.add(head);
-    body.add(box(W * 0.16, H * 0.1, 0.05, materials.dark,
-      side * W * 0.36, H * 0.26, zF + 0.02)); // toma lateral
-    const canard = box(0.18, 0.02, 0.26, materials.carbon,
-      side * (hw - 0.08), H * 0.24, zF - 0.02);
-    canard.rotation.z = side * -0.2; body.add(canard);
+    const housing = box(W * 0.23, H * 0.075, 0.07, materials.dark,
+      side * W * 0.315, H * 0.5, zF - 0.1);
+    housing.rotation.set(-0.12, side * 0.28, side * -0.03); body.add(housing);
+    const head = box(W * 0.19, H * 0.045, 0.03, materials.headlamp,
+      side * W * 0.315, H * 0.5, zF - 0.065);
+    head.rotation.set(-0.12, side * 0.28, side * -0.03); body.add(head);
+    const intake = box(W * 0.15, H * 0.12, 0.05, materials.dark,
+      side * W * 0.35, H * 0.24, zF - 0.005);
+    intake.rotation.y = side * 0.18; body.add(intake);
+    const canard = box(0.16, 0.018, 0.22, materials.carbon,
+      side * (hw - 0.09), H * 0.2, zF - 0.04);
+    canard.rotation.z = side * -0.18; body.add(canard);
   }
-  // Pod de 4 faros auxiliares sobre el morro (plano)
+  // Pod de 4 faros auxiliares: carcasas redondas individuales sobre
+  // una base baja, apoyado en el morro (no una losa rectangular).
   const pod = new THREE.Group();
-  pod.position.set(0, H * 0.5, zF + 0.01);
-  pod.rotation.x = -0.06;
-  pod.add(box(W * 0.5, H * 0.15, 0.09, materials.carbon));
+  pod.position.set(0, H * 0.47, zF - 0.02);
+  pod.rotation.x = -0.1;
+  pod.add(box(W * 0.46, 0.05, 0.12, materials.carbon, 0, -0.085, -0.01));
   for (let i = 0; i < 4; i++) {
-    const x = (i - 1.5) * W * 0.12;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.078, 0.016, 10, 24), materials.dark);
-    ring.position.set(x, 0, 0.05); pod.add(ring);
+    const x = (i - 1.5) * W * 0.115;
+    const shell = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.088, 0.08, 0.11, 24), materials.carbon);
+    shell.rotation.x = Math.PI / 2; shell.position.set(x, 0, 0);
+    shell.castShadow = true; pod.add(shell);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.014, 10, 28), materials.dark);
+    ring.position.set(x, 0, 0.056); pod.add(ring);
     const lamp = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.073, 0.073, 0.045, 24), materials.lamp);
-    lamp.rotation.x = Math.PI / 2; lamp.position.set(x, 0, 0.04);
+      new THREE.CylinderGeometry(0.076, 0.076, 0.03, 24), materials.lamp);
+    lamp.rotation.x = Math.PI / 2; lamp.position.set(x, 0, 0.05);
     pod.add(lamp);
   }
   body.add(pod);
-  // Cola: alerón doble plano contenido, barra de luces, difusor, escapes
-  body.add(box(W * 0.82, 0.035, 0.3, materials.carbon, 0, H * 0.99, zR + 0.2, -0.12));
-  body.add(box(W * 0.78, 0.03, 0.2, materials.accent, 0, H * 0.885, zR + 0.18, -0.12));
+  // Cola hatchback: alerón doble plano naciendo del borde del
+  // portón (a la altura del techo, no flotando sobre una cubierta),
+  // barra de luces negra continua y difusor con escapes.
+  const wingTop = box(W * 0.8, 0.03, 0.34, materials.carbon, 0, H * 0.945, zR + 0.14);
+  wingTop.rotation.x = -0.16; body.add(wingTop);
+  const wingLow = box(W * 0.76, 0.025, 0.24, materials.carbon, 0, H * 0.845, zR + 0.13);
+  wingLow.rotation.x = -0.16; body.add(wingLow);
   for (const side of [-1, 1]) {
-    body.add(box(0.03, H * 0.13, 0.3, materials.carbon, side * W * 0.4, H * 0.93, zR + 0.19));
-    body.add(box(0.05, H * 0.18, 0.08, materials.dark, side * W * 0.27, H * 0.79, zR + 0.24, 0.3));
+    const endplate = box(0.025, H * 0.11, 0.36, materials.carbon,
+      side * W * 0.4, H * 0.9, zR + 0.14);
+    endplate.rotation.x = -0.1; body.add(endplate);
+    const support = box(0.045, H * 0.16, 0.07, materials.dark,
+      side * W * 0.24, H * 0.8, zR + 0.22);
+    support.rotation.x = 0.45; body.add(support);
     const exhaust = new THREE.Mesh(
       new THREE.CylinderGeometry(0.042, 0.047, 0.15, 18), materials.chrome);
     exhaust.rotation.x = Math.PI / 2;
     exhaust.position.set(side * W * 0.22, clearance + 0.09, zR - 0.02);
     body.add(exhaust);
-    const tailLamp = box(W * 0.3, H * 0.08, 0.045, materials.tail,
-      side * W * 0.27, H * 0.56, zR - 0.005);
-    tailLamp.rotation.y = side * -0.1; body.add(tailLamp);
   }
-  body.add(box(W * 0.84, H * 0.36, 0.1, materials.base, 0, H * 0.42, zR + 0.03));
+  // portón inclinado + barra de luces negra con extremos rojos
+  const tailgate = box(W * 0.8, H * 0.3, 0.08, materials.base, 0, H * 0.44, zR + 0.02);
+  tailgate.rotation.x = 0.1; body.add(tailgate);
+  body.add(box(W * 0.78, H * 0.075, 0.04, materials.dark, 0, H * 0.585, zR - 0.01));
+  for (const side of [-1, 1]) {
+    const tailLamp = box(W * 0.24, H * 0.055, 0.045, materials.tail,
+      side * W * 0.26, H * 0.585, zR - 0.015);
+    tailLamp.rotation.y = side * -0.08; body.add(tailLamp);
+  }
   body.add(box(W * 0.76, H * 0.15, 0.12, materials.carbon, 0, clearance + 0.1, zR + 0.03));
   for (let i = 0; i < 5; i++) {
     body.add(box(0.022, H * 0.12, 0.18, materials.dark,
@@ -358,10 +407,9 @@ export function buildVehicleMesh(def, { livery } = {}) {
     body.add(rearPlate);
   }
   // Techo: toma de aire perfilada + aleta
-  const scoop = box(W * 0.22, 0.06, 0.34, materials.carbon, 0, H * 1.02, 0.16, -0.05);
+  const scoop = box(W * 0.2, 0.045, 0.3, materials.carbon, 0, H * 1.005, 0.18, -0.04);
   body.add(scoop);
-  body.add(box(W * 0.2, 0.04, 0.03, materials.dark, 0, H * 1.025, 0.34));
-  body.add(box(0.025, 0.09, 0.2, materials.accent, 0, H * 1.03, -0.72, 0.28));
+  body.add(box(W * 0.17, 0.03, 0.025, materials.dark, 0, H * 1.01, 0.335));
   // Ruedas, pasos ensanchados y faldones
   const wheels = {}, r = def.dims.tireDiameter / 2;
   const zFrontAxle = L / 2 - def.dims.overhangFront;   // +1.2775 en el Hot Hatch

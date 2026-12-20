@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {vehicleById} from '../data/vehicles/index.js';
 import {buildVehicleMesh} from '../vehicles/view/buildVehicleMesh.js';
+import {loadVehicleModel} from '../vehicles/view/loadVehicleModel.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 /**
@@ -54,7 +55,10 @@ const ground=new THREE.Mesh(new THREE.CircleGeometry(14,64),
 ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const grid=new THREE.GridHelper(16,32,'#9aa6b0','#b7c1ca');
 grid.position.y=0.001;scene.add(grid);
-const mesh=buildVehicleMesh(def,{livery:params.get('livery')??undefined});
+const mesh=params.get('model')==='glb'
+  ? await loadVehicleModel(def,`/assets/vehicles/${def.id}.glb`,params.get('livery')??'sunagakure')
+    ?? buildVehicleMesh(def,{livery:params.get('livery')??undefined})
+  : buildVehicleMesh(def,{livery:params.get('livery')??undefined});
 scene.add(mesh.group);
 renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
 globalThis.__ready=true;
