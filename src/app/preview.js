@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {vehicleById} from '../data/vehicles/index.js';
 import {buildVehicleMesh} from '../vehicles/view/buildVehicleMesh.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 /**
  * Estudio de diseño: un auto solo, luz de estudio y cámaras fijas
  * para comparar contra el plano. Uso: /preview.html?car=hot-hatch&view=hero
@@ -33,6 +34,13 @@ const views={
 };
 const view=views[params.get('view')??'hero']??views.hero;
 camera.position.set(...view.pos);camera.lookAt(...view.look);
+// Cámara libre: arrastrar gira, rueda acerca, botón derecho desplaza.
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(...view.look);
+controls.enableDamping=true;controls.dampingFactor=0.08;
+controls.minDistance=2.5;controls.maxDistance=18;
+controls.maxPolarAngle=Math.PI*0.52;
+controls.update();
 const sun=new THREE.DirectionalLight('#fff4e0',3);
 sun.position.set(6,9,4);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
@@ -48,5 +56,5 @@ const grid=new THREE.GridHelper(16,32,'#9aa6b0','#b7c1ca');
 grid.position.y=0.001;scene.add(grid);
 const mesh=buildVehicleMesh(def,{livery:params.get('livery')??undefined});
 scene.add(mesh.group);
-renderer.render(scene,camera);
+renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
 globalThis.__ready=true;
