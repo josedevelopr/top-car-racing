@@ -1,0 +1,13 @@
+{
+  "name": "top-car-racing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "nascar-top: carreras arcade 3D en el navegador (JavaScript + Three.js)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  }
+}
