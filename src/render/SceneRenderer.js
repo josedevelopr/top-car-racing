@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 /** Renderer/escena/luces base. Presupuesto: 60 FPS, <=300 draw calls (arquitectura §14). */
 export class SceneRenderer{
   constructor(container){
@@ -10,6 +11,8 @@ export class SceneRenderer{
     this.scene=new THREE.Scene();
     this.scene.background=new THREE.Color('#87b5d9');
     this.scene.fog=new THREE.Fog('#87b5d9',180,520);
+    const pmrem=new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
     this.camera=new THREE.PerspectiveCamera(62,1,0.1,900);
     const sun=new THREE.DirectionalLight('#fff2dd',2.6);
     sun.position.set(80,120,40);sun.castShadow=true;

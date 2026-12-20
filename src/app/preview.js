@@ -1,0 +1,52 @@
+import * as THREE from 'three';
+import {vehicleById} from '../data/vehicles/index.js';
+import {buildVehicleMesh} from '../vehicles/view/buildVehicleMesh.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+/**
+ * Estudio de diseño: un auto solo, luz de estudio y cámaras fijas
+ * para comparar contra el plano. Uso: /preview.html?car=hot-hatch&view=hero
+ * Vistas: hero, front, side, rear, top, chase.
+ */
+const params=new URLSearchParams(location.search);
+const def=vehicleById(params.get('car')??'hot-hatch');
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+document.getElementById('app').appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#dfe5ea');
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(),0.04).texture;
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,0.1,100);
+/** @type {Record<string,{pos:[number,number,number],look:[number,number,number]}>} */
+const views={
+  hero:{pos:[4.6,2.0,5.2],look:[0,0.55,0]},
+  front:{pos:[0,1.0,7.2],look:[0,0.65,0]},
+  side:{pos:[7.4,1.0,0],look:[0,0.6,0]},
+  rear:{pos:[-4.4,2.0,-5.4],look:[0,0.6,0]},
+  top:{pos:[0.01,9.5,0.01],look:[0,0,0]},
+  chase:{pos:[1.6,2.4,-6.5],look:[0,0.7,2]},
+};
+const view=views[params.get('view')??'hero']??views.hero;
+camera.position.set(...view.pos);camera.lookAt(...view.look);
+const sun=new THREE.DirectionalLight('#fff4e0',3);
+sun.position.set(6,9,4);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-5;sun.shadow.camera.right=5;
+sun.shadow.camera.top=5;sun.shadow.camera.bottom=-5;
+scene.add(sun,new THREE.HemisphereLight('#eaf4ff','#8a8f96',1.1));
+const fill=new THREE.DirectionalLight('#dfeaff',0.9);
+fill.position.set(-6,4,-5);scene.add(fill);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(14,64),
+  new THREE.MeshStandardMaterial({color:'#c9d1d8',roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(16,32,'#9aa6b0','#b7c1ca');
+grid.position.y=0.001;scene.add(grid);
+const mesh=buildVehicleMesh(def,{livery:params.get('livery')??undefined});
+scene.add(mesh.group);
+renderer.render(scene,camera);
+globalThis.__ready=true;

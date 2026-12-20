@@ -7,7 +7,7 @@
 const dna={lightPod:4,mudflaps:true,rollCage:true,windshieldBanner:true,doorNumber:true};
 export const VEHICLES=[
  {id:'hot-hatch',name:'El Hot Hatch',number:7,carClass:'Compact',
-  dims:{length:3.995,width:1.875,height:1.465,wheelbase:2.56,overhangFront:0.72,overhangRear:0.715,clearance:0.14,tireDiameter:0.66,tireWidth:0.245,halfTrack:0.8},
+  dims:{length:3.995,width:1.875,height:1.465,wheelbase:2.56,overhangFront:0.72,overhangRear:0.715,clearance:0.14,tireDiameter:0.66,tireWidth:0.245,halfTrack:0.797},
   tiers:{maxSpeed:3,acceleration:4,braking:3,handling:4,grip:4,driftControl:4,nitroCapacity:3},
   palette:{base:'#f4f4f0',stripe:'#00916e',accent:'#d7263d'},dna},
  {id:'coupe-ligero',name:'El Coupé Ligero',number:3,carClass:'Sport',

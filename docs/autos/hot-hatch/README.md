@@ -11,11 +11,12 @@ Estilo: Retro-Modern Rally (Grupo B / Grupo A), semi realista PBR (D-03).
   hoja de diseño del director: vistas superior, lateral, frontal,
   trasera y 3/4. Es la referencia de **silueta, proporciones y
   equipamiento** para lograr el estilo realista del auto.
-- La **paleta vigente es la de la biblia** (D-04): blanco `#F4F4F0`,
-  verde esmeralda `#00916E`, rojo vivo `#D7263D`, rines blancos,
-  faldones rojos. La librea arena del plano no se usa.
-- Sin marcas reales ni referencias de franquicias ajenas: dorsal,
-  banner y patrocinadores serán ficticios (pendiente del diseñador).
+- La especificación de producción
+  [`spec-de-desarrollo.md`](spec-de-desarrollo.md) manda para este
+  auto: **librea principal Sunagakure** (arena `#D8C39E`, verde oliva
+  `#2F5241`, techo/capó negro mate `#1E1E1E`, acentos `#C8232C`) y
+  **alternativa tricolor** de la biblia (D-04), seleccionable con
+  `?livery=tricolor` en la vista de diseño.
 
 ## Medidas (fuente: vehiculos-y-balance.md)
 
@@ -52,9 +53,14 @@ Presupuesto: LOD0 del jugador ≤ 40k triángulos (arquitectura §14);
 la malla actual queda muy por debajo, verificado en
 `tests/vehicle-mesh.test.js`.
 
+## Vista de diseño y renders
+
+`preview.html?car=hot-hatch&view=hero|front|side|rear|top|chase`
+(+ `&livery=tricolor`) monta el auto en estudio para comparar contra
+el plano. Renders de la iteración actual en `referencia/render-*.png`.
+
 ## Pendiente
 
-- Nombre de equipo y patrocinadores ficticios (diseñador).
-- Librea por máscara RGB y LOD1/LOD2 para rivales.
+- LOD1/LOD2 para rivales y máscara RGB si se quieren más libreas.
 - Revisión visual del director en movimiento, desde la cámara de
   persecución real, antes de cerrar la v1.
