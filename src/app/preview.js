@@ -56,7 +56,7 @@ ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const grid=new THREE.GridHelper(16,32,'#9aa6b0','#b7c1ca');
 grid.position.y=0.001;scene.add(grid);
 const mesh=params.get('model')==='glb'
-  ? await loadVehicleModel(def,`/assets/vehicles/${def.id}.glb`,params.get('livery')??'sunagakure')
+  ? await loadVehicleModel(def,`/assets/vehicles/${params.get('file')??def.id}.glb`,params.get('livery')??'sunagakure')
     ?? buildVehicleMesh(def,{livery:params.get('livery')??undefined})
   : buildVehicleMesh(def,{livery:params.get('livery')??undefined});
 scene.add(mesh.group);

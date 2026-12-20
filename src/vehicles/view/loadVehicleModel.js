@@ -19,7 +19,9 @@ export async function loadVehicleModel(def,url,liveryName='sunagakure'){
   try{
     const gltf=await new GLTFLoader().loadAsync(url);
     const model=gltf.scene;
-    const box=new THREE.Box3().setFromObject(model);
+    let box=new THREE.Box3().setFromObject(model);
+    let size0=box.getSize(new THREE.Vector3());
+    if(size0.x>size0.z){model.rotation.y=Math.PI/2;box=new THREE.Box3().setFromObject(model);}
     const size=box.getSize(new THREE.Vector3());
     const scale=def.dims.length/size.z;
     model.scale.setScalar(scale);
