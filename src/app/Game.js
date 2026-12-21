@@ -8,6 +8,7 @@ import {deriveParams} from '../vehicles/deriveParams.js';
 import {VehicleController} from '../vehicles/VehicleController.js';
 import {clampToTrack} from '../physics/Collision.js';
 import {buildVehicleMesh} from '../vehicles/view/buildVehicleMesh.js';
+import {loadVehicleModel} from '../vehicles/view/loadVehicleModel.js';
 import {VehicleView} from '../vehicles/view/VehicleView.js';
 import {buildTrackMesh} from '../tracks/view/buildTrackMesh.js';
 import {SceneRenderer} from '../render/SceneRenderer.js';
@@ -38,6 +39,16 @@ export class Game{
     this.carMesh=buildVehicleMesh(this.def);
     this.view.scene.add(this.carMesh.group);
     this.carView=new VehicleView(this.carMesh,this.def);
+    // Modelo por defecto adoptado (Jose, 2026-12-20): Hot Hatch Strada
+    // ronda 2. Otros autos: su GLB si existe; si no, procedural.
+    const modelFile=this.def.id==='hot-hatch'?'hot-hatch-strada':this.def.id;
+    this.modelFile=modelFile;
+    loadVehicleModel(this.def,`/assets/vehicles/${modelFile}.glb`).then((mesh)=>{
+      if(!mesh)return;
+      this.view.scene.remove(this.carMesh.group);
+      this.carMesh=mesh;this.view.scene.add(mesh.group);
+      this.carView=new VehicleView(mesh,this.def);
+    });
     this.cameraRig=new CameraRig(this.view.camera);
     this.cameraRig.snap(this.state,this.track.pointAt(slot.s,slot.d).y);
     this.keyboard=new KeyboardDevice();this.keyboard.attach();

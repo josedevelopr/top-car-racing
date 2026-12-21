@@ -35,3 +35,4 @@ en el documento dueño del tema todavía es una propuesta.
 | 2026-12-20 | Contrato de pista ampliado para el M01: ancho variable, peralte, pendiente, ramas con progreso equivalente, bermas con muro derivado y superficie por franja lateral; sin cambios en la simulación de vehículos | docs/mapas/M01/plan-desarrollo-m01.md §2 |
 | 2026-12-20 | Cotas reales del M01 registradas en circuitos.md y el GDD (ancho 15–20 m, horquilla 13 m, pendientes 10–11 %) | docs/circuitos.md |
 | 2026-12-20 | M01: hero assets obligatorios (arco de roca, pérgola, mirador, pórtico de meta); boxes y gradas simples en el MVP | docs/mapas/M01/plan-desarrollo-m01.md §7 |
+| 2026-12-20 | Hot Hatch: Jose adopta el modelo base Strada ronda 2 (`hot-hatch-strada.glb`) como modelo por defecto del juego y aprueba sus desviaciones blandas de cotas (techo 1445, largo de techo 1440, cintura trasera 965); sube a master junto al M01 Pacific Coast | docs/autos/hot-hatch/strada-base-tecnica.md |
