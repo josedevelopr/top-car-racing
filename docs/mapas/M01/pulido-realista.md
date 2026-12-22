@@ -185,5 +185,14 @@ del stream, y registrar fecha/fuente de descarga.
   total +14 %; hay descarte por tesela/sección, así que no todo se dibuja
   a la vez). Tests 411/411 con clearance sobre el pack real y build en
   verde; sin captura en navegador real en esta pasada (las pide Jose).
-- **Ronda 3 recomendada:** vegetación tropical y LOD (23, 24) con presupuesto
+- **Ronda 3 (2026-12-22, en curso):** Jose eligió pasar las personas
+  cercanas a Rocketbox y subir la ocupación de la tribuna. Ocupación de la
+  tribuna principal: de ~18 % a ~52 % objetivo, con densidad por sector
+  (43–64 %) y fila, grupos y huecos por ruido, pasillo central libre y ~7 %
+  de pie animando entre los sentados; la masa lejana sigue kkyqr instanciada
+  (340 tris/persona, sin draw calls nuevos por tesela). Personas cercanas a
+  Rocketbox: pendiente de descargar avatares adicionales de la fuente
+  oficial (los originales de la ronda 2 no se versionan y ya no están en
+  disco); el avatar de prueba sentado junto a boxes sigue en el pack.
+- **Ronda 4 recomendada:** vegetación tropical y LOD (23, 24) con presupuesto
   medido, y microdetalle de terreno cercano (25).

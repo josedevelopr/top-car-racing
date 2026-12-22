@@ -291,14 +291,27 @@ export function buildStructures(materials,terrain,scenery,models=null){
       {const p=g.point(0,0,0);shade(s,p.x,p.y+.44,p.z,13.5,31,g.yaw,.42)}
       board.place(SPONSORS[0],g.point(0,-side*9.8,1.1),r.clone().multiplyScalar(-side),7,.95,{back:false})
       const facing=Math.atan2(-side*r.x,-side*r.z)
+      // Ocupación de día de carrera (~52 %): densidad por sector y fila con
+      // grupos y huecos, no uniforme; pasillo central libre y algunos de pie
+      // animando entre los sentados. La masa lejana sigue siendo kkyqr.
+      const sectorDensity=[.64,.47,.59,.43]
       for(let row=0;row<20;row++){
         const seatY=(1.85+row*.5)*scale,depth=side*(-8.85+row*.8)*scale
+        const rowFactor=row<3?.82:row>16?.88:1
         for(let x=-28;x<=28;x+=.68){
-          if(Math.abs(x)<1.1||rand()<.82)continue
+          if(Math.abs(x)<1.1)continue
+          const sector=Math.min(3,Math.floor((x+28)/14))
+          const cluster=Math.sin(x*.55+row*1.7)+Math.sin(x*.21-row*.9)
+          let density=sectorDensity[sector]*rowFactor
+          if(cluster>1.05)density+=.22
+          else if(cluster<-.95)density-=.24
+          if(rand()>density)continue
           const p=g.point(-x*scale,depth,0)
-          seated.push({x:p.x,y:g.origin.y-.5+seatY-.45,z:p.z,
+          const item={x:p.x,y:g.origin.y-.5+seatY-.45,z:p.z,
             yaw:facing+(rand()-.5)*.35,scale:.92+rand()*.14,
-            color:SHIRTS[Math.floor(rand()*SHIRTS.length)]})
+            color:SHIRTS[Math.floor(rand()*SHIRTS.length)]}
+          if(rand()<.07)standing.push({...item,y:item.y-.42})
+          else seated.push(item)
         }
       }
       const m=M(s)
