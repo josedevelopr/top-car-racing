@@ -53,17 +53,17 @@ ilusión; **P1** = se ve al pasar cerca; **P2** = atmósfera y remate.
 | 20 | Mallas de protección | Revisar umbral alfa a distancia (riesgo de «velo») con capturas | Bajo | Pendiente |
 | 21 | Público | Banderas en mano, sombrillas en grada, niños (escala), parejas con pose compartida | Medio | Pendiente (poses sentado/de pie/animando ya en ronda 2) |
 | 22 | Comisarios | Chaleco con bandas reflectantes y bandera en mano | Bajo | Parcial (ronda 3): comisarios Rocketbox con chaleco de obra; sin bandera en mano |
-| 23 | Vegetación | Especies tropicales: hoy 3 árboles templados teñidos; palmeras solo 3 variantes | Alto: pipeline de flora | Pendiente |
+| 23 | Vegetación | Especies tropicales: hoy 3 árboles templados teñidos; palmeras solo 3 variantes | Alto: pipeline de flora | Parcial (ronda 4): paleta costera profunda y variación por instancia; especies nuevas pendientes |
 | 24 | Vegetación | Transición LOD sin popping (dither/crossfade) y densidad por perfil gráfico | Medio | Pendiente |
-| 25 | Terreno | Microdetalle cercano: piedras, raíces, hojarasca, arena compactada; celda de 3,2 m se lee «inflada» en taludes | Medio-alto | Pendiente |
+| 25 | Terreno | Microdetalle cercano: piedras, raíces, hojarasca, arena compactada; celda de 3,2 m se lee «inflada» en taludes | Medio-alto | Parcial (ronda 4): césped/arena/grava multi-escala con normales CC0, parches secos y tierra; geometría de talud sin cambiar |
 | 26 | Costa/mar | Precisión de rompiente junto a rocas y playas estrechas; espuma con deriva | Medio (shader) | Pendiente |
-| 27 | Rocas | Más variantes cercanas y estratos coherentes con el acantilado | Medio | Pendiente |
+| 27 | Rocas | Más variantes cercanas y estratos coherentes con el acantilado | Medio | Parcial (ronda 4): caliza cálida, estratos/grietas/musgo/humedad y relieve; variantes geométricas nuevas pendientes |
 
 ## P2 — Atmósfera, rendimiento y cohesión
 
 | # | Punto | Nota | Estado |
 |---|---|---|---|
-| 28 | Grading por sector contra referencias `docs/mapas/referencia/sector-*.jpeg` | Necesita capturas fijas antes/después | Pendiente |
+| 28 | Grading por sector contra referencias `docs/mapas/referencia/sector-*.jpeg` | Necesita capturas fijas antes/después | Parcial (ronda 4): materiales naturales contra referencias de Jose, capturas antes/después en bifurcación, horquilla y detalle |
 | 29 | Bruma marina y contraste de cabos lejanos | Shader de cielo/mar | Pendiente |
 | 30 | Reflejo húmedo opcional en zonas concretas | Sin convertir el circuito en espejo | Pendiente |
 | 31 | Perfiles gráficos con densidad real (flora, terreno, sombras, reflejos) | Hoy solo resolución/sombra/probe | Pendiente |
@@ -207,5 +207,34 @@ del stream, y registrar fecha/fuente de descarga.
   1,84→2,33 MB y atlas 2048²→2048×4096 (0,31→0,88 MB) al compartir atlas
   con las 33 texturas de los 10 avatares. kkyqr queda solo como masa
   lejana. Tests 411/411 con clearance sobre el pack real y build en verde.
-- **Ronda 4 recomendada:** vegetación tropical y LOD (23, 24) con presupuesto
-  medido, y microdetalle de terreno cercano (25).
+- **Ronda 4 (2026-12-22, esta rama):** Jose subió dos referencias del look
+  objetivo (bifurcación Ruta A/B con arco y horquilla costera) y pidió pulir
+  césped, plantas, arena y rocas porque el color no convencía. Diagnóstico
+  con capturas antes en los mismos encuadres: verde lima saturado en césped
+  y copas, arena/grava de escapatoria crema y plana, roca beige pálida y
+  lisa con estratos débiles, palmeras de tronco claro y hoja plana. Cambios
+  solo de materiales/color/vegetación, sin tocar trazado, física, gálibo,
+  autos, personas ni estructuras: terreno con césped en dos escalas
+  fotográficas + ruido de ladera, rampa verde profunda, parches secos
+  amarillentos, tierra asomando y hojarasca oliva/marrón; arena cálida con
+  grano/ondulación y orilla CC0 `coast_sand_rocks_02` junto a roca/agua,
+  arena mojada más oscura con brillo húmedo; grava de escapatoria cálida
+  con piedras, surcos y hierba seca; roca de terreno triplanar
+  `cliff_side` + fractura `rock_face` (ambas CC0 Poly Haven ya en el repo,
+  créditos en `public/assets/CREDITS.md`) con estratos por cota, grietas,
+  vetas ocres, musgo en repisas y humedad al pie; rocas modeladas con
+  tinte calizo cálido variado, grietas/estratos geométricos más marcados,
+  normales menos suavizadas y humedad al pie, y grado costero en el shader
+  de acantilado (solo circuito, Passo Sera no cambia); copas, arbustos,
+  helechos, pasto y palmeras con verde profundo desaturado y variación
+  cálida por instancia, tronco más oscuro y hoja con nervadura. Rendimiento:
+  sin geometría ni instancias nuevas (0 triángulos y 0 draw calls añadidos);
+  se cargan 5 texturas 1K CC0 que ya estaban en el repo sin usar
+  (`aerial_grass_rock` normal, `coast_sand_rocks_02` difuso/normal y
+  `rock_face` difuso/normal, ~4,8 MB de archivos) y el shader de terreno
+  suma muestras condicionadas por material/distancia. Tests 411/411 con
+  clearance y build en verde. Capturas reales antes/después en
+  bifurcación/arco, horquilla y detalle cercano
+  (`capturas-m01/naturaleza-*.png` fuera del repo). Sigue lejos de las
+  referencias en densidad de plantas tropicales de hoja ancha, sombras
+  propias de la vegetación cercana y microgeometría de taludes/roca.

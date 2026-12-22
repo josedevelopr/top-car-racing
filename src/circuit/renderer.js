@@ -103,7 +103,7 @@ export class CircuitRenderer{
     this.light()
     this.materials=circuitMaterials(this.u,models?{modelAtlas:{value:models.atlas}}:{})
     this.materials.hard=surfaceMaterials(this.u).hard
-    this.plants=plantMaterials(this.u)
+    this.plants=plantMaterials(this.u,{coastal:true})
 
     this.buildWorld(habitat)
     notify()

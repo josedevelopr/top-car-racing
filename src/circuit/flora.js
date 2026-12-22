@@ -14,7 +14,8 @@ const STRIDE=20
 // Medidas de cada especie para su silueta lejana (ver scatter.js).
 const CROWN=[[17.37,19.37],[18.54,19.09],[16.42,22.58]]
 const HEIGHT=[17.37,17.39,20.26]
-const HUES=[[.8,1.04,.66],[.9,1.12,.58],[1.02,1.14,.74]]
+// Verde costero profundo y variado (referencias de Jose), no lima uniforme.
+const HUES=[[.52,.72,.42],[.62,.8,.45],[.72,.84,.52]]
 
 const matrix=new T.Matrix4(),quaternion=new T.Quaternion(),euler=new T.Euler()
 const position=new T.Vector3(),scale=new T.Vector3()
@@ -90,7 +91,7 @@ function palmGeometry(seed,detail){
   const lean=.9+rand()*1.5,height=9.2
   const trunkAt=t=>new T.Vector3(lean*t*t,height*t,lean*.3*Math.sin(t*3.1)*t)
   const sides=detail?7:5,segments=detail?12:4
-  const bark=[.55,.46,.34]
+  const bark=[.37,.31,.23]
   let previous=null
   for(let i=0;i<=segments;i++){
     const t=i/segments,c=trunkAt(t)
@@ -110,8 +111,8 @@ function palmGeometry(seed,detail){
     const dir=new T.Vector3(Math.cos(a),0,Math.sin(a)),side=new T.Vector3(-dir.z,0,dir.x)
     const reach=3.6+rand()*1.5
     const spine=t=>crown.clone().addScaledVector(dir,t*reach).setY(crown.y+t*reach*lift-t*t*reach*(.62+lift*.55))
-    const green=[.16+rand()*.09,.31+rand()*.11,.05+rand()*.04]
-    const dry=f>fronds-3&&rand()<.55?[.42,.33,.1]:green
+    const green=[.055+rand()*.055,.16+rand()*.09,.028+rand()*.03]
+    const dry=f>fronds-3&&rand()<.55?[.3,.23,.07]:green
     if(!detail){
       let last=null
       for(let i=0;i<=5;i++){
@@ -127,7 +128,7 @@ function palmGeometry(seed,detail){
     let last=null
     for(let i=0;i<=8;i++){
       const t=i/8,p=spine(t),w=lerp(.07,.012,t)
-      const row=[-1,1].map(k=>vertex(p.clone().addScaledVector(side,k*w),t,.5,[.33,.34,.1],1,.2+t*.7))
+      const row=[-1,1].map(k=>vertex(p.clone().addScaledVector(side,k*w),t,.5,[.22,.23,.07],1,.2+t*.7))
       if(last)index.push(last[0],last[1],row[0],row[0],last[1],row[1])
       last=row
     }
@@ -174,29 +175,30 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
   const up=new T.Vector3()
 
   const palm=(x,z,size=1,y=terrain.heightAt(x,z))=>{
-    const s=size*(.8+rand()*.42),b=.86+rand()*.3
-    const item={x,y:y-.15,z,yaw:rand()*7,sx:s,sy:s*(.9+rand()*.25),sz:s,color:[b,b*1.02,b*.9]}
+    const s=size*(.8+rand()*.42),b=.78+rand()*.34,warm=rand()
+    const item={x,y:y-.15,z,yaw:rand()*7,sx:s,sy:s*(.9+rand()*.25),sz:s,color:[b*(.88+warm*.24),b,b*(.72+warm*.18)]}
     // Venga de donde venga el dato, ninguna palmera arraiga en el corredor de la
     // pista: a menos de 2,5 m del muro solo puede estar en alto, sobre la roca.
     const road=nearest(x,z)
     if(road.edge>=2.5||y>road.y+6)palms.push(item)
   }
   const tree=(x,z,y,species,height)=>{
-    const k=height/HEIGHT[species],girth=k*(.9+rand()*.25),b=.8+rand()*.34,h=HUES[species]
-    const color=[b*h[0],b*h[1],b*h[2]]
+    const k=height/HEIGHT[species],girth=k*(.9+rand()*.25),b=.72+rand()*.42,h=HUES[species],warm=rand()
+    const color=[b*h[0]*(.86+warm*.34),b*h[1]*(.92+warm*.16),b*h[2]*(.82+warm*.2)]
     trees[species].push(record(x,y-.25,z,rand()*7,girth,k,girth,color,[rand()*7.4-3.7,0,0,0]))
     const [w,H]=CROWN[species]
     const tile=Math.floor(rand()*4)+species*4
     far.push({x,y:y-.25,z,matrix:record(x,y-.25,z,0,girth*w,k*H,k,color,[0,tile,0,0])})
   }
   const shrub=(x,z,size,y=terrain.heightAt(x,z))=>{
-    const b=.72+rand()*.45
+    const b=.58+rand()*.5,warm=rand()
     shrubs.push(record(x,y-.08,z,rand()*7,size*(1+rand()*.4),size*(.75+rand()*.4),size*(1+rand()*.4),
-      [b*.84,b*1.02,b*.66],[95,0,0,0]))
+      [b*(.5+warm*.34),b*(.78+warm*.18),b*(.36+warm*.18)],[95,0,0,0]))
   }
   const fern=(x,z,size,y=terrain.heightAt(x,z))=>{
-    const b=.8+rand()*.4
-    ferns.push(record(x,y-.04,z,rand()*7,size,size*(.8+rand()*.4),size,[b*.8,b*1.05,b*.6],[52,0,0,0]))
+    const b=.62+rand()*.46,warm=rand()
+    ferns.push(record(x,y-.04,z,rand()*7,size,size*(.8+rand()*.4),size,
+      [b*(.48+warm*.3),b*(.82+warm*.16),b*(.34+warm*.16)],[52,0,0,0]))
   }
 
   // ----- Selva: rejilla con desorden sobre todo el terreno que la admite -----
@@ -271,7 +273,7 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
       // Orla junto al muro: matas, helechos y pasto alto.
       if(patch>.47&&rand()<.34&&e>2.2)shrub(jx,jz,.75+rand()*1.1,y)
       else if(rand()<.2+density*.25)fern(jx,jz,.7+rand()*.9,y)
-      if(rand()<.55)grass.push(record(jx,y-.03,jz,rand()*7,.42,.3+rand()*.34,.42,[1,1.05,.86]))
+      if(rand()<.55){const b=.68+rand()*.5,warm=rand();grass.push(record(jx,y-.03,jz,rand()*7,.42,.3+rand()*.34,.42,[b*(.72+warm*.5),b,b*(.5+warm*.3)]))}
     }else if((density>.25||rocky)&&rand()<(rocky?.3:.22)+density*.2){
       shrub(jx,jz,1.1+rand()*2,y)
     }else if(density>.3&&rand()<.1)fern(jx,jz,1.1+rand(),y)
@@ -286,8 +288,8 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
         const p=at(s+rand()*.8,side*lerp(inner,outer,rand()),-.02)
         const onBranch=branches.some(b=>b.points.some(q=>(p.x-q.p.x)**2+(p.z-q.p.z)**2<(b.width/2+.6)**2))
         if(onBranch)continue
-        const b=.85+rand()*.35
-        grass.push(record(p.x,p.y-.02,p.z,rand()*7,.3,.14+rand()*.16,.3,[b,b*1.05,b*.84]))
+        const b=.66+rand()*.52,warm=rand()
+        grass.push(record(p.x,p.y-.02,p.z,rand()*7,.3,.14+rand()*.16,.3,[b*(.7+warm*.55),b,b*(.48+warm*.3)]))
       }
     }
   }
@@ -299,7 +301,7 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
     new Near(growth(14),plants.mat,950,82,shrubs,3,'shrub'),
     new Near(growth(11),plants.mat,520,48,ferns,3,'fern')
   ]
-  const meadow=meadowMaterial(u)
+  const meadow=meadowMaterial(u,{coastal:true})
   near.push(new Near(meadowGeometry(),meadow,900,30,grass,4,'grass'))
   for(const n of near)group.add(n.mesh)
 

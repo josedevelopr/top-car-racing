@@ -26,9 +26,11 @@ export async function circuitTextures(step=()=>{}){
   const list={
     asphalt:['asphalt_track','diff','2k'],asphaltN:['asphalt_track','nor_gl','2k'],
     sand:['coast_sand_04','diff'],sandN:['coast_sand_04','nor_gl'],
+    shore:['coast_sand_rocks_02','diff'],shoreN:['coast_sand_rocks_02','nor_gl'],
     gravel:['sandy_gravel_02','diff'],gravelN:['sandy_gravel_02','nor_gl'],
-    grass:['aerial_grass_rock','diff'],
+    grass:['aerial_grass_rock','diff'],grassN:['aerial_grass_rock','nor_gl'],
     cliff:['cliff_side','diff'],cliffN:['cliff_side','nor_gl'],
+    rockFace:['rock_face','diff'],rockFaceN:['rock_face','nor_gl'],
     concrete:['rough_concrete','diff'],concreteN:['rough_concrete','nor_gl'],
     trunk:['palm_tree_bark','diff'],trunkN:['palm_tree_bark','nor_gl']
   }

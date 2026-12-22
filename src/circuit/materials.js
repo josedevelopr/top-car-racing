@@ -189,60 +189,122 @@ void main(){
 }`
 
 // Terreno: césped, hojarasca, grava, arena y roca según pesos y pendiente.
+// Paleta costera de las referencias de Jose: verdes profundos con parches
+// secos y tierra, arena cálida con grano y caliza gris-marrón estratificada.
 const groundFragment=head+carShade+/*glsl*/`
 varying vec4 W; // arena, grava, roca, hojarasca
-uniform sampler2D sand,sandN,gravel,gravelN,grass,cliff,cliffN,slate,chip;
+uniform sampler2D sand,sandN,shore,shoreN,gravel,gravelN,grass,grassN,cliff,cliffN,rockFace,rockFaceN,slate,chip;
 void main(){
   if(P.y<-.06)discard;
   vec3 n=normalize(N);
+  vec3 view=normalize(cameraPosition-P);
   float dist=length(cameraPosition-P);
-  vec4 big=texture2D(fields,P.xz*.0071);
-  vec4 mid=texture2D(fields,P.xz*.043+.31);
+  vec4 big=texture2D(fields,P.xz*.0063);
+  vec4 mid=texture2D(fields,P.xz*.037+.31);
+  vec4 fine=texture2D(fields,P.xz*.19+.67);
   float jitter=(mid.r-.5)*.9+(big.g-.5)*.5;
-  float rock=sat(W.z+smoothstep(.84,.6,n.y+(mid.g-.5)*.2));
-  vec2 g1=P.xz*.13,g2=P.xz*.031+.37;
-  vec3 green=mix(texture2D(grass,g1).rgb,texture2D(grass,g2).rgb,.42);
-  float tuft=dot(green,vec3(.3,.55,.15));
-  vec3 lawn=mix(vec3(.105,.165,.045),vec3(.36,.41,.13),sat(tuft*1.7-.2+big.r-.45));
-  lawn=mix(lawn,vec3(.46,.39,.2),smoothstep(.62,.9,mid.b+jitter*.3)*.6);
-  lawn*=.72+1.05*tuft;
-  vec3 leaf=lawn*vec3(.52,.55,.5);
+  float rock=sat(W.z+smoothstep(.86,.58,n.y+(mid.g-.5)*.24));
+  // Césped en tres escalas: mata fina, mancha de pradera y ladera. La
+  // textura CC0 aporta grano; el color sale de una rampa verde profunda,
+  // no del verde lima que salía al multiplicar solo su luminancia.
+  vec3 turfFine=texture2D(grass,P.xz*.46).rgb;
+  vec3 turfMid=texture2D(grass,P.xz*.085+.37).rgb;
+  float tuft=dot(turfFine,vec3(.3,.55,.15));
+  float meadow=dot(turfMid,vec3(.3,.55,.15));
+  float hillside=big.a;
+  float vigour=sat(.18+tuft*.72+meadow*.48+hillside*.34+(big.r-.5)*.42+(mid.a-.5)*.3);
+  vec3 lawn=mix(vec3(.042,.078,.026),vec3(.11,.175,.052),vigour);
+  lawn=mix(lawn,vec3(.19,.24,.075),smoothstep(.58,.92,vigour+(fine.g-.5)*.24)*.5);
+  // Parches secos amarillentos y tierra asomando, más en claros y taludes.
+  float dry=smoothstep(.52,.84,mid.b*.62+big.b*.38+(fine.b-.5)*.3);
+  lawn=mix(lawn,vec3(.32,.28,.13),dry*.58);
+  float soil=smoothstep(.6,.9,fine.a*.55+mid.r*.45+(1.-n.y)*.34)*(.4+.6*(1.-sat(W.w)));
+  lawn=mix(lawn,vec3(.25,.175,.095),soil*.58);
+  lawn*=.62+.78*tuft+.38*fine.g+.18*fine.r;
+  // Hojarasca bajo selva: oliva oscuro y marrón, nunca verde plano.
+  vec3 leaf=mix(vec3(.055,.075,.028),vec3(.16,.145,.055),sat(meadow*1.25+(fine.r-.5)*.4));
+  leaf=mix(leaf,vec3(.23,.16,.075),smoothstep(.62,.9,fine.b)*.45);
   vec3 col=mix(lawn,leaf,sat(W.w));
-  vec3 stones=texture2D(gravel,P.xz*.27).rgb;
-  vec3 grit=mix(vec3(.5,.43,.32),vec3(.71,.62,.47),mid.a)*(.45+1.25*dot(stones,vec3(.33)));
-  float gravelMix=smoothstep(.25,.75,W.y+jitter*.55*step(.02,W.y));
-  col=mix(col,grit,gravelMix);
-  vec3 beach=texture2D(sand,P.xz*.19).rgb;
-  beach=mix(vec3(.82,.7,.49),vec3(.93,.83,.62),mid.g)*(.45+1.1*dot(beach,vec3(.33)));
-  float sandMix=smoothstep(.2,.8,W.x+jitter*.45*step(.02,W.x));
-  col=mix(col,beach,sandMix);
   vec3 bend=vec3(0.);
-  if(sandMix>.01){vec3 b=texture2D(sandN,P.xz*.19).xyz*2.-1.;bend+=vec3(b.x,0.,-b.y)*.55*sandMix;}
-  if(gravelMix>.01){vec3 b=texture2D(gravelN,P.xz*.27).xyz*2.-1.;bend+=vec3(b.x,0.,-b.y)*.8*gravelMix;}
+  if(rock<.92&&dist<90.){
+    vec3 b=texture2D(grassN,P.xz*.46).xyz*2.-1.;
+    bend+=vec3(b.x,0.,-b.y)*.34*(1.-rock)*(1.-smoothstep(55.,90.,dist));
+  }
+  // Grava/tierra de escapatoria: cálida, con piedras, surcos y hierba seca
+  // colonizando los bordes en vez de una alfombra crema uniforme.
+  vec3 stones=texture2D(gravel,P.xz*.34).rgb;
+  float stoneLum=dot(stones,vec3(.33))*.72+mid.a*.28;
+  vec3 grit=mix(vec3(.35,.3,.22),vec3(.56,.48,.36),sat(stoneLum*1.45-.12+(mid.a-.5)*.35));
+  grit=mix(grit,stones*vec3(1.02,.96,.86),.26);
+  float tracks=smoothstep(.58,.86,texture2D(fields,vec2(P.x*.018+P.z*.11,P.z*.018-P.x*.11)).g);
+  grit*=1.-.18*tracks;
+  grit=mix(grit,vec3(.3,.27,.11),smoothstep(.68,.94,fine.g*.6+mid.b*.4)*.34);
+  float gravelMix=smoothstep(.18,.78,W.y+jitter*.5*step(.02,W.y));
+  col=mix(col,grit,gravelMix);
+  // Arena: grano fino y ondulación, tono cálido; junto a roca/agua entra
+  // la textura CC0 de orilla con guijarros para coser la transición.
+  vec3 beachTex=texture2D(sand,P.xz*.31).rgb;
+  float beachLum=dot(beachTex,vec3(.33))*.74+mid.g*.26;
+  vec3 beach=mix(vec3(.47,.4,.28),vec3(.69,.59,.43),sat(beachLum*1.55-.18+(mid.g-.5)*.3));
+  beach=mix(beach,beachTex*vec3(1.16,1.06,.92),.26);
+  float shoreMix=sat(rock*.75+(1.-smoothstep(.4,3.4,P.y))*.65);
+  vec3 shoreTex=texture2D(shore,P.xz*.16).rgb;
+  beach=mix(beach,shoreTex*vec3(1.05,1.,.9),shoreMix*.52);
+  beach*= .9+.2*fine.b;
+  float sandMix=smoothstep(.16,.8,W.x+jitter*.42*step(.02,W.x));
+  col=mix(col,beach,sandMix);
+  if(sandMix>.01){
+    vec3 b=texture2D(sandN,P.xz*.31).xyz*2.-1.;
+    vec3 s=texture2D(shoreN,P.xz*.16).xyz*2.-1.;
+    bend+=vec3(mix(b.x,s.x,shoreMix),0.,-mix(b.y,s.y,shoreMix))*.62*sandMix;
+  }
+  if(gravelMix>.01){vec3 b=texture2D(gravelN,P.xz*.34).xyz*2.-1.;bend+=vec3(b.x,0.,-b.y)*.85*gravelMix;}
   if(rock>.01){
-    vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z;
-    vec3 stone=texture2D(cliff,P.zy*.075).rgb*w.x+texture2D(cliff,P.xz*.075).rgb*w.y+texture2D(cliff,P.xy*.075).rgb*w.z;
+    // Caliza triplanar con dos fotos CC0: cliff_side para bancos grandes y
+    // rock_face para fractura fina. Estratos por cota deformados por ruido,
+    // grietas oscuras, musgo en repisas y humedad al pie.
+    vec3 w=pow(abs(n),vec3(5.));w/=w.x+w.y+w.z;
+    vec3 stone=texture2D(cliff,P.zy*.062).rgb*w.x+texture2D(cliff,P.xz*.062).rgb*w.y+texture2D(cliff,P.xy*.062).rgb*w.z;
+    vec2 faceUV=(w.y>.5?P.xz:(w.x>w.z?P.zy:P.xy))*.21;
+    vec3 fracture=texture2D(rockFace,faceUV).rgb;
     vec3 flint=texture2D(slate,P.xz*.031+P.y*vec2(.05,.07)).rgb;
-    float strata=smoothstep(.45,.7,texture2D(fields,vec2(P.y*.093+(big.b-.5)*.25,(P.x+P.z)*.0036)).a);
-    vec3 face=mix(vec3(.46,.42,.36),vec3(.69,.6,.47),big.a)*(.3+1.55*dot(stone,vec3(.33)))*(.82+.36*flint.b);
-    face*=1.04-.2*strata;
-    float moss=smoothstep(.55,.95,n.y+(mid.b-.5)*.5)*(1.-W.z*.6);
-    face=mix(face,lawn*.8,moss*.75);
+    float bedWarp=(big.b-.5)*1.7+(mid.r-.5)*.55;
+    float bed=fract(P.y*.34+bedWarp);
+    float strata=smoothstep(.08,.2,bed)*(1.-smoothstep(.58,.86,bed));
+    float seam=1.-smoothstep(.015,.075,min(bed,1.-bed));
+    float crack=1.-smoothstep(.02,.11,abs(texture2D(fields,vec2((P.x-P.z)*.16,P.y*.035)).r-.5));
+    float stoneLum=dot(stone,vec3(.33)),fractureLum=dot(fracture,vec3(.33));
+    vec3 face=mix(vec3(.27,.25,.21),vec3(.53,.49,.41),sat(stoneLum*1.5-.16+(big.a-.5)*.34));
+    face=mix(face,fracture*vec3(.99,.96,.9),.34);
+    face*= .78+.42*fractureLum+.18*flint.b;
+    face*=1.04-.17*strata-.24*seam-.22*crack;
+    face=mix(face,vec3(.43,.35,.26),smoothstep(.62,.92,mid.a)*.2); // vetas ocres
+    float ledge=smoothstep(.48,.9,n.y+(mid.b-.5)*.55+(fine.g-.5)*.25);
+    float moss=ledge*smoothstep(.42,.78,mid.g*.6+fine.r*.4)*(1.-W.z*.35);
+    vec3 mossCol=mix(vec3(.045,.085,.025),vec3(.16,.2,.055),fine.g);
+    face=mix(face,mossCol,moss*.78);
+    float damp=(1.-smoothstep(.25,3.2,P.y))*(.45+.55*crack);
+    face*=1.-.34*damp;
     col=mix(col,face,rock);
-    vec3 b=texture2D(cliffN,(w.y>.5?P.xz:(w.x>w.z?P.zy:P.xy))*.075).xyz*2.-1.;
-    bend+=vec3(b.x,b.y*.5,b.x)*.7*rock;
+    vec3 b1=texture2D(cliffN,(w.y>.5?P.xz:(w.x>w.z?P.zy:P.xy))*.062).xyz*2.-1.;
+    vec3 b2=texture2D(rockFaceN,faceUV).xyz*2.-1.;
+    vec3 b=mix(b1,b2,.48);
+    bend+=vec3(b.x,b.y*.55,b.x)*.9*rock;
   }
   // Arena mojada y rompiente donde la playa toca el agua.
   float surge=.16+.13*sin(clock*1.35+P.x*.055+P.z*.047+big.r*7.);
   float wet=(1.-smoothstep(surge,surge+.55,P.y))*(1.-rock*.5);
-  col*=1.-.34*wet;
+  col*=1.-.38*wet;
   float froth=texture2D(chip,P.xz*.31+vec2(clock*.02,0.)).b;
   float foam=(1.-smoothstep(surge-.1,surge+.07,P.y))*smoothstep(.2,.55,froth+.35*(1.-smoothstep(0.,surge,P.y)));
   col=mix(col,vec3(.93,.95,.95),foam*.85);
-  n=normalize(n+bend*(1.-smoothstep(40.,140.,dist))*.55);
+  n=normalize(n+bend*(1.-smoothstep(45.,150.,dist))*.6);
   float sh=surfaceLight(P,n);
   float nl=max(0.,dot(n,sun));
   col*=ambientLight(n,P)+keyLight*(nl*.86+.08)*sh;
+  // Brillo húmedo discreto en arena mojada y roca al pie del mar.
+  float wetRock=rock*(1.-smoothstep(.2,3.,P.y));
+  col+=keyLight*pow(sat(dot(n,normalize(sun+view))),28.)*(wet*.1+wetRock*.16)*sh;
   if(dist<60.)col*=carsShade(P);
   gl_FragColor=vec4(aerial(col,P),1.);
 }`
@@ -343,14 +405,15 @@ void main(){
   float sh=surfaceLight(P,n*.4+vec3(0.,.6,0.));
   if(leaf>.5){
     float vein=texture2D(fields,vec2(coord.x*.7,coord.y*3.)+P.xz*.05).g;
-    c*=.78+.5*vein;
+    float rib=.82+.3*sin(coord.x*44.+coord.y*9.);
+    c*=(.62+.58*vein)*rib;
     float back=sat(dot(-n,sun))*.55+sat(dot(-v,sun))*.45;
-    c*=bounce*(.75+.25*n.y)+keyLight*(.22+.62*abs(dot(n,sun)))*sh+keyLight*vec3(.8,.95,.3)*back*.42*sh;
+    c*=bounce*(.68+.25*n.y)+keyLight*(.18+.58*abs(dot(n,sun)))*sh+keyLight*vec3(.62,.78,.24)*back*.34*sh;
   }else{
     vec3 bark=texture2D(trunk,vec2(coord.x,coord.y+40.)).rgb;
     vec3 b=texture2D(trunkN,vec2(coord.x,coord.y+40.)).xyz*2.-1.;
-    n=normalize(n+vec3(b.x,b.y*.6,b.x)*.35);
-    c*=.35+1.45*bark;
+    n=normalize(n+vec3(b.x,b.y*.6,b.x)*.48);
+    c*=.2+1.*bark*vec3(.96,.89,.79);
     c*=ambientLight(n,P)+keyLight*(sat(dot(n,sun))+.08)*sh;
   }
   gl_FragColor=vec4(aerial(c,P),1.);

@@ -291,6 +291,13 @@ void main(){
     c*=relief*(1.-root*damp*.16)*vMode.y*vMode.z;
     col=c*(ambientLight(n,P)+keyLight*(sat(dot(n,sun))+.094)*sh);
   }
+  #ifdef COASTAL
+    // M01: hoja tropical profunda, menos lima; la textura conserva el detalle.
+    if(vMode.x>1.5){
+      float leafLum=dot(col,vec3(.3,.55,.15));
+      col=mix(vec3(leafLum),col,.8)*vec3(.7,.86,.62);
+    }
+  #endif
   col*=Vcolor;
   // Preserve the leaf hue when the sun and the autumn tint coincide.
   float peak=max(col.r,max(col.g,col.b));
@@ -395,6 +402,14 @@ void main(){
   granite=mix(granite,vec3(.179,.211,.242),slab*.412);
   granite=mix(granite,vec3(.473,.338,.24),stain*.477);
   granite=mix(granite,vec3(.319,.343,.332),coord.x*.652);
+  #ifdef COASTAL
+    // Caliza costera cálida gris-marrón de las referencias, no granito azul.
+    granite=mix(vec3(.26,.24,.205),vec3(.55,.5,.42),carbonate);
+    granite=mix(granite,vec3(.22,.21,.18),slab*.44);
+    granite=mix(granite,vec3(.45,.37,.27),stain*.38);
+    granite=mix(granite,vec3(.27,.26,.22),coord.x*.7);
+    granite*=1.-.22*split-.16*lamina-.2*notch;
+  #endif
   granite*=max(.186,1.023+(.484+.452*rough)*(t.b-.558)+.649*(fine.b-.529)+.195*(seam.g-.5));
   granite*=max(.147,1.-.109*channel-.137*joint-.165*wet-.443*split-.217*lamina-.394*notch);
   granite+=vec3(.216,.219,.205)*(quartz*(.546+.876*fine.b)+.573*bleach+.274*flank);
@@ -412,6 +427,9 @@ void main(){
   float mask=max(smoothstep(.329,.596,ledge),.894*colonies)*(1.-.799*alpine);
   float lichen=smoothstep(.559,.704,.41*seam.g+.427*fine.a+.163*bed.b+.082*joint);
   vec3 moss=mix(vec3(.112,.129,.054),vec3(.289,.346,.109),sat(.67*fine.a+.33*bed.r));
+  #ifdef COASTAL
+    moss=mix(vec3(.04,.075,.024),vec3(.17,.21,.06),sat(.67*fine.a+.33*bed.r));
+  #endif
   moss=mix(moss,vec3(.153,.177,.084),colonies*.594);
   moss*=1.+.794*(fine.b-.529)+.416*(seam.b-.5)-.147*wet;
   vec3 col=mix(granite,moss,.918*mask+.266*lichen*(1.-mask));
@@ -465,13 +483,13 @@ const depthFrag=/*glsl*/`
     gl_FragColor=vec4(1.);
   }
 `
-export function plantMaterials(u){
-  const conf={vertexShader:vertex,side:T.DoubleSide,uniforms:{...u,woodScale:{value:1},woodRear:{value:125},woodAnchor:{value:new T.Vector2()},woodRange:{value:new T.Vector4(17,34,53,520)}}}
+export function plantMaterials(u,{coastal=false}={}){
+  const conf={vertexShader:vertex,side:T.DoubleSide,defines:coastal?{COASTAL:1}:{},uniforms:{...u,woodScale:{value:1},woodRear:{value:125},woodAnchor:{value:new T.Vector2()},woodRange:{value:new T.Vector4(17,34,53,520)}}}
   return {
-    depth:new T.ShaderMaterial({...conf,colorWrite:false,defines:{DEPTH:1},fragmentShader:varying+depthFrag}),
+    depth:new T.ShaderMaterial({...conf,colorWrite:false,defines:{...conf.defines,DEPTH:1},fragmentShader:varying+depthFrag}),
     mat:new T.ShaderMaterial({...conf,fragmentShader:common+varying+natureFrag}),
     escarpmentDepth:new T.ShaderMaterial({...conf,colorWrite:false,vertexShader:cragVertex,fragmentShader:'void main(){gl_FragColor=vec4(0.);}' }),
     crag:new T.ShaderMaterial({...conf,vertexShader:cragVertex,fragmentShader:common+varying+cliffFrag}),
-    rock:new T.ShaderMaterial({...conf,defines:{ROCK:1},fragmentShader:common+varying+cliffFrag})
+    rock:new T.ShaderMaterial({...conf,defines:{...conf.defines,ROCK:1},fragmentShader:common+varying+cliffFrag})
   }
 }

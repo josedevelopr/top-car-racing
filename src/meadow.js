@@ -64,8 +64,8 @@ export function meadowGeometry(){
   return geo
 }
 
-export function meadowMaterial(u){
-  return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...u,grassRange:{value:1}},
+export function meadowMaterial(u,{coastal=false}={}){
+  return new T.ShaderMaterial({side:T.DoubleSide,defines:coastal?{COASTAL:1}:{},uniforms:{...u,grassRange:{value:1}},
     vertexShader:/*glsl*/`
       attribute vec3 anatomy;
       varying vec3 P,C,N;
@@ -85,6 +85,11 @@ export function meadowMaterial(u){
         N=normalize(mat3(instanceMatrix)*normal);
         float flowers=instanceMatrix[0].w;
         vec3 grass=mix(vec3(.107,.123,.039),vec3(.367,.426,.154),t);
+        #ifdef COASTAL
+          // Base en sombra verde profunda y punta seca amarillenta.
+          grass=mix(vec3(.035,.075,.02),vec3(.24,.3,.075),t);
+          grass=mix(grass,vec3(.42,.34,.12),smoothstep(.72,1.,t)*.55);
+        #endif
         if(anatomy.x==1.)grass=vec3(.559,.491,.254);
         if(anatomy.x>=2.){
           if(flowers>.5){
@@ -105,6 +110,9 @@ export function meadowMaterial(u){
         float lit=surfaceLight(P,vec3(0.,1.,0.));
         float scatter=.251+.536*abs(dot(n,sun))+.287*sunShaft(normalize(P-eyePos));
         vec3 c=C*(bounce*(.739+.181*abs(n.y))+keyLight*lit*scatter)*ao;
+        #ifdef COASTAL
+          c*=vec3(.9,.98,.82);
+        #endif
         gl_FragColor=vec4(aerial(c,P),1.);
       }
     `})

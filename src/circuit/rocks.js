@@ -20,21 +20,21 @@ export function boulderGeometry(seed,detail=3,{wet=false,rough=.42}={}){
     const broad=fbm3(v.x*1.3+seed,v.y*1.3,v.z*1.3-seed)-.5
     const fine=noise3(v.x*4.6-seed,v.y*5.8,v.z*4.6)-.5
     // Grietas verticales y bancos horizontales.
-    const crack=Math.abs(noise3(v.x*2.7+seed*3,v.y*.7,v.z*2.7)-.5)
-    const ledge=Math.sin(v.y*11+broad*7+seed)
-    let r=1+broad*rough*2+fine*rough*.55-(crack<.06?(.06-crack)*2.2:0)+ledge*.035
+    const crack=Math.abs(noise3(v.x*3.4+seed*3,v.y*.62,v.z*3.4)-.5)
+    const ledge=Math.sin(v.y*13+broad*8+seed)
+    let r=1+broad*rough*2.15+fine*rough*.68-(crack<.075?(.075-crack)*3.1:0)+ledge*.052
     r*=1-.12*smooth(.55,1,v.y)
     const y=clamp(v.y*r,-1.02,1.15)
     p.setXYZ(i,v.x*r,y,v.z*r)
     info[i*4]=3
-    info[i*4+1]=clamp(.42+.5*smooth(-.85,.65,v.y)+(r-1)*.9,.18,1)
+    info[i*4+1]=clamp(.36+.55*smooth(-.85,.65,v.y)+(r-1)*1.05-(crack<.075?.16:0),.14,1)
     info[i*4+2]=.86+noise3(v.x*2.2,v.y*2.2+seed,v.z*2.2)*.3
     info[i*4+3]=clamp((y+1)/2,0,1)
-    uv[i*2]=wet?1-smooth(-.62,-.3,y):0
+    uv[i*2]=wet?1-smooth(-.72,-.18,y):0
   }
   g.setAttribute('info',new T.BufferAttribute(info,4))
   g.setAttribute('uv',new T.BufferAttribute(uv,2))
-  soften(g,.62)
+  soften(g,.5)
   g.computeBoundingSphere()
   return g
 }
@@ -56,9 +56,9 @@ function soften(g,amount){
   }
 }
 
-const TAN=[1.2,1.06,.86],GREY=[1.02,.99,.93],OCHRE=[1.3,1.08,.8]
+const TAN=[1.02,.95,.84],GREY=[.94,.92,.86],OCHRE=[1.08,.96,.78]
 const tint=(rand,dark=0)=>{
-  const k=rand(),base=k<.55?TAN:k<.83?GREY:OCHRE,b=.82+rand()*.3-dark
+  const k=rand(),base=k<.55?TAN:k<.83?GREY:OCHRE,b=.7+rand()*.36-dark
   return [base[0]*b,base[1]*b,base[2]*b]
 }
 
@@ -234,8 +234,8 @@ function wallMesh({from,to,side,offset,height},material,tops){
       const x=foot.x+r.x*side*(v*v*3.6+back*3.2),z=foot.z+r.z*side*(v*v*3.6+back*3.2)
       const y=foot.y-2+v*(crest+2)-back*back*.7
       const big=fbm3(x*.11,y*.09,z*.11)-.5,fine=noise3(x*.62,y*.8,z*.62)-.5
-      const ledge=Math.sin(y*1.55+big*9)
-      const relief=big*5.2+fine*1.5+ledge*.42
+      const ledge=Math.sin(y*1.9+big*10)
+      const relief=big*5.6+fine*1.8+ledge*.58
       const amount=back?.25:smooth(0,.12,v)
       position.push(x+r.x*side*relief*amount,y+fine*.5,z+r.z*side*relief*amount)
       const hollow=clamp(.55-relief*.16,0,1)
@@ -257,9 +257,9 @@ function wallMesh({from,to,side,offset,height},material,tops){
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setIndex(index)
   const faceted=g.toNonIndexed()
-  soften(faceted,.5)
+  soften(faceted,.44)
   g.dispose()
-  return instances(faceted,material,[{x:0,y:0,z:0,color:[1.24,1.08,.86]}],0)
+  return instances(faceted,material,[{x:0,y:0,z:0,color:[1.03,.97,.86]}],0)
 }
 
 // Arco: un tubo rocoso que nace junto al cerro, pasa sobre la calzada (gálibo
@@ -287,14 +287,14 @@ function archMesh(branch,at,material){
       const p=c.clone().addScaledVector(normal,cos*across).addScaledVector(depth,sin*along)
       const n=fbm3(p.x*.19,p.y*.19,p.z*.19)-.5
       const fine=noise3(p.x*.71,p.y*.93,p.z*.71)-.5
-      const ledge=Math.sin(p.y*1.7+n*6)*.18
+      const ledge=Math.sin(p.y*2.05+n*7)*.26
       // Hacia dentro se esculpe poco para no invadir el gálibo.
-      const relief=(n*4.4+fine*1.3+ledge)*(cos<-.25?.34:1)
+      const relief=(n*4.8+fine*1.6+ledge)*(cos<-.25?.34:1)
       p.addScaledVector(normal,cos*relief).addScaledVector(depth,sin*relief*.8)
       position.push(p.x,p.y,p.z)
       const under=smooth(.1,-.9,cos)
       info.push(3,clamp(.86+n*.7-under*.42,.2,1),.9+noise3(p.x*.3,p.y*.3,p.z*.3)*.22,clamp((p.y+2)/(h+18),0,1))
-      uv.push(1-smooth(.4,3.2,p.y),0)
+      uv.push(1-smooth(.2,4.2,p.y),0)
     }
   }
   for(let i=0;i<rings;i++)for(let j=0;j<sides;j++){
@@ -308,8 +308,8 @@ function archMesh(branch,at,material){
   g.setIndex(index)
   // Fractura caliza: aristas suavizadas a medias.
   const faceted=g.toNonIndexed()
-  soften(faceted,.5)
+  soften(faceted,.44)
   g.dispose()
-  const mesh=instances(faceted,material,[{x:0,y:0,z:0,color:[1.2,1.07,.88]}],0)
+  const mesh=instances(faceted,material,[{x:0,y:0,z:0,color:[1.02,.96,.85]}],0)
   return mesh
 }

@@ -75,9 +75,11 @@ export function buildRoad(materials,scenery){
     ribbon(verge,rows,i=>i*ds,dir<0?[3,2,1,0]:[0,1,2,3],(m,i,k,col)=>{
       const s=i*ds,w=wrap(s),h=half(w),out=rail(w,dir)
       const x=[h-.02,h+1.35,out+1.2,out+1.9][col],y=[-.015,-.022,-.04,-.6][col]
-      const gravel=escapeAt(w,dir)&&col>0?1:0
-      const sand=gravel?0:sandyAt(w,dir)&&col<2?1:col<=1?.42*smooth(.55,.75,noise2(w*.09,dir*3.1)):0
-      return m.point(at(w,dir*x,y),[1,1,1],x,s,[sand,gravel,0,.12])
+      const patch=noise2(w*.075,dir*3.1),patch2=noise2(w*.23+9,dir*7.7)
+      const gravel=escapeAt(w,dir)&&col>0?.78+.22*smooth(.35,.75,patch2):0
+      const sand=gravel?.18*smooth(.55,.8,patch):sandyAt(w,dir)&&col<2?.82+.18*patch2:
+        col<=1?.58*smooth(.48,.74,patch)+.2*smooth(.62,.85,patch2):.22*smooth(.6,.85,patch)
+      return m.point(at(w,dir*x,y),[1,1,1],x,s,[sand,gravel,0,.08+.1*patch2])
     })
   }
   for(const b of branches){
@@ -86,7 +88,7 @@ export function buildRoad(materials,scenery){
       const w=b.width/2
       ribbon(verge,points.length-1,station,dir<0?[2,1,0]:[0,1,2],(m,i,k,col)=>{
         const q=points[i],x=dir*[w-.02,w+2.7,w+3.4][col],y=[-.015,-.035,-.6][col]
-        return m.v(q.p.x+q.n.x*x,q.p.y+y,q.p.z+q.n.z*x,[1,1,1],x,q.s,[col===0?.55:.1,0,0,0])
+        return m.v(q.p.x+q.n.x*x,q.p.y+y,q.p.z+q.n.z*x,[1,1,1],x,q.s,[col===0?.68:.22,0,0,.06])
       },i=>!b.overlap[i])
     }
   }
