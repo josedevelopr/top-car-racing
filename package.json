@@ -1,29 +1,25 @@
 {
-  "name": "top-car-racing",
-  "version": "0.1.0",
+  "name": "strada-passosera",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Top Car Racing: carreras arcade 3D semi realistas en el navegador (JavaScript + Three.js)",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit -p jsconfig.json",
-    "validate-data": "node tools/validate-data.js",
-    "simulate": "node tools/simulate-race.js",
-    "drive-lap": "node tools/drive-lap.js",
-    "gen-m01": "node tools/gen-m01.js"
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build --base=./",
+    "portable": "npm run build && node tools/portable.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "verify:portable": "node --max-old-space-size=512 tools/portable-check.mjs",
+    "verify:route": "node --max-old-space-size=512 tools/survey.mjs",
+    "verify:shaders": "node tools/glsl.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.js"
   },
   "dependencies": {
-    "lil-gui": "0.21.0",
-    "three": "0.187.0"
+    "qrcode-generator": "2.0.4",
+    "three": "0.180.0"
   },
   "devDependencies": {
-    "@types/node": "26.6.12",
-    "@types/three": "0.187.0",
-    "typescript": "7.1.2",
-    "vite": "8.4.4",
-    "vitest": "5.1.2"
+    "linkedom": "0.18.15",
+    "playwright": "1.66.0",
+    "vite": "7.3.8"
   }
 }

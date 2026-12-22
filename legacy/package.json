@@ -1,0 +1,29 @@
+{
+  "name": "top-car-racing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Top Car Racing: carreras arcade 3D semi realistas en el navegador (JavaScript + Three.js)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p jsconfig.json",
+    "validate-data": "node tools/validate-data.js",
+    "simulate": "node tools/simulate-race.js",
+    "drive-lap": "node tools/drive-lap.js",
+    "gen-m01": "node tools/gen-m01.js"
+  },
+  "dependencies": {
+    "lil-gui": "0.21.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/three": "0.187.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}
