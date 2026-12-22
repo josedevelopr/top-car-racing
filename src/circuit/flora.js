@@ -31,7 +31,7 @@ function record(x,y,z,yaw,sx,sy,sz,color,extra=[0,0,0,0]){
 
 /** Instancias cercanas al auto: se rehacen al avanzar unos metros. */
 class Near{
-  constructor(geometry,material,capacity,radius,records,layer,kind){
+  constructor(geometry,material,capacity,radius,records,layer,kind,fadeRing=false){this.fadeRing=fadeRing
     // La capacidad pedida es la del perfil Auto; se reserva un 28 % más
     // para High/Ultra y Low recorta conteo y radio (densidad por perfil).
     this.baseCapacity=capacity;this.baseRadius=radius;this.density=1
@@ -60,7 +60,7 @@ class Near{
     if(Math.abs(density-this.density)>.001){this.density=density;this.x=1e9;this.z=1e9}
   }
   update(x,z){
-    if(Math.hypot(x-this.x,z-this.z)<4)return
+    if(Math.hypot(x-this.x,z-this.z)<3)return
     this.x=x;this.z=z
     const {mesh}=this
     const radius=this.baseRadius*Math.sqrt(this.density)
@@ -81,6 +81,12 @@ class Near{
     for(let k=0;k<n;k++){
       const r=found[k][1]
       for(let e=0;e<16;e++)matrices[k*16+e]=r[e]
+      if(this.fadeRing){
+        // Anillo exterior: la instancia crece al entrar en vez de aparecer
+        // de golpe (contactos y guijarros no tienen fade en su shader).
+        const t=clamp((radius-Math.sqrt(found[k][0]))/(radius*.18),0,1),f=t*t*(3-2*t)
+        for(const e of [0,1,2,4,5,6,8,9,10])matrices[k*16+e]*=f
+      }
       colors[k*3]=r[16];colors[k*3+1]=r[17];colors[k*3+2]=r[18]
     }
     mesh.count=n
@@ -378,30 +384,30 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
   const shrub=(x,z,size,y=terrain.heightAt(x,z))=>{
     const b=.58+rand()*.5,warm=rand()
     shrubs.push(record(x,y-.08,z,rand()*7,size*(1+rand()*.4),size*(.75+rand()*.4),size*(1+rand()*.4),
-      [b*(.5+warm*.34),b*(.78+warm*.18),b*(.36+warm*.18)],[95,0,0,0]))
+      [b*(.5+warm*.34),b*(.78+warm*.18),b*(.36+warm*.18)],[114,0,0,0]))
   }
   const fern=(x,z,size,y=terrain.heightAt(x,z))=>{
     const b=.62+rand()*.46,warm=rand()
     ferns.push(record(x,y-.04,z,rand()*7,size,size*(.8+rand()*.4),size,
-      [b*(.48+warm*.3),b*(.82+warm*.16),b*(.34+warm*.16)],[52,0,0,0]))
+      [b*(.48+warm*.3),b*(.82+warm*.16),b*(.34+warm*.16)],[74,0,0,0]))
   }
 
   // Hoja ancha con sombra de contacto; el rango en extra[0] alimenta el
   // desvanecido por distancia del pase de sombra de la flora.
-  const tropical=(list,x,z,size,y=terrain.heightAt(x,z))=>{
+  const tropical=(list,x,z,size,y=terrain.heightAt(x,z),range=100)=>{
     const b=.66+rand()*.44,warm=rand()
     list.push(record(x,y-.05,z,rand()*7,size*(.9+rand()*.35),size*(.82+rand()*.4),size*(.9+rand()*.35),
-      [b*(.82+warm*.4),b,b*(.74+warm*.3)],[86,0,0,0]))
+      [b*(.82+warm*.4),b,b*(.74+warm*.3)],[range,0,0,0]))
     if(size>.82)contacts.push(record(x,y+.01,z,rand()*7,size*1.25,1,size*1.25,[1,1,1]))
   }
-  const agave=(x,z,size,y)=>tropical(agaves,x,z,size,y)
-  const broad=(x,z,size,y)=>tropical(broadleaf,x,z,size,y)
-  const giantFern=(x,z,size,y)=>tropical(giantFerns,x,z,size,y)
+  const agave=(x,z,size,y)=>tropical(agaves,x,z,size,y,97)
+  const broad=(x,z,size,y)=>tropical(broadleaf,x,z,size,y,102)
+  const giantFern=(x,z,size,y)=>tropical(giantFerns,x,z,size,y,89)
   const tall=(x,z,size=1,y=terrain.heightAt(x,z),dry=false)=>{
     const b=.62+rand()*.52,warm=rand()
     const color=dry?[b*(1.18+warm*.42),b*(1.02+warm*.3),b*(.5+warm*.22)]
       :[b*(.72+warm*.55),b,b*(.48+warm*.3)]
-    tallGrass.push(record(x,y-.02,z,rand()*7,size*(.8+rand()*.5),size*(.75+rand()*.55),size*(.8+rand()*.5),color))
+    tallGrass.push(record(x,y-.02,z,rand()*7,size*(.8+rand()*.5),size*(.75+rand()*.55),size*(.8+rand()*.5),color,[1,0,0,0]))
   }
   const pebble=(x,z,size,y=terrain.heightAt(x,z))=>{
     const b=.72+rand()*.5,warm=rand()
@@ -538,7 +544,7 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
         const color=dry?[b*(1.15+warm*.45),b*(1+warm*.32),b*(.48+warm*.22)]
           :[b*(.68+warm*.5),b,b*(.46+warm*.3)]
         const size=.9+srand()*.85
-        shortGrass.push(record(p.x,p.y-.02,p.z,srand()*7,size,size*(.8+srand()*.5),size,color))
+        shortGrass.push(record(p.x,p.y-.02,p.z,srand()*7,size,size*(.8+srand()*.5),size,color,[1,0,0,0]))
       }
     }
   }
@@ -696,19 +702,19 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
   // ----- Montaje -----
   const crowns=[0,1,2].map(i=>crownMesh(habitat[i]))
   const near=[
-    ...crowns.map((geometry,i)=>new Near(geometry,plants.mat,230,44,trees[i],3,'tree')),
-    new Near(growth(14),plants.mat,950,82,shrubs,3,'shrub'),
-    new Near(growth(11),plants.mat,520,48,ferns,3,'fern')
+    ...crowns.map((geometry,i)=>new Near(geometry,plants.mat,270,56,trees[i],3,'tree')),
+    new Near(growth(14),plants.mat,1350,108,shrubs,3,'shrub'),
+    new Near(growth(11),plants.mat,760,70,ferns,3,'fern')
   ]
   const meadow=meadowMaterial(u,{coastal:true})
-  near.push(new Near(meadowGeometry(),meadow,900,30,grass,4,'grass'))
-  near.push(new Near(broadleafGeometry('agave',101),materials.palm,280,64,agaves,3,'agave'))
-  near.push(new Near(broadleafGeometry('broadleaf',202),materials.palm,380,68,broadleaf,3,'broadleaf'))
-  near.push(new Near(broadleafGeometry('fern',303),materials.palm,260,58,giantFerns,3,'giant-fern'))
-  near.push(new Near(tallGrassGeometry(),meadow,850,52,tallGrass,4,'tall-grass'))
-  near.push(new Near(shortGrassGeometry(),meadow,1150,32,shortGrass,4,'grass'))
-  near.push(new Near(pebbleGeometry(),materials.tinted,520,58,pebbles,3,'pebble'))
-  const contactNear=new Near(contactGeometry(),materials.skid,760,64,contacts,4,'contact')
+  near.push(new Near(meadowGeometry(),meadow,700,30,grass,4,'grass'))
+  near.push(new Near(broadleafGeometry('agave',101),materials.palm,420,92,agaves,3,'agave'))
+  near.push(new Near(broadleafGeometry('broadleaf',202),materials.palm,560,96,broadleaf,3,'broadleaf'))
+  near.push(new Near(broadleafGeometry('fern',303),materials.palm,400,84,giantFerns,3,'giant-fern'))
+  near.push(new Near(tallGrassGeometry(),meadow,1350,76,tallGrass,4,'tall-grass'))
+  near.push(new Near(shortGrassGeometry(),meadow,2300,66,shortGrass,4,'short-grass'))
+  near.push(new Near(pebbleGeometry(),materials.tinted,700,84,pebbles,3,'pebble',true))
+  const contactNear=new Near(contactGeometry(),materials.skid,1080,90,contacts,4,'contact',true)
   contactNear.mesh.renderOrder=2
   near.push(contactNear)
   for(const n of near)group.add(n.mesh)
@@ -754,22 +760,35 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
     full.visible=false
     group.add(full,simple)
     const centre=items.reduce((c,p)=>c.add(new T.Vector3(p.x,p.y,p.z)),new T.Vector3()).divideScalar(items.length)
-    lods.push({full,simple,centre})
+    const spread=Math.max(...items.map(p=>Math.hypot(p.x-centre.x,p.z-centre.z)))
+    lods.push({full,simple,centre,spread})
   }
 
-  let lodX=1e9,lodZ=1e9,density=1
-  function update(car,profileDensity=1){
+  let lodX=1e9,lodZ=1e9,density=1,anchor=null
+  // Centro de streaming adelantado: el anillo de instancias se precarga
+  // hacia donde va el auto (look-ahead ~1,15 s de marcha, tope por perfil),
+  // suavizado para que en curvas y la horquilla no oscile ni se quede atrás
+  // de golpe. Sin velocidad (órbita, foto) el ancla es el propio punto.
+  function update(car,profileDensity=1,velocity=null){
     density=clamp(profileDensity,.62,1.28)
-    for(const n of near){n.setDensity(density);n.update(car.x,car.z)}
+    const vx=velocity?.vx??0,vz=velocity?.vz??0,speed=Math.hypot(vx,vz)
+    const lead=Math.min(speed*1.15,42*Math.sqrt(density))
+    const tx=car.x+(speed>.1?vx/speed*lead:0),tz=car.z+(speed>.1?vz/speed*lead:0)
+    if(!anchor||Math.hypot(car.x-anchor.x,car.z-anchor.z)>90)anchor={x:tx,z:tz}
+    else{anchor.x+=(tx-anchor.x)*.06;anchor.z+=(tz-anchor.z)*.06}
+    for(const n of near){n.setDensity(density);n.update(anchor.x,anchor.z)}
     meadow.uniforms.grassRange.value=Math.sqrt(density)
-    plants.mat.uniforms.woodAnchor.value.set(car.x,car.z)
-    plants.mat.uniforms.woodScale.value=1
+    plants.mat.uniforms.woodAnchor.value.set(anchor.x,anchor.z)
+    plants.mat.uniforms.woodScale.value=1.7
     plants.mat.uniforms.woodRear.value=1e6
-    plants.mat.uniforms.woodRange.value.set(10,24,40,1e6)
-    if(Math.hypot(car.x-lodX,car.z-lodZ)<6)return
-    lodX=car.x;lodZ=car.z
+    plants.mat.uniforms.woodRange.value.set(14,32,50,1e6)
+    if(Math.hypot(anchor.x-lodX,anchor.z-lodZ)<6)return
+    lodX=anchor.x;lodZ=anchor.z
     for(const l of lods){
-      const close=Math.hypot(l.centre.x-car.x,l.centre.z-car.z)<130*Math.sqrt(density)
+      // Histéresis y distancia al borde del cluster: el penacho detallado
+      // entra a 155 m del borde y no sale hasta 185 m, sin parpadeo.
+      const edge=Math.hypot(l.centre.x-anchor.x,l.centre.z-anchor.z)-l.spread
+      const close=l.full.visible?edge<185*Math.sqrt(density):edge<155*Math.sqrt(density)
       l.full.visible=close;l.simple.visible=!close
     }
   }

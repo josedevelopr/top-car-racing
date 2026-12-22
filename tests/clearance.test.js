@@ -133,7 +133,7 @@ test('Nothing solid or leafy stands on the M01 track',()=>{
     for(let i=0;i<mesh.count;i++)sweep(what,mesh.geometry,mesh.instanceMatrix.array,i*16,kindOf)
   })
   for(const batch of flora.near){
-    const what='Vegetación/'+batch.kind,grass=batch.kind==='grass'||batch.kind==='tall-grass'||batch.kind==='contact'
+    const what='Vegetación/'+batch.kind,grass=batch.kind==='grass'||batch.kind==='tall-grass'||batch.kind==='short-grass'||batch.kind==='contact'
     for(const r of batch.records){
       sweep(what,batch.mesh.geometry,r,0,()=>grass?'grass':'foliage')
       if(grass)continue

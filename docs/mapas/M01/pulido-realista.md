@@ -358,3 +358,40 @@ del stream, y registrar fecha/fuente de descarga.
   fractura fina de primer plano, talud tapado tras mallas en algunos
   sectores y cielo nublado de SwiftShader frente al mediodía despejado
   de la foto; la confirmación visual final es el ojo de Jose en su Mac.
+- **Ronda 8 (2026-12-22, esta rama): precarga/streaming.** Jose notó jugando
+  que «la generación se nota mucho» y pidió precargar más mapa antes de que
+  el auto llegue, en todos los sistemas, no solo el césped. Diagnóstico:
+  el mundo estático (terreno por losetas, calzada/arcenes/pianos/pintura en
+  secciones de 160–240 m, barreras/mallas/neumáticos en secciones de 220 m,
+  estructuras/boxes/tribunas/carpas/miradores, props/señales/pórticos/
+  farolas, vehículos aparcados/remolques, personas kkyqr y Rocketbox por
+  teselas de 80–120 m, rocas/talud) se construye entero al cargar y solo
+  se descarta por frustum: no popea por distancia. Lo que popeaba era la
+  flora cercana instanciada por radio alrededor del auto, sin adelanto: la
+  mata corta/alta además se encogía a cero entre 29 y 15 m en el shader
+  meadow, justo junto a la pista. Arreglo: centro de streaming adelantado
+  en la dirección de marcha (~1,15 s de velocidad, tope 42 m en Auto
+  escalado por perfil, suavizado para no oscilar en curvas/horquilla),
+  radios y capacidades mayores por sistema, fades alineados al nuevo
+  anillo (mata 64→36 m, hoja ancha/arbustos/helechos por dither hasta su
+  radio, contactos/guijarros creciendo en el anillo exterior), palmeras
+  con histéresis 155/185 m al borde del cluster y sombras de flora con
+  handoff a ~54 m. Radios Auto antes→después (Low ×0,87, High ×1,13 por
+  raíz de la densidad): árboles 44→56, arbustos 82→108, helechos 48→70,
+  pasto detallado 30→30 (invisible tras 29 m, capacidad recortada),
+  agaves 64→92, hoja ancha 68→96, helecho gigante 58→84, mata alta
+  52→76, mata corta 32→66, guijarros 58→84, contactos 64→90, palmeras
+  detalladas 130 (centro) →155/185 (borde, histéresis). Costo medido
+  sobre el mundo montado muestreando la vuelta cada 80 m a 35 m/s:
+  instancias cercanas medias Low 1.669→2.800, Auto 2.076→3.377, High
+  2.491→3.968; tris cercanos Low 126k→207k, Auto 162k→259k, High
+  201k→315k; draw calls sin cambio (mismas mallas instanciadas). Es el
+  precio de precargar: Low sigue cargando menos que Auto y Auto menos que
+  High. Sin samplers nuevos (suelo 15/16), tests 412/412 incluido
+  clearance y shader-samplers, build en verde. Sin capturas en esta ronda:
+  no hay Chromium disponible en la VM (descarga de Playwright bloqueada);
+  la evidencia es la medición anterior y la confirmación es el ojo de
+  Jose en su Mac. Seguirá notándose algo de transición en palmeras y
+  copas a 50–185 m y el borde del atlas de sombras (~83 m por delante,
+  con crossfade ya existente); el reflejo cúbico de la carrocería se
+  refresca por caras y completo cada 30 m.
