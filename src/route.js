@@ -1,4 +1,4 @@
-import {Vector3, MathUtils} from 'three'
+import {Vector3, MathUtils, CatmullRomCurve3} from 'three'
 import {activeMap as map} from './maps/registry.js'
 export const {clamp,lerp}=MathUtils
 export const mix=lerp
@@ -53,7 +53,9 @@ export function timeStr(t){
   return String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')
 }
 // All world queries share the same arc length table. Positive offset is the uphill shoulder.
-const pad=1600, size=LENGTH+pad*2+10
+// A circuit stores one lap; distance keeps growing and only the lookups wrap.
+const loop=map.loop??null
+const pad=1600, size=loop?loop.lap:LENGTH+pad*2+10
 const X=new Float64Array(size), Z=new Float64Array(size), Y=new Float64Array(size),
       A=new Float64Array(size), K=new Float64Array(size), S=new Float64Array(size), B=new Float64Array(size)
 function sampleSpline(points,d,i){
@@ -99,9 +101,36 @@ function buildPath(){
   const ox=X[pad],oz=Z[pad]
   for(let i=0;i<size;i++){X[i]-=ox;Z[i]-=oz}
 }
-buildPath()
-const get=(data,d)=>{const a=clamp(d+pad,1,size-3),i=Math.floor(a);return mix(data[i],data[i+1],a-i)}
-export const heading=d=>get(A,d), grade=d=>get(S,d), altitude=d=>get(Y,d), curve=d=>get(K,d), bank=d=>get(B,d)
+// Heading gained in one lap (±2π), so it stays continuous across the line.
+let turn=0
+function buildLoop(){
+  const curve=new CatmullRomCurve3(loop.points.map(p=>new Vector3(...p)),true,'centripetal')
+  curve.arcLengthDivisions=size*4
+  const at=Array.from({length:size},(_,i)=>curve.getPointAt(i/size))
+  const next=(a,b)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))
+  at.forEach((p,i)=>{
+    const before=at[(i+size-1)%size],after=at[(i+1)%size]
+    const a=Math.atan2(after.x-before.x,before.z-after.z)
+    X[i]=p.x-at[0].x;Y[i]=p.y;Z[i]=p.z-at[0].z
+    A[i]=i?next(A[i-1],a):a
+  })
+  turn=next(A[size-1],A[0])-A[0]
+  const wrapped=(data,i,gain)=>i<0?data[i+size]-gain:i>=size?data[i-size]+gain:data[i]
+  for(let i=0;i<size;i++){
+    S[i]=(wrapped(Y,i+1,0)-wrapped(Y,i-1,0))*.5
+    K[i]=(wrapped(A,i+1,turn)-wrapped(A,i-1,turn))*.5
+    B[i]=clamp((wrapped(A,i+15,turn)-wrapped(A,i-15,turn))*-.114,-.065,.065)
+  }
+}
+if(loop)buildLoop();else buildPath()
+function get(data,d){
+  if(loop){
+    const w=((d%size)+size)%size,i=Math.floor(w)%size,j=(i+1)%size
+    return mix(data[i],data[j]+(data===A&&j===0?turn:0),w-Math.floor(w))
+  }
+  const a=clamp(d+pad,1,size-3),i=Math.floor(a);return mix(data[i],data[i+1],a-i)
+}
+export const heading=d=>get(A,d)+(loop?Math.floor(d/size)*turn:0), grade=d=>get(S,d), altitude=d=>get(Y,d), curve=d=>get(K,d), bank=d=>get(B,d)
 export function roadPoint(d,l=0,h=0,target=new Vector3()){
   const a=heading(d)
   return target.set(get(X,d)+l*Math.cos(a),get(Y,d)+h+l*bank(d),get(Z,d)+l*Math.sin(a))

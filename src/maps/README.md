@@ -13,5 +13,8 @@ Límites actuales, necesarios para un segundo mapa:
 
 - Los módulos de decorado tienen posiciones propias de Passo Sera y hay que
   activarlos por mapa.
-- La ruta es punto a punto. Un circuito cerrado (M01) requiere rutas en bucle.
+- El M01 (`pacific-coast.js`) es un circuito cerrado que ya corre en la
+  simulación (`TCR_MAP=pacific-coast`, ver `tests/loop.test.js`), pero **no se
+  puede jugar**: no tiene mundo dibujado. Le faltan además el ancho variable (usa
+  los 8,5 m de calzada de Strada), la Ruta B y su peralte propio.
 - El arroyo y la nieve de `route.js` aún usan distancias fijas.
