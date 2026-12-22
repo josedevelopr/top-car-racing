@@ -1,0 +1,171 @@
+# M01 Pacific Coast — pulido hacia el estilo realista
+
+Documento dueño de la lista de puntos a mejorar del mapa M01 y del estado de
+cada ronda de pulido. Reparto vigente (Jose, 2026-12-22): Claude crea el mapa
+base, Antigravity genera los autos con el pipeline y Mell pule el diseño de
+ambos para darles el detalle realista. Este documento cubre solo el mapa; no
+se tocan trazado, física, contratos de ruta, gálibo ni los autos.
+
+Rama de trabajo: `feat/m01-pulido-realista` (desde `feat/base-strada`).
+
+**Corrección de Jose (2026-12-22):** camiones/vehículos aparcados, personas,
+tribunas y demás estructuras/props «cubo» **no se generan por código** si
+pueden tomarse de modelos gratuitos con licencia clara; generarlos procedural
+trae problemas de calidad que se quieren evitar. Esas categorías quedan en
+pausa hasta validar candidatos (sección «Validación de modelos gratuitos») y
+que Jose elija. Lo que sí sigue procedural sin ese riesgo: contacto/AO,
+salpicaduras, bordes de calzada y grading/shaders.
+La base ya es fuerte: terreno analítico, asfalto fotográfico con goma,
+mar por shader, vegetación instanciada y la cadena Optics de Strada
+(TAA/bloom/motion blur). Lo que falta para «foto» es acabado cercano:
+contacto con el suelo, modelos que no se lean como cubos, personas creíbles
+y cohesión de luz. Prioridades: **P0** = se ve en cada vuelta y rompe la
+ilusión; **P1** = se ve al pasar cerca; **P2** = atmósfera y remate.
+
+## P0 — Contacto y primer plano
+
+| # | Punto | Qué se ve mal hoy | Cambio que lo acerca a foto | Costo | Estado |
+|---|---|---|---|---|---|
+| 1 | Contacto/AO al pie de estructuras y props | Boxes, tribunas, camiones, bidones y postes flotan: sin sombra de contacto ni salpicadura | Manchas de contacto (material `skid`) bajo garajes, carpas, camiones, coches, tribunas, miradores, comisarios, bidones, farolas, pérgola y postes de señal; zócalo salpicado en garajes y bloques | ~40 manchas, 1 draw call por sección | **Hecho (ronda 1)** |
+| 2 | Contacto al pie de barreras | Guardarraíl, bloques, muros y neumáticos sin oscurecimiento en la base | Franja de contacto continua bajo cada cierre + banda de salpicadura en bloques/muros | 1 draw call por sección | **Hecho (ronda 1)** |
+| 3 | Modelos «cubo»: aristas vivas de 90° | Toda pieza grande es una caja con cantos perfectos; ningún objeto real los tiene | Sustituir por modelos gratuitos validados (ver sección propia); no generar por código | Según modelo | **En espera de elección de Jose** |
+| 4 | Personas de cajas | Público de cajas con cabeza icosaédrica, estático y uniforme | Modelos gratuitos de personas con poses sentado/de pie, instanciados; no generar por código | Según pack | **En espera de elección de Jose** |
+| 5 | Bordes asfalto–piano–arcén | Corte limpio entre calzada y arcén | Gravilla/arena arrastrada, línea oscura de contacto y hierba asomando en el shader de calzada | Solo shader | **Hecho (ronda 1)** |
+| 6 | Superficies planas perfectas | Hormigón y chapa sin relieve ni suciedad (el comentario de salpicaduras no se aplicaba) | Normal de hormigón perturbando el sólido, churretones verticales y polvo en caras horizontales | Solo shader | **Hecho (ronda 1)** |
+
+## P1 — Detalle cercano por sistema
+
+| # | Sistema | Punto a mejorar | Costo estimado | Estado |
+|---|---|---|---|---|
+| 7 | Boxes | Marco de boca, interior legible, reflejo en cristal, bajante, climatización | Modelo gratuito o híbrido | En espera de validación |
+| 8 | Boxes | Persiana con lamas y guías laterales, juntas de chapa en fachada, números de box grandes | Bajo | Pendiente |
+| 9 | Tribunas | Asientos y cubierta creíbles | Modelo gratuito o híbrido (asientos instanciados) | En espera de validación |
+| 10 | Tribunas | Escaleras con barandilla entre sectores, vomitorios, lonas laterales, pantalla con vuelta real | Medio | Pendiente |
+| 11 | Camiones | Semirremolque y cabina creíbles de fondo | Modelo gratuito | En espera de validación |
+| 12 | Coches aparcados | Coches genéricos creíbles de fondo | Modelo gratuito | En espera de validación |
+| 13 | Coches aparcados | Variedad de siluetas y colores sin marcas reales | Modelos gratuitos | En espera de validación |
+| 14 | Neumáticos | Perfil real (banda/hombro/flanco) | Modelo gratuito o híbrido | En espera de validación |
+| 15 | Neumáticos | Pintura descascarada y variación por pila (hoy color uniforme por instancia) | Bajo: tono por vértice con ruido | Pendiente |
+| 16 | Guardarraíl | Reflectores rojo/blanco y tornillos en cada poste | Bajo; detalle menor sobre barrera existente | Pendiente |
+| 17 | Guardarraíl | Óxido leve en postes, terminales de extremo creíbles, variación de zinc por tramo | Bajo | Pendiente |
+| 18 | Señales | Marco perimetral, tornillos y suciedad en el atlas (el contacto en postes ya va en ronda 1) | Bajo | Pendiente |
+| 19 | Señales | Retrorreflectancia sutil al pasar, tipografía de marca propia | Bajo (shader/atlas) | Pendiente |
+| 20 | Mallas de protección | Revisar umbral alfa a distancia (riesgo de «velo») con capturas | Bajo | Pendiente |
+| 21 | Público | Banderas en mano, sombrillas en grada, niños (escala), parejas con pose compartida | Medio | Pendiente |
+| 22 | Comisarios | Chaleco con bandas reflectantes y bandera en mano | Bajo | Pendiente |
+| 23 | Vegetación | Especies tropicales: hoy 3 árboles templados teñidos; palmeras solo 3 variantes | Alto: pipeline de flora | Pendiente |
+| 24 | Vegetación | Transición LOD sin popping (dither/crossfade) y densidad por perfil gráfico | Medio | Pendiente |
+| 25 | Terreno | Microdetalle cercano: piedras, raíces, hojarasca, arena compactada; celda de 3,2 m se lee «inflada» en taludes | Medio-alto | Pendiente |
+| 26 | Costa/mar | Precisión de rompiente junto a rocas y playas estrechas; espuma con deriva | Medio (shader) | Pendiente |
+| 27 | Rocas | Más variantes cercanas y estratos coherentes con el acantilado | Medio | Pendiente |
+
+## P2 — Atmósfera, rendimiento y cohesión
+
+| # | Punto | Nota | Estado |
+|---|---|---|---|
+| 28 | Grading por sector contra referencias `docs/mapas/referencia/sector-*.jpeg` | Necesita capturas fijas antes/después | Pendiente |
+| 29 | Bruma marina y contraste de cabos lejanos | Shader de cielo/mar | Pendiente |
+| 30 | Reflejo húmedo opcional en zonas concretas | Sin convertir el circuito en espejo | Pendiente |
+| 31 | Perfiles gráficos con densidad real (flora, terreno, sombras, reflejos) | Hoy solo resolución/sombra/probe | Pendiente |
+| 32 | Medición de draw calls, tris por pase, carga y FPS por perfil | Ronda de evidencia | Pendiente |
+| 33 | Carga por mapa y poda de assets de Passo Sera no usados en circuito | Peso de primera carga | Pendiente |
+| 34 | Cohesión mapa+autos: misma exposición, contacto de neumático, reflejos cúbicos con paleta del circuito | Cuando entre la flota propia | Pendiente |
+| 35 | Hora/clima variables | Solo tras cerrar el look seco | Pendiente |
+
+## Validación de modelos gratuitos (2026-12-22)
+
+Pedido de Jose: antes de generar por código camiones, personas, tribunas y
+estructuras, validar si pueden tomarse de modelos gratuitos. Verificado en la
+página de cada candidato; **no se descargó ni incorporó nada al repo**. Todo
+lo de esta sección queda **en espera de la elección de Jose**.
+
+Conclusión: sí hay modelos gratuitos utilizables, pero no existe un pack
+CC0 realista y ligero que resuelva todo. La fuente dominante es
+**vinish.dev (CC BY 4.0, GLB en metros, diseños genéricos sin marcas)** —la
+misma del GLB «Rally Hatchback» ya en el repo—, con el coste de que sus
+vehículos realistas pesan 100k–245k tris y hay que decimarlos para fondo.
+**Poly Haven (CC0)** aporta props PBR escaneados excelentes. Kenney/Quaternius
+son ligeros y CC0 pero low-poly/toy: chocan con el look realista de cerca.
+Ojo licencias: Quaternius publicó en 2026 una licencia QAL que prohíbe
+redistribuir los assets sueltos (problema en repo público) y Mixamo prohíbe
+distribuir los ficheros crudos; CC BY exige crédito en el juego y en la
+descripción del stream, indicando modificaciones.
+
+### Camiones y vehículos aparcados
+
+| Candidato | Licencia | Formato / tris | Estilo | Adaptación |
+|---|---|---|---|---|
+| [Dry Van / Curtainside Trailer](https://vinish.dev/free-3d-models/truck-trailers) | CC BY 4.0 | GLB, 33k–100k tris, 1,2–3,7 MB | Realista, remolque 13,6 m sobre patas | Decimar a 15–30k, simplificar ruedas, librea propia en el lateral |
+| [Semi Trucks completos](https://vinish.dev/free-3d-models/semi-trucks) | CC BY 4.0 | GLB, 133k–245k tris | Realista, sin marcas | Solo 1–2 «héroe», sin interior, diezmados |
+| [Panel/High-Roof/Luton Van](https://vinish.dev/free-3d-models/vans) | CC BY 4.0 | GLB, 104k–126k tris | Realista, sin logos | Quitar interior y rótulos, decimar a 15–25k |
+| [Pickups y SUV](https://vinish.dev/free-3d-models/pickups-and-suvs) | CC BY 4.0 | GLB, 144k–164k tris | Realista | Ídem; Work Pickup encaja en paddock |
+| [Realistic Cars](https://vinish.dev/free-3d-models/realistic-cars) | CC BY 4.0 | GLB, 115k–176k tris | Realista, interior completo | 2–3 diezmados y recoloreados cerca de boxes |
+| [Covered Car](https://polyhaven.com/a/covered_car) | **CC0** | glTF/FBX, ~12,6k tris, PBR real | Coche bajo lona, realista | Usar 1K; perfecto junto a boxes, no repetir mucho |
+| [Kenney Car Kit](https://kenney.nl/assets/car-kit) | **CC0** | GLB, ~2k tris | Low-poly toy | Solo fondo lejano/LOD |
+| [Truck Trailer (Sketchfab)](https://sketchfab.com/3d-models/truck-trailer-cd9a5677626f4b648a4a3b1e0d9ca5b9) | CC BY (confirmar versión al descargar) | 7,6k tris | Game-ready PBR según ficha | Alternativa ligera; revisar logos |
+
+**Decisión recomendada:** modelo gratuito. Remolque vinish.dev con librea
+propia + furgoneta Luton + Covered Car CC0 + 2–3 coches vinish diezmados;
+Kenney solo lejos. Riesgo procedural evitado; el trabajo es decimar/fusionar
+por material e instanciar, no modelar.
+
+### Personas: público sentado, de pie y comisarios
+
+| Candidato | Licencia | Formato / tris | Rig/poses | Estilo |
+|---|---|---|---|---|
+| [kkyqr Low Poly Characters](https://kkyqr.itch.io/low-poly-characters-rigged-animated) | **CC0** | GLB, 1,1–1,8k tris | 55 personajes, clips `sentar`, `torcer` (animar), `acenar`, `apontar`; espectadores y marshals con chaleco+headset incluidos | Retro 32-bit, textura pixel |
+| [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | MIT (conservar aviso) | FBX, 115 avatares con LOD | Rig + 417 animaciones (sentado, idle, saludar, animar) | Realista con texturas fotográficas |
+| [Vinish People](https://vinish.dev/free-3d-models/people) | CC BY 4.0 | GLB, 13–16k tris, 8 personas | Rig 17 huesos, Idle/Walk/Run; obrero hi-vis = marshal | Realista |
+| Quaternius modular/animados | CC0 histórico / **QAL 2026: no redistribuir sueltos** | FBX/glTF | Piezas intercambiables, 24 animaciones | Low-poly estilizado |
+| [Kenney Mini Characters](https://kenney.nl/assets/mini-characters) | **CC0** | GLB, ~0,7–0,9k tris | `idle`, `sit`, emotes | Mini cabezón, flat |
+| Mixamo | Royalty-free comercial/streaming, **prohibido distribuir ficheros crudos** | FBX | Mejor biblioteca de clips (Sitting Clapping, Cheering…) | Semirrealista fechado |
+
+**Decisión recomendada:** prototipo inmediato con **kkyqr CC0** (sentado,
+animar y marshals ya hechos, 1,4k tris, sin fricción de repo) para validar
+densidad/escala/rendimiento horneando poses a `InstancedMesh`; en paralelo,
+prueba de **un avatar Rocketbox diezmado** a ~1,5k sentado junto a un coche.
+Si en captura el estilo retro canta contra el coche, la masa pasa a Rocketbox
+reutilizando el mismo sistema de instancing. Comisarios cercanos: Vinish
+Construction Worker o Rocketbox recoloreado a hi-vis. No mezclar dos estilos
+en el mismo plano. Mixamo/Quaternius-QAL solo si los assets viven fuera del
+repo público.
+
+### Tribunas, boxes, estructuras y props
+
+Tribunas y boxes completos gratuitos y realistas-PBR **escasean**: el asiento
+de estadio realista de Sketchfab es CC BY-NC (no comercial), los garajes «F1»
+son de marca, rips o de 859k tris. La excepción es vinish.dev (circuito por
+piezas, CC BY 4.0, GLB en metros), pero sin PBR declarado: geometría buena,
+acabado de color plano hasta inspeccionar.
+
+| Subcategoría | Candidato | Licencia | Decisión recomendada |
+|---|---|---|---|
+| Tribuna cubierta | [Covered Race Grandstand](https://vinish.dev/free-3d-models/racing-game-worlds/race-circuit-pit-lane) / [Covered Grandstand](https://vinish.dev/free-3d-models/stadiums-and-arenas) | CC BY 4.0 | **Híbrido:** geometría vinish recortada/escalada + re-material PBR Poly Haven; o estructura propia simple + asientos instanciados |
+| Boxes | Pit Garage Block (mismo pack) | CC BY 4.0 | **Híbrido:** una bahía repetida con libreas por equipo, sin los coches incluidos |
+| Carpa/pérgola/gazebo | [Gazebos and Pergolas](https://vinish.dev/free-3d-models/gazebos-and-pergolas) (402–5,2k tris) | CC BY 4.0 | **Modelo gratuito** con recolor de equipo |
+| Mirador/torre | Race Control Tower (pack circuito) | CC BY 4.0 | **Híbrido** vinish + re-material |
+| Bidones | [Barrel_01 Poly Haven](https://polyhaven.com/a/Barrel_01) (~2,7k tris, PBR escaneado) | **CC0** | **Modelo gratuito** instanciado; repintar marca de peligro |
+| Neumáticos | [Old Tyre Poly Haven](https://polyhaven.com/a/old_tyre) (~2,9k tris) + [Stacked Tires vinish](https://vinish.dev/free-3d-models/wheels-and-tires) | CC0 / CC BY 4.0 | **Híbrido:** Old Tyre instanciado para muros/pilas, pila vinish en paddock |
+| Guardarraíl | [Modular Guardrail Sketchfab](https://sketchfab.com/3d-models/game-ready-modular-metal-guardrail-ac1f0c3b12f84b88a69e991ddfd4af71) (50k tris, PBR) | CC BY | **Procedural** siguiendo la spline (los modelos son rectos); referencia de material PBR |
+| Farolas/mástiles | Stadium Floodlight vinish + [Flood Light Sketchfab](https://sketchfab.com/3d-models/flood-light-02-95ad365a60434015a8700efbdaa90893) + [Street Lamp 01 Poly Haven](https://polyhaven.com/a/street_lamp_01) | CC BY / CC0 | **Híbrido** |
+| Vallas | — | — | **Procedural** postes + textura alpha (la malla modelada gratuita es low-poly o de millones de tris) |
+
+Antes de incorporar cualquier candidato: confirmar `License.txt` en el zip
+(Kenney), inspeccionar si los GLB de vinish traen texturas o color plano,
+guardar atribuciones CC BY/MIT en un `CREDITS` del repo y en la descripción
+del stream, y registrar fecha/fuente de descarga.
+
+## Rondas
+
+- **Ronda 1 (2026-12-22, esta rama):** puntos 1, 2, 5, 6 y el contacto de
+  postes del 18. Solo lo procedural sin riesgo: contacto/AO generalizado,
+  salpicaduras, bordes de calzada y suciedad/relieve en shaders. Camiones,
+  personas, tribunas y estructuras quedan en pausa hasta la validación de
+  modelos gratuitos y la elección de Jose. Sin tocar trazado, física ni
+  gálibo; el test de clearance sigue en verde.
+- **Ronda 2 recomendada:** elección de Jose sobre la validación de modelos
+  (vehículos vinish/Poly Haven, personas kkyqr vs Rocketbox, híbridos de
+  tribuna/boxes) y prototipo de instancing con los elegidos; evidencia con
+  capturas por sector + medición de rendimiento (28, 32).
+- **Ronda 3 recomendada:** vegetación tropical y LOD (23, 24) con presupuesto
+  medido, y microdetalle de terreno cercano (25).

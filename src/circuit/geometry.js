@@ -36,6 +36,19 @@ export class Mesher{
     this.face(f,g,h,k,tone,u,v)
     if(!skipBottom)this.face(e,d,b,a,tone,u,v)
   }
+  /** Mancha de contacto sobre el suelo (material `skid`): oscurece el pie de
+      una pieza para que no flote. El alfa vive en tone.x y se apaga al borde. */
+  contact(x,y,z,rx,rz,yaw=0,alpha=.5){
+    const c=Math.cos(yaw),s=Math.sin(yaw),n=16
+    const centre=this.v(x,y+.02,z,[alpha,0,0],.5,0)
+    let previous=null
+    for(let i=0;i<=n;i++){
+      const a=i/n*Math.PI*2,lx=Math.cos(a)*rx,lz=Math.sin(a)*rz
+      const idx=this.v(x+lx*c+lz*s,y+.02,z-lx*s+lz*c,[0,0,0],(Math.cos(a)+1)/2,0)
+      if(previous!==null)this.tri(centre,previous,idx)
+      previous=idx
+    }
+  }
   /** Tubo entre dos puntos con radios r0 y r1. */
   tube(a,b,r0,r1,sides,tone,u=0,v=0,cap=true){
     const axis=new T.Vector3(b.x-a.x,b.y-a.y,b.z-a.z).normalize()

@@ -58,9 +58,12 @@ circuito nuevo necesita la misma revisión con su `TCR_MAP`.
   principal. El mar no se ve detrás de los boxes en la salida: en este trazado
   ese lado queda tierra adentro.
 - Los rivales usan una franja de unos 5,7 m de la calzada, que es más ancha.
-- El mundo de circuito no tiene TAA, bloom, profundidad de campo, lluvia ni
-  cambio de hora, y todavía no aplica los perfiles de detalle: la calidad solo
-  cambia la resolución.
+- El mundo de circuito comparte la cadena Optics de Strada (TAA, bloom,
+  desenfoque de movimiento y PhotoLens, ver `src/circuit/renderer.js`), pero
+  no tiene lluvia ni cambio de hora, y los perfiles de detalle todavía no
+  reducen la densidad del decorado: la calidad cambia resolución, sombra y
+  sonda de reflejos. La lista de pulido del M01 vive en
+  `docs/mapas/M01/pulido-realista.md`.
 - Los pueblos, puentes, túneles, hitos y costa lejana de Strada siguen fijos
   para Passo Sera: un segundo mapa punto a punto no los puede reutilizar.
 - El arroyo y la nieve de `route.js` aún usan distancias fijas.

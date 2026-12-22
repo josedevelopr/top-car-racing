@@ -62,12 +62,23 @@ export function buildBarriers(materials,scenery){
   const steel=new Sections(lap,220,()=>new Mesher({enamel:true}))
   const solid=new Sections(lap,220,()=>new Mesher())
   const wire=new Sections(lap,220,()=>new Mesher())
+  const contact=new Sections(lap,220,()=>new Mesher())
   const tyres=[]
 
+  // Franja oscura al pie del cierre (material skid): sin ella la barrera flota.
+  function contactStrip(path,a,b,key,offset,width,alpha){
+    const m=contact.at(key),P=(u,l)=>path.point(u,l,.015)
+    const j=m.point(P(a,offset-width/2),[alpha,0,0],0,0)
+    m.point(P(a,offset+width/2),[alpha,0,0],1,0)
+    m.point(P(b,offset+width/2),[alpha,0,0],1,0)
+    m.point(P(b,offset-width/2),[alpha,0,0],0,0)
+    m.quad(j,j+1,j+2,j+3)
+  }
   function guardrail(path,a,b,key,offset=0){
     const m=steel.at(key),P=(u,l,h)=>path.point(u,l+offset,h)
     beam(m,P,a,b,a,b,0)
     beam(m,P,a,b,a,b,-.36)
+    contactStrip(path,a,b,key,offset+.3,1.35,.3)
     if(Math.floor(a/4)!==Math.floor((a-2)/4)){
       const p=P(a,.15,.41)
       m.box(p.x,p.y,p.z,.12,.96,.1,path.yaw(a),ZINC,.31,0)
@@ -110,12 +121,16 @@ export function buildBarriers(materials,scenery){
     })
     kinds.forEach((o,i)=>{
       const a=i*ds,b=a+ds,key=a
-      if(o.kind==='blocks')prism(path,a+.03,b-.03,key,i%2?INK.white:INK.red,true)
-      else if(o.kind==='wall'){
-        const end=kinds[(i+count-1)%count].kind!=='wall'||kinds[(i+1)%count].kind!=='wall'
-        prism(path,a,b,key,CONCRETE,end)
+      if(o.kind==='blocks'||o.kind==='wall'){
+        const end=o.kind==='blocks'||kinds[(i+count-1)%count].kind!=='wall'||kinds[(i+1)%count].kind!=='wall'
+        const base=o.kind==='blocks'?(i%2?INK.white:INK.red):CONCRETE
+        const wear=.93+(i%3)*.045 // cada bloque envejece distinto
+        prism(path,a+(o.kind==='blocks'?.03:0),b-(o.kind==='blocks'?.03:0),key,base.map(c=>c*wear),end)
+        prism(path,a,b,key,[.32,.28,.22],false,[[-.015,-.02],[-.015,.17],[.035,.17],[.035,-.02]]) // salpicadura
+        contactStrip(path,a,b,key,.32,1.55,.4)
       }else if(o.kind==='tyres'){
         tyreRow(path,a,b,o.color)
+        contactStrip(path,a,b,key,.43,1.35,.42)
         guardrail(path,a,b,key,.92)
       }else guardrail(path,a,b,key)
     })
@@ -178,6 +193,7 @@ export function buildBarriers(materials,scenery){
   for(const mesh of steel.meshes(materials.hard,0))group.add(mesh)
   for(const mesh of solid.meshes(materials.solid,0))group.add(mesh)
   for(const mesh of wire.meshes(materials.fence,1))group.add(mesh)
+  for(const mesh of contact.meshes(materials.skid,4)){mesh.renderOrder=2;group.add(mesh)}
   if(tyres.length)group.add(instances(tyreStack(),materials.tinted,tyres,0))
   return group
 }

@@ -66,6 +66,8 @@ export function buildStructures(materials,terrain,scenery){
   const flags=new Mesher()
   const board=new Board()
   const standing=[],seated=[],stacks=[]
+  const contact=new Sections(lap,200,()=>new Mesher())
+  const shade=(s,x,y,z,rx,rz,yaw=0,alpha=.5)=>contact.at(wrap(s)).contact(x,y,z,rx,rz,yaw,alpha)
   const M=s=>solid.at(wrap(s))
 
   const person=(p,yaw,list=standing)=>list.push({x:p.x,y:p.y,z:p.z,yaw,scale:.92+rand()*.16,color:SHIRTS[Math.floor(rand()*SHIRTS.length)]})
@@ -116,6 +118,7 @@ export function buildStructures(materials,terrain,scenery){
       for(let y=3.02;y>3.02-drop;y-=.17)g.box(m,0,deep/2-.28,y-.08,.06,.15,width-.7,n%2?[.55,.57,.6]:[.66,.66,.66],.2)
       // Nervaduras de la chapa en los pilares del frente.
       for(const k of [-1,1])for(let j=0;j<4;j++)g.box(m,k*(width/2-.12-j*.13),deep/2+.02,1.5,.04,3,.05,[.5,.51,.53],.2)
+      {const p=g.point(0,.4,0);shade(s0,p.x,p.y,p.z,deep/2+1,width/2+.8,g.yaw,.5)}
       const facing=g.r.clone()
       board.place('garage'+(1+n%4),g.point(0,deep/2+.04,3.55),facing,6.6,.82,{back:false})
       // Carro de herramientas y equipo.
@@ -145,6 +148,7 @@ export function buildStructures(materials,terrain,scenery){
         m.tri(m.point(a,tone,.1,0),m.point(b,tone,.1,0),m.point(top,tone,.1,0))
         m.face(a,b,b.clone().setY(b.y-.34),a.clone().setY(a.y-.34),tone,.1,0)
       }
+      {const p=g.point(0,0,0);shade(s0,p.x,p.y,p.z,3.3,3.3,g.yaw,.42)}
       for(let i=0;i<3;i++)person(g.point(rand()*3-1.5,rand()*3-1.5,0),rand()*7)
     }
     // Camiones de equipo y coches en el aparcamiento de atrás.
@@ -154,6 +158,7 @@ export function buildStructures(materials,terrain,scenery){
       g.box(m,0,3.9,1.75,2.1,2.5,2.45,WHITE,.4)          // cabina
       g.box(m,0,4.75,2.25,.45,.85,2.48,DARK,.6)
       g.box(m,0,-.1,.85,10.6,.3,2,DARK,.1)
+      {const p=g.point(0,-.4,0);shade(s0,p.x,p.y+.4,p.z,5.9,1.85,g.yaw,.52)}
       for(const along of [-1.18,1.18])for(const out of [-5,-3.8,.6,4.2]){
         m.tube(g.point(along-.18,out,.5),g.point(along+.18,out,.5),.5,.5,10,DARK,.1,0)
         m.tube(g.point(along+.19,out,.5),g.point(along+.21,out,.5),.27,.27,8,METAL,.4,0)
@@ -195,6 +200,7 @@ export function buildStructures(materials,terrain,scenery){
     m.box(top.x,top.y,top.z,1.6,.1,1.5,yaw,paint,.55)
     for(const a of [-.86,.86])for(const b of [-1.38,1.38])
       m.tube(point(a-.13,b,.34),point(a+.13,b,.34),.34,.34,9,DARK,.1,0)
+    shade((scenery.pit?.from??0)+i*7,x,y+.02,z,1.2,2.5,yaw,.5)
   }
 
   // ----- Tribunas -----
@@ -223,6 +229,7 @@ export function buildStructures(materials,terrain,scenery){
       g.box(m,0,-out*.66,base+1.1,.07,.07,bay+.02,STEEL,.4)
       g.box(m,0,out*(deep-.3),top/2,.35,top,.35,CONCRETE)
       if(b%2===0)board.place(SPONSORS[(b/2)%SPONSORS.length],g.point(0,-out*.76,base-.55),g.r.clone().multiplyScalar(-side),Math.min(4.2,bay-.6),.85,{back:false})
+      {const p=g.point(0,out*(deep/2),0);shade(s,p.x,p.y+.42,p.z,deep/2+1.3,bay/2+.5,g.yaw,.42)}
       if(roof){
         const high=top+3.1
         g.box(m,-bay/2,out*(deep+.15),high/2,.42,high,.42,CONCRETE)
@@ -273,6 +280,7 @@ export function buildStructures(materials,terrain,scenery){
       m.tube(a.clone().setY(y+1.08),b.clone().setY(y+1.08),.045,.045,4,WOOD,.15,0,false)
       m.tube(a.clone().setY(y+.6),b.clone().setY(y+.6),.02,.02,3,STEEL,.3,0,false)
     }
+    shade(view.s??0,x,y-3.15,z,radius+.9,radius+.9,0,.4)
     for(let i=0;i<view.people;i++){
       const a=rand()*Math.PI*2,r=radius*(.45+rand()*.48)
       person({x:x+Math.cos(a)*r,y,z:z+Math.sin(a)*r},Math.atan2(Math.cos(a),Math.sin(a))+(rand()-.5))
@@ -295,6 +303,7 @@ export function buildStructures(materials,terrain,scenery){
         m.tri(m.point(top,[.95,.75,.08]),m.point(rim(b),[.95,.75,.08]),m.point(rim(a),[.95,.75,.08]))
       }
       m.box(p.x+.55,y+.4,p.z-.2,.5,.8,.5,0,[.9,.7,.1],.2,0)
+      shade(s,p.x+.4,y,p.z,1.7,1.7,0,.45)
     }
   }
 
@@ -310,6 +319,7 @@ export function buildStructures(materials,terrain,scenery){
       const y=Math.max(origin.y,terrain.heightAt(x,z))-.05
       const bands=[[0,.34,[.93,.66,.04]],[.34,.44,DARK],[.44,.8,[.93,.66,.04]],[.8,1.02,DARK]]
       for(const [a,b,tone] of bands)m.tube(new T.Vector3(x,y+a,z),new T.Vector3(x,y+b,z),a>.7?.47:.43,a>.7?.47:.43,12,tone,.3,0,b>1)
+      shade(nose.s,x,y,z,.72,.72,0,.5)
     }
   }
 
@@ -324,6 +334,7 @@ export function buildStructures(materials,terrain,scenery){
       m.tube(top,tip,.06,.05,5,STEEL,.3,0)
       m.box(tip.x,tip.y-.02,tip.z,.3,.16,.55,Math.atan2(r.x,r.z),DARK,.3,0)
       m.box(tip.x,tip.y-.12,tip.z,.2,.05,.4,Math.atan2(r.x,r.z),[1,.93,.74],.1,.35)
+      shade(s,p.x,p.y-.35,p.z,.85,.85,0,.42)
     }
   }
 
@@ -340,6 +351,7 @@ export function buildStructures(materials,terrain,scenery){
       for(const side of [-1,1]){
         const a=foot(side)
         m.tube(a.clone().setY(a.y-.5),a.clone().setY(a.y+6.75),.16,.14,6,WOOD,.12,0)
+        shade(br.split,a.x,a.y-.45,a.z,.75,.75,0,.45)
       }
       const a=foot(-1),b=foot(1)
       m.tube(a.clone().setY(a.y+6.6),b.clone().setY(b.y+6.6),.13,.13,4,WOOD,.12,0)
@@ -370,6 +382,7 @@ export function buildStructures(materials,terrain,scenery){
   }
   byPlace(personGeometry(false),standing,1)
   byPlace(personGeometry(true),seated,1)
+  for(const mesh of contact.meshes(materials.skid,4)){mesh.renderOrder=2;group.add(mesh)}
   byPlace(tyreStack(),stacks,0)
   return group
 }

@@ -122,6 +122,7 @@ export function signAtlas(){
 export class Board{
   face=new Mesher()
   frame=new Mesher()
+  contact=new Mesher()
   place(name,center,facing,width,height,{glow=0,back=true}={}){
     const [x,y,w,h]=RECTS[name]
     const u0=x/SIZE,u1=(x+w)/SIZE,v0=1-(y+h)/(SIZE/2),v1=1-y/(SIZE/2)
@@ -138,8 +139,9 @@ export class Board{
     }
   }
   /** Poste vertical; el pie se hunde para no flotar fuera del arcén. */
-  post(p,height,radius=.07){
+  post(p,height,radius=.07,{base=true}={}){
     this.frame.tube(new T.Vector3(p.x,p.y-.5,p.z),new T.Vector3(p.x,p.y+height,p.z),radius,radius,6,STEEL,.3,0)
+    if(base)this.contact.contact(p.x,p.y-.45,p.z,.6,.6,0,.4)
   }
   /** Viga o torre en celosía entre dos puntos. */
   truss(a,b,size=.7,bay=1.2){
@@ -165,6 +167,7 @@ export class Board{
     const out=[]
     if(this.face.count)out.push(this.face.mesh(materials.sign,1))
     if(this.frame.count)out.push(this.frame.mesh(materials.solid,0))
+    if(this.contact.count){const m=this.contact.mesh(materials.skid,4);m.renderOrder=2;out.push(m)}
     return out
   }
 }
@@ -191,7 +194,7 @@ export function buildSigns(materials,scenery){
     panel('start',3.9,7.7,11.4,1.82,.06)
     panel('lights',.1,6.25,2.2,1.05,.35)
     panel('screen',6.6,6.25,2.9,1.05,.3)
-    for(const l of [.1,6.6])board.post(lift(ground(s,l),6.7),.6,.04)
+    for(const l of [.1,6.6])board.post(lift(ground(s,l),6.7),.6,.04,{base:false})
     // Carteles del pórtico visibles también desde atrás.
     board.place('tcr',lift(ground(s,3.9),7.7).addScaledVector(facing,-.46),facing.clone().multiplyScalar(-1),4.5,1.4,{back:false})
   }

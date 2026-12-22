@@ -124,6 +124,13 @@ void main(){
     // Polvo y piedrecillas acumulados junto al borde.
     float dust=smoothstep(halfW-1.4,halfW,abs(lane)+large);
     base=mix(base,vec3(.43,.385,.3)+fine*.45,dust*.35*(1.-paintLine));
+    // Gravilla y arena arrastradas al borde, y la línea oscura de contacto
+    // donde la rueda ya no pisa: el borde deja de ser un corte limpio.
+    float edge=halfW-abs(lane);
+    float gravel=smoothstep(.7,.04,edge)*smoothstep(.52,.86,rock.b+.3*grit.b);
+    base=mix(base,vec3(.58,.52,.42)+fine*.5,gravel*.55*(1.-paintLine));
+    base*=1.-.2*exp(-sq((abs(lane)-(halfW-.06))/.09))*(1.-paintLine);
+    base=mix(base,vec3(.3,.34,.16),smoothstep(.16,-.05,edge)*smoothstep(.45,.8,shape.g)*.5);
   }
   vec3 bump=texture2D(asphaltN,uv*.19).xyz*2.-1.;
   vec3 nr=normalize(norm+vec3(bump.x+(rock.r-.5)*.5,0.,-bump.y+(rock.g-.5)*.5)*.2);
@@ -241,7 +248,15 @@ void main(){
   float lum=dot(texture2D(concrete,at*.41).rgb,vec3(.33));
   float speck=texture2D(fields,at*.37).b;
   vec3 c=C*(.8+.4*lum+(speck-.5)*.12);
-  // Salpicaduras al pie de todo lo que está apoyado en el suelo.
+  // Relieve fino del hormigón/chapa: rompe el plano perfecto de las cajas.
+  vec3 bump=texture2D(concreteN,at*.41).xyz*2.-1.;
+  n=normalize(n+vec3(bump.x,bump.y*.4,-bump.x)*.14*(1.-coord.x));
+  // Churretones verticales de lluvia y polvo acumulado en caras horizontales.
+  float streak=texture2D(fields,vec2((P.x+P.z)*.85,P.y*.045)).g;
+  c*=1.-.16*smoothstep(.55,.9,streak)*(1.-a.y);
+  c=mix(c,c*vec3(1.06,1.02,.9)+.03,smoothstep(.75,.98,n.y)*smoothstep(.4,.8,speck)*.6);
+  // Suciedad de salpicadura: bandas de ruido pegadas a las juntas del suelo
+  // se resuelven con las manchas de contacto de la geometría (material skid).
   float sh=surfaceLight(P,n);
   float nl=sat(dot(n,sun));
   c*=ambientLight(n,P)+keyLight*(nl*.86+.08)*sh;
