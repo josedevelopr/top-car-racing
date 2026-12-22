@@ -46,7 +46,7 @@ function target(width,height,depth=false){
   })
 }
 // Tarde clara en la costa: el sol del mapa fija rumbo y altura.
-const keyLight=[1.4,1.2,.9],bounce=[.56,.61,.69],mist=[.72,.83,.91]
+const keyLight=[1.52,1.34,.99],bounce=[.5,.56,.64],mist=[.72,.83,.91]
 
 export class CircuitRenderer{
   constructor(canvas,report){

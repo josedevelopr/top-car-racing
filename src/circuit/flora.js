@@ -279,6 +279,39 @@ function tallGrassGeometry(){
   return g
 }
 
+// Mata corta densa (24 tris): el césped de la referencia no es una alfombra
+// texturizada, son matas bajas gastadas junto al piano y el guardarraíl.
+// Mismo atributo anatomy que la mata alta para compartir material meadow.
+function shortGrassGeometry(){
+  const rand=hash(9182)
+  const P=[],anatomy=[],index=[]
+  for(let i=0;i<12;i++){
+    const a=i*2.399+rand()*.8,c=Math.cos(a),s=Math.sin(a)
+    const r=.04+rand()*.2,x=r*c,z=r*s
+    const h=.3+rand()*.3,lean=.1+rand()*.22,w=.03+rand()*.03
+    const shade=.85+rand()*.65
+    let previous=null
+    for(let k=0;k<=2;k++){
+      const t=k/2,bend=lean*t*t
+      const cx=x+c*bend,cz=z+s*bend,cy=h*(t-.15*t*t*t)
+      const row=[-1,1].map(side=>{
+        P.push(cx-s*w*side*(1-t*.7),cy,cz+c*w*side*(1-t*.7))
+        anatomy.push(0,t,shade)
+        return P.length/3-1
+      })
+      if(previous)index.push(previous[0],previous[1],row[0],row[0],previous[1],row[1])
+      previous=row
+    }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(P,3))
+  g.setAttribute('anatomy',new T.Float32BufferAttribute(anatomy,3))
+  g.setIndex(index)
+  g.computeVertexNormals()
+  g.computeBoundingSphere()
+  return g
+}
+
 // Mancha de contacto instanciada (material skid): sombra propia barata bajo
 // las plantas grandes, además de la sombra del sol del atlas.
 function contactGeometry(){
@@ -323,7 +356,7 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
   group.name='Vegetación'
   const rand=hash(20117)
   const trees=[[],[],[]],far=[],palms=[],shrubs=[],ferns=[],grass=[]
-  const agaves=[],broadleaf=[],giantFerns=[],tallGrass=[],contacts=[],pebbles=[]
+  const agaves=[],broadleaf=[],giantFerns=[],tallGrass=[],contacts=[],pebbles=[],shortGrass=[]
   const up=new T.Vector3()
 
   const palm=(x,z,size=1,y=terrain.heightAt(x,z))=>{
@@ -425,6 +458,9 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
     }
   }
   for(const top of tops){
+    // Bolsillo de tierra oscura en la repisa: las plantas no flotan sobre
+    // la roca desnuda, arraigan en suelo acumulado entre bloques.
+    contacts.push(record(top.x,top.y-.12,top.z,rand()*7,top.r*1.15,1,top.r*1.15,[1,1,1]))
     if(top.r>3&&rand()<.6)palm(top.x,top.z,.72,top.y)
     for(let i=0;i<3;i++){
       const a=rand()*7,r=rand()*top.r
@@ -474,6 +510,35 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
         if(onBranch)continue
         const b=.66+rand()*.52,warm=rand()
         grass.push(record(p.x,p.y-.02,p.z,rand()*7,.38,.2+rand()*.22,.38,[b*(.7+warm*.55),b,b*(.48+warm*.3)]))
+      }
+    }
+  }
+
+  // ----- Mata corta densa en el arcén de césped -----
+  // Semilla propia; densidad por perfil vía Near (Low ~0,76x, High 1,28x).
+  // Junto al piano va seca/gastada, hacia el muro más verde, en manchas.
+  const srand=hash(31415)
+  for(const side of [-1,1]){
+    for(let s=0;s<lap;s+=.55){
+      if(gravel(s,side))continue
+      const patch=fbm(s*.045,side*8.4)
+      if(patch<.34)continue
+      const inner=half(s)+1.35,outer=rail(s,side)-.35
+      if(outer<inner)continue
+      const tufts=patch>.58?3:2
+      for(let i=0;i<tufts;i++){
+        if(srand()<.22)continue
+        const lateral=lerp(inner,outer,Math.pow(srand(),.8))
+        const p=at(s+srand()*.5,side*lateral,-.02)
+        const onBranch=branches.some(b=>b.points.some(q=>(p.x-q.p.x)**2+(p.z-q.p.z)**2<(b.width/2+.7)**2))
+        if(onBranch)continue
+        const worn=1-(lateral-inner)/Math.max(.1,outer-inner)
+        const dry=srand()<.25+worn*.5
+        const b=.78+srand()*.55,warm=srand()
+        const color=dry?[b*(1.15+warm*.45),b*(1+warm*.32),b*(.48+warm*.22)]
+          :[b*(.68+warm*.5),b,b*(.46+warm*.3)]
+        const size=.9+srand()*.85
+        shortGrass.push(record(p.x,p.y-.02,p.z,srand()*7,size,size*(.8+srand()*.5),size,color))
       }
     }
   }
@@ -641,6 +706,7 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
   near.push(new Near(broadleafGeometry('broadleaf',202),materials.palm,380,68,broadleaf,3,'broadleaf'))
   near.push(new Near(broadleafGeometry('fern',303),materials.palm,260,58,giantFerns,3,'giant-fern'))
   near.push(new Near(tallGrassGeometry(),meadow,850,52,tallGrass,4,'tall-grass'))
+  near.push(new Near(shortGrassGeometry(),meadow,1150,32,shortGrass,4,'grass'))
   near.push(new Near(pebbleGeometry(),materials.tinted,520,58,pebbles,3,'pebble'))
   const contactNear=new Near(contactGeometry(),materials.skid,760,64,contacts,4,'contact')
   contactNear.mesh.renderOrder=2
@@ -708,5 +774,5 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
     }
   }
   // `near`: lo que se instancia alrededor del auto, para poder revisarlo entero.
-  return {group,update,near,counts:{trees:far.length,palms:palms.length,shrubs:shrubs.length,ferns:ferns.length,grass:grass.length,agaves:agaves.length,broadleaf:broadleaf.length,giantFerns:giantFerns.length,tallGrass:tallGrass.length,contacts:contacts.length,pebbles:pebbles.length}}
+  return {group,update,near,counts:{trees:far.length,palms:palms.length,shrubs:shrubs.length,ferns:ferns.length,grass:grass.length,agaves:agaves.length,broadleaf:broadleaf.length,giantFerns:giantFerns.length,tallGrass:tallGrass.length,shortGrass:shortGrass.length,contacts:contacts.length,pebbles:pebbles.length}}
 }

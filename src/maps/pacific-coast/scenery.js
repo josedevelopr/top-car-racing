@@ -20,8 +20,9 @@ const ROADS=[
 ]
 
 export default {
-  // Sol de media tarde al noreste, sobre el mar: acimut desde el norte hacia el este.
-  sun:{azimuth:.42,elevation:.66},
+  // Sol alto de mediodía claro al noreste, sobre el mar (referencia de
+  // Jose: sombras cortas y duras); acimut desde el norte hacia el este.
+  sun:{azimuth:.42,elevation:.92},
   // Línea de costa (tierra dentro). Norte, este y oeste dan al Pacífico.
   coast:[
     [-731,-138],[-733,-212],[-697,-224],[-645,-214],[-592,-228],[-545,-222],[-486,-206],[-420,-194],

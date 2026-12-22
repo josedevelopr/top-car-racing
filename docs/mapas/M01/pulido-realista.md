@@ -328,3 +328,33 @@ del stream, y registrar fecha/fuente de descarga.
   circuito incluyendo `common` para que no se repita. Lección: validar
   capturas en SwiftShader no cubre límites de driver; los límites duros
   (samplers, varyings) se comprueban por test contra el mínimo de la spec.
+- **Ronda 7 (2026-12-22, esta rama):** Jose pidió el look de su referencia
+  de bifurcación/arco (`image-940d5ba7.jpg`): roca fracturada y césped
+  costero gastado. Rocas: desplazamiento por bloques/celdas y bancos de
+  estrato con escalón en peñascos, pared de la curva final y arco, caras
+  casi planas (soften 0,5/0,44→0,16/0,14), AO horneado en grietas y bajo
+  repisa, variación de color por bloque/estrato en paleta cálida, pared y
+  arco con más resolución de malla; talud instanciado de bloques caídos al
+  pie de pared, espinas, arco y acantilados costeros, y bolsillo de tierra
+  oscura (contacto) en cada repisa con vegetación. Césped: variación
+  macro de parches secos/tierra a escala de decenas de metros más marcada,
+  mata corta densa nueva (24 tris, 14.118 records, capacidad Auto
+  1.150/radio 32 m, densidad por perfil Low ~0,76×/High 1,28×) en el
+  arcén con color seco junto al piano y verde hacia el muro, y bordes
+  gastados irregulares en el shader junto a piano y guardarraíl. Luz: sol
+  del M01 de elevación 0,66→0,92 rad (mediodía claro, sombras cortas) y
+  clave algo más dura; se declara el cambio de hora del circuito. Sin
+  samplers nuevos: el shader de suelo sigue en 15/16 y
+  `tests/shader-samplers` en verde. Presupuesto medido sobre el mundo
+  montado contra `d6b5424`: mallas 1.089→1.109, tris instanciados
+  3,58M→3,62M (+1 %), roca 623k→654k; flora cercana en Auto arco
+  161,5k→179,1k, horquilla 151,9k→182,0k, bifurcación 163,9k→169,3k
+  (Low queda por debajo del Auto anterior en arco/horquilla). Sin tocar
+  master, trazado, física, gálibo, autos, personas ni estructuras;
+  clearance cazó un bloque de talud y un peñasco de espina invadiendo
+  0,2 m y se corrigieron los márgenes. Capturas reales en bifurcación,
+  detalle de pared y borde de césped (`capturas-m01/roca-*.png` y
+  `cesped-borde.png` fuera del repo). Sigue lejos de la referencia en
+  fractura fina de primer plano, talud tapado tras mallas en algunos
+  sectores y cielo nublado de SwiftShader frente al mediodía despejado
+  de la foto; la confirmación visual final es el ojo de Jose en su Mac.
