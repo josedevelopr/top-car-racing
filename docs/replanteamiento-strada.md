@@ -1,6 +1,10 @@
 # Replanteamiento de Top Car Racing a partir de Strada
 
-Estado: **propuesta** (2026-12-22). Nada de esto está aprobado todavía.
+Estado: **aprobada la opción B** (2026-12-22, director): partir del código de Strada,
+con manejo de autos y de mapas modular. Las secciones 2 y 4 quedan como registro
+del análisis previo. Hecho: importación, paquetes de autos (`src/cars/`), paquete
+del mapa (`src/maps/`). Pendiente: decorados por mapa, rutas en bucle, portar el
+M01 y la flota, y la marca en pantalla.
 
 Fuente: `Documents/game/Strada/ARCHITECTURE.md` y lectura parcial de su código.
 Strada es [Leonxlnx/Strada](https://github.com/Leonxlnx/Strada), licencia MIT.

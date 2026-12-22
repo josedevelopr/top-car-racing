@@ -1,3 +1,16 @@
+# Top Car Racing
+
+Base: [STRADA · Passo Sera](https://github.com/Leonxlnx/Strada) (MIT, © Leonxlnx y
+colaboradores), commit `49c6e86`. El aviso de licencia está en [LICENSE](LICENSE).
+
+- `npm run dev` para jugar, `npm test` para probar.
+- Autos: [src/cars/README.md](src/cars/README.md). Mapas: [src/maps/README.md](src/maps/README.md).
+- El proyecto anterior (M01, flota propia) está en `legacy/`.
+
+Lo que sigue es el README original de Strada.
+
+---
+
 # STRADA · Passo Sera
 
 **[Play Strada in your browser](https://strada-passo-sera.lexn8.chatgpt.site/)** · [Quick start](#development) · [Film notes](FILMS.md) · [MIT license](LICENSE)

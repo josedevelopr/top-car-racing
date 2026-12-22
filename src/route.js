@@ -1,22 +1,16 @@
 import {Vector3, MathUtils} from 'three'
+import {activeMap as map} from './maps/registry.js'
 export const {clamp,lerp}=MathUtils
 export const mix=lerp
 export const TAU=Math.PI*2
-export const LENGTH=24000, STAGE=4000, CHUNK=80, PAVE=4.25, RAIL=4.68
-export const sections=[
-  {name:'Lago di Sera',label:'Lakeside',start:0},
-  {name:'Bosco Verde',label:'Old forest',start:4000},
-  {name:'San Luca',label:'The villages',start:8000},
-  {name:'Val di Rocca',label:'Upper valley',start:12000},
-  {name:'Passo delle Aquile',label:'Mountain pass',start:16000},
-  {name:'Costa d’Oro',label:'Sunset coast',start:20000}
-]
-export const finishName='Punta Stella'
-export const tunnels=[[1472,1648],[5352,5512],[7112,7352],[10400,10560],[12912,13128],[14800,14944],[16312,16720],[19040,19144],[21136,21336],[22960,23152]]
-export const bridges=[[712,1032],[2896,3128],[5896,6080],[8936,9312],[11304,11576],[14104,14456],[17832,18144],[19712,19928],[20600,20976],[22520,22704],[23592,23792]]
-export const towns=[[2096,2392],[3248,3520],[7792,8544],[9632,9920],[10720,11112],[12128,12400],[15304,15648],[18640,18840],[21456,21920],[23232,23472]]
-export const creeks=[[3720,4676],[4968,5264]]
-export const forests=[[185,593],[1100,1440],[1730,1920],[2512,2776],[3696,5312],[5528,5856],[6224,7056],[7384,7624],[9440,9592],[11592,11960],[12600,12880],[13296,13904],[15016,15208],[15920,16200],[18360,18592],[19360,19648],[22064,22416]]
+export const LENGTH=map.length, STAGE=map.stage, CHUNK=80, PAVE=4.25, RAIL=4.68
+export const sections=map.sections
+export const finishName=map.finishName
+export const tunnels=map.tunnels
+export const bridges=map.bridges
+export const towns=map.towns
+export const creeks=map.creeks
+export const forests=map.forests
 export const ranges=(d,arr,pad=0)=>{
   for(let i=0;i<arr.length;i++){
     const a=arr[i]
@@ -62,27 +56,21 @@ export function timeStr(t){
 const pad=1600, size=LENGTH+pad*2+10
 const X=new Float64Array(size), Z=new Float64Array(size), Y=new Float64Array(size),
       A=new Float64Array(size), K=new Float64Array(size), S=new Float64Array(size), B=new Float64Array(size)
-const elevation=[
-  [-1700,48],[-200,68],[0,62],[181,55],[530,61],[1130,85],[1600,67],[2270,34],[2690,25],[2970,39],[3500,20],[4040,38],
-  [4700,71],[4960,68],[5540,95],[5910,121],[6400,99],[6760,103],[7350,57],[7800,26],[8400,11],[8750,24],[9170,29],[9610,18],[10106,36],[10740,62],[11060,65],[11450,88],[11720,79],[12410,117],
-  [13190,174],[13600,185],[14180,217],[14600,198],[15500,267],[15940,289],[16380,322],[16700,338],[17440,354],[18000,326],[18300,301],[18880,278],[19400,242],[19770,214],[20100,222],[20600,184],[21030,163],[21440,135],[22040,119],[22540,83],[23010,75],[23400,47],[23870,58],[24180,65],[25700,72]
-]
 function sampleSpline(points,d,i){
   const [a,y]=points[i], [b,t]=points[i+1], [c,r]=points[Math.max(0,i-1)], [e,q]=points[Math.min(i+2,points.length-1)]
   const f=(d-a)/(b-a)
   const m0=(t-r)*(b-a)/(b-c),m1=(q-y)*(b-a)/(e-a)
   return mix(y,t,f*f*(3-2*f))+f*(1-f)*((1-f)*m0-f*m1)
 }
-const initHeading=[[-1700,0],[-440,-.16],[-189,.31],[-76,-.028],[-12,-.009],[5,.007],[73,.395],[105,.48],[190,-.281],[235,-.336],[317,.385],[376,.416],[468,-.174],[552,-.465],[661,.199],[721,.192],[851,-.354],[999,-.196]]
 function buildPath(){
-  const nodes=initHeading.slice()
-  const rng=random(0xd66e21)
-  let d=999,a=-.196
+  const nodes=map.path.heading.slice()
+  const rng=random(map.path.seed)
+  let [d,a]=nodes[nodes.length-1]
   while(d<LENGTH+pad+20){
     const sec=stageAt(d)
-    const twist=[.9,.93,.84,1.04,1.16,.90][sec]
+    const twist=map.path.twist[sec]
     const b=rng()>.73?a*.48+(rng()-.5)*.51:-Math.sign(a||1)*(.15+rng()*.57)*twist
-    const span=Math.max(Math.abs(a-b)*[118,107,132,100,86,111][sec],(74+rng()**2*125)/twist)
+    const span=Math.max(Math.abs(a-b)*map.path.span[sec],(74+rng()**2*125)/twist)
     d+=span
     nodes.push([d,b]);a=b
     if(rng()<.21){
@@ -94,9 +82,9 @@ function buildPath(){
   for(let i=0;i<size;i++){
     const d=i-pad
     while(d>nodes[gi+1][0])gi++
-    while(d>elevation[hi+1][0])hi++
+    while(d>map.elevation[hi+1][0])hi++
     A[i]=sampleSpline(nodes,d,gi)
-    Y[i]=sampleSpline(elevation,d,hi)+1.55*Math.sin(.019*d+.16)+.8*Math.sin(.0083*d+.51)+.117*Math.sin(d*.047)
+    Y[i]=sampleSpline(map.elevation,d,hi)+1.55*Math.sin(.019*d+.16)+.8*Math.sin(.0083*d+.51)+.117*Math.sin(d*.047)
     if(i>0){
       const theta=(A[i-1]+A[i])*.5
       const len=Math.sqrt(1-(Y[i]-Y[i-1])**2)
