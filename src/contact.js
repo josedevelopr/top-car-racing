@@ -1,7 +1,7 @@
 import {lineup} from './motor.js'
 import {setup} from './chassis.js'
 import {impactRide} from './ride.js'
-import {LENGTH,RAIL,PAVE,heading,curve,roadPoint,blend,bridges,tunnels,clamp,smooth} from './route.js'
+import {LENGTH,RAIL,PAVE,walls,heading,curve,roadPoint,blend,bridges,tunnels,clamp,smooth} from './route.js'
 
 const {sin,cos,hypot,abs,max,min,sign,PI}=Math
 export const WRECK_DELTA_V=15
@@ -262,6 +262,7 @@ export function vehicleContact(player,traffic,isPlayer=true){
 }
 
 export function roadWidth(d,side,rails){
+  if(walls)return walls(d,side)
   const deck=blend(d,bridges,6)
   const tunnel=blend(d,tunnels,7)
   const ordinary=side<0?RAIL-.033:PAVE+.135

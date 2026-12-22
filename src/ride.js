@@ -3,7 +3,7 @@ import {nearestJoint} from './bays.js'
 import {newCasing,stepCasing} from './casing.js'
 import {shoulderContact} from './road-detail.js'
 import {resetRotors,resetWing} from './thermals.js'
-import {bridges,clamp,mix,noise,ranges,smooth} from './route.js'
+import {bridges,clamp,mix,noise,ranges,smooth,pave,walls,PAVE} from './route.js'
 
 const {abs,exp,max,min}=Math
 // Nominal speed at which a *deep* film starts to lift an unloaded tread.
@@ -124,18 +124,18 @@ export function sampleRide(s,cfg,dt,speed,cy,sy,weightF,g){
     const previous=abs(w.d-d)<1.5?w.d:d
     w.d=d
     w.l=l
-    const lane=abs(l)
-    w.shoulder=smooth(3.71,4.36,lane)
+    const lane=abs(l),wide=pave(d)-PAVE
+    w.shoulder=smooth(3.71+wide,4.36+wide,lane)
     edge=max(edge,w.shoulder)
     // Continuous white edge and the short centre dashes. A 150 mm tread
     // footprint rounds the raised paint and its lower wet friction.
     const dash=abs(((d+5)%9+9)%9-4.5)
-    w.paint=1-smooth(.019,.151,abs(lane-3.937))+
-      (1-smooth(.019,.151,lane))*(1-smooth(1.63,1.78,dash))
+    w.paint=1-smooth(.019,.151,abs(lane-3.937-wide))+
+      (walls?0:(1-smooth(.019,.151,lane))*(1-smooth(1.63,1.78,dash)))
     const sample=sampler?sampler(l,d):0
     w.puddle=Number.isFinite(sample)?clamp(sample,0,1)*wet:0
     w.film=wet>0?mix(w.film,w.puddle,w.puddle>w.film?join:shed):0
-    w.stud=lane>3.86?shoulderContact(previous,d,l,w):0
+    w.stud=!walls&&lane>3.86?shoulderContact(previous,d,l,w):0
     // At speed a continuous pool can support part of the footprint. A
     // lightly loaded or deflating tyre clears it less readily. A damp
     // road without standing water never produces this extra loss.

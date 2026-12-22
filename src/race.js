@@ -15,6 +15,9 @@ export const raceGrid=[
   {name:'A. Costa',carId:0,tint:6}
 ]
 
+// Grid slot i. Rivals take the first five; the player starts in the sixth.
+export const gridPosition=i=>({d:(2-(i>>1))*17.5,l:(i%2?1:-1)*1.67})
+
 // Reaction time in s, throttle limit, cornering and braking acceleration
 // in m/s², terminal speed in m/s. Pace depends only on the driver, road,
 // surface and car. A slower player doesn't slow a clear road ahead.
@@ -50,8 +53,9 @@ class Opponent {
     this.car=lineup[this.id]
     this.railPaint=paint(this.tint).toArray()
     this.side=i%2?1:-1
-    this.l=this.targetLane=this.lane=this.side*1.67
-    this.d=this.before=(2-(i>>1))*17.5
+    const slot=gridPosition(i)
+    this.l=this.targetLane=this.lane=slot.l
+    this.d=this.before=slot.d
     this.time=this.delay=this.travel=this.commit=0
     this.repairs=0
     // At most one pending independent collision per entrant. Cars outside
@@ -89,7 +93,7 @@ export function resetRace(s){
   const level=s.difficulty===1?1:0
   const order=[]
   s.traffic=[]
-  s.l=1.67
+  s.l=gridPosition(raceGrid.length).l
   for(let i=0;i<raceGrid.length;i++){
     const t=new Opponent(s,i,level)
     s.traffic.push(t)

@@ -2,6 +2,8 @@
 export default {
   id:'passo-sera',
   name:'Passo Sera',
+  place:'Lago di Sera',
+  pace:'./models/pace.bin',
   finishName:'Punta Stella',
   length:24000,
   stage:4000,

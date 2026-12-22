@@ -11,6 +11,15 @@ export const bridges=map.bridges
 export const towns=map.towns
 export const creeks=map.creeks
 export const forests=map.forests
+// A map may bring its own road: a circuit is banked and walled, with its own
+// width. Without one this is the two-lane mountain road, crowned at the centre.
+const road=map.road??null
+export const crown=road?0:.00117
+export const dry=!!map.dry
+export const traffic=map.traffic!==false
+export const pave=road?road.half:()=>PAVE
+// Distance from the centre line to the wall face on one side (+1 right).
+export const walls=road?road.rail:null
 export const ranges=(d,arr,pad=0)=>{
   for(let i=0;i<arr.length;i++){
     const a=arr[i]
@@ -119,7 +128,7 @@ function buildLoop(){
   for(let i=0;i<size;i++){
     S[i]=(wrapped(Y,i+1,0)-wrapped(Y,i-1,0))*.5
     K[i]=(wrapped(A,i+1,turn)-wrapped(A,i-1,turn))*.5
-    B[i]=clamp((wrapped(A,i+15,turn)-wrapped(A,i-15,turn))*-.114,-.065,.065)
+    B[i]=road?road.bank(i):clamp((wrapped(A,i+15,turn)-wrapped(A,i-15,turn))*-.114,-.065,.065)
   }
 }
 if(loop)buildLoop();else buildPath()
@@ -162,6 +171,8 @@ export function drift(d,l){
   return (.023+.287*smooth(-.223,.794,pile))*line*verge
 }
 export function terrainHeight(d,l){
+  // The circuit world draws its own ground; effects only need the run-off.
+  if(road)return altitude(d)+bank(d)*clamp(l,-32,32)-.038
   if(l< -32){
     // Continue the road section down to the actual water level. The old
     // profile resumed climbing offshore and was cut off at a constant

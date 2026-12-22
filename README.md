@@ -4,6 +4,8 @@ Base: [STRADA · Passo Sera](https://github.com/Leonxlnx/Strada) (MIT, © Leonxl
 colaboradores), commit `49c6e86`. El aviso de licencia está en [LICENSE](LICENSE).
 
 - `npm run dev` para jugar, `npm test` para probar.
+- Dos mapas: Passo Sera (por defecto) y M01 Pacific Coast, con
+  `?map=pacific-coast` o desde **Pausa → Map**.
 - Autos: [src/cars/README.md](src/cars/README.md). Mapas: [src/maps/README.md](src/maps/README.md).
 - El proyecto anterior (M01, flota propia) está en `legacy/`.
 

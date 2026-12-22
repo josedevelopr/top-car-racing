@@ -1,5 +1,6 @@
 import {icon} from './icons.js'
 import {clamp} from './route.js'
+import {circuit} from './maps/registry.js'
 
 export const touchLabels={
   steering:['Slider','Buttons'],
@@ -48,6 +49,7 @@ export const groups=[
 ]
 export function lockReason(app,key){
   const s=app.state,event=s.racing||s.competing
+  if(circuit&&['traffic','weather','sky'].includes(key))return 'Fixed on circuits'
   if(s.pair&&['weather','sky'].includes(key))return 'Set by host'
   if(s.pair&&['traffic','rival','cinematic'].includes(key))return 'Private drive'
   if(event&&['traffic','cinematic'].includes(key)||s.competing&&key==='rival')return s.racing?'Off in trial':'Off in race'

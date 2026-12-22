@@ -1,4 +1,4 @@
-import {CHUNK,roadPoint,groundPoint,creekWidth,creeks,bridges,tunnels,ranges} from './route.js'
+import {CHUNK,roadPoint,groundPoint,creekWidth,creeks,bridges,tunnels,ranges,walls} from './route.js'
 import {cuts} from './scatter.js'
 
 const {min,max,ceil,sign}=Math
@@ -88,6 +88,7 @@ export class Chart{
     }
   }
   paint(c,d,pos,a,scale){
+    if(walls)return // a circuit has no coast or contour survey: the route ribbon is the map
     const lo=Math.floor((d-512)/CHUNK),hi=Math.floor((d+744)/CHUNK)
     if(this.last!==lo||this.end!==hi){
       this.last=lo;this.end=hi

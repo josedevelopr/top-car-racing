@@ -10,7 +10,7 @@ import {designFor,normalizedPaint} from './livery.js'
 import {SectorBook} from './sectors.js'
 import {Trial} from './trial.js'
 import {climate} from './climate.js'
-import {Renderer} from './renderer.js'
+import {MAPS,activeMap,circuit,recordKey} from './maps/registry.js'
 import {Drive,TICK} from './drive.js'
 import {lineup,colours,paint} from './motor.js'
 import {clamp,tunnelShade,sections} from './route.js'
@@ -25,11 +25,17 @@ const staging=params.get('test')==='1'
 const canvas=document.getElementById('world')
 const loader=document.getElementById('load')
 const saveKey='strada-passo-sera-1'
+const bestKey=recordKey(activeMap.id)
+// Each map names the world that draws it; only that one is loaded.
+const worlds={
+  strada:()=>import('./renderer.js').then(m=>m.Renderer),
+  circuit:()=>import('./circuit/renderer.js').then(m=>m.CircuitRenderer)
+}
 function settings(){
   const p={
     sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
     steering:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
-    muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
+    muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,...Object.fromEntries(MAPS.map(map=>[recordKey(map.id),0])),paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
   }
   if(staging)return p
   let data
@@ -41,7 +47,7 @@ function settings(){
     if(typeof value==='boolean'&&typeof p[key]==='boolean')p[key]=value
     if(typeof p[key]==='number'&&Number.isFinite(value)){
       if(key in caps)p[key]=clamp(Math.round(value),0,caps[key])
-      else p[key]=clamp(value,0,key==='best'?1e6:1)
+      else p[key]=clamp(value,0,key.startsWith('best')?1e6:1)
     }
   }
   p.paints=p.paints.map((col,i)=>normalizedPaint(colours,col,data.paints?.[i]))
@@ -63,7 +69,7 @@ export class Strada {
     this.state=new Drive((type,data)=>this.event(type,data))
     this.trial=new Trial()
     this.sectors=new SectorBook(staging)
-    this.journey=new Journey(staging)
+    this.journey=new Journey(staging||circuit)
     this.audio=new AudioDirector(this.prefs)
     this.audio.onTrack=id=>{
       this.save()
@@ -86,8 +92,9 @@ export class Strada {
   async prepare(){
     const report=loaderProgress(loader,document.getElementById('loadMessage'),!!window.__stradaFiles)
     report(0,'Opening the route')
-    const game=this.game=new Renderer(canvas,v=>report(.54*v,v<.49?'Loading the landscape':'Preparing the road'))
-    await Promise.all([game.prepare(this.prefs.quality,()=>{game.force=true;this.invalidate()}),this.trial.prepare(this.prefs.best,staging)])
+    const World=await worlds[activeMap.world??'strada']()
+    const game=this.game=new World(canvas,v=>report(.54*v,v<.49?'Loading the '+(circuit?'circuit':'landscape'):'Preparing the road'))
+    await Promise.all([game.prepare(this.prefs.quality,()=>{game.force=true;this.invalidate()}),this.trial.prepare(this.prefs[bestKey],staging)])
     this.hud.chart.attach(game)
     this.workTimer=new WorkTimer(game.r.getContext())
     const sample=this.audio.surfaceMaps(game.rig.u,game.r,game.funivia?.run)
@@ -98,12 +105,13 @@ export class Strada {
     this.state.reset()
     this.journey.begin(this.state)
     report(.55,'Preparing the light')
-    await Promise.all([sample,warmDevice(game,(v,stage)=>report(.55+.4*v,stage),this.prefs.camera===4)])
-    report(.97,'Ready at Lago di Sera')
+    const warming=(v,stage)=>report(.55+.4*v,stage)
+    await Promise.all([sample,game.warm?game.warm(warming):warmDevice(game,warming,this.prefs.camera===4)])
+    report(.97,'Ready at '+activeMap.place)
     game.draw(this.state,0,null,true)
     this.samples=1;this.dirty=false
     this.hud.update(this.state,performance.now(),0)
-    report(1,'Ready at Lago di Sera')
+    report(1,'Ready at '+activeMap.place)
     this.hud.root.hidden=staging&&!params.has('hud')
     if(staging)loader.hidden=true
     else{
@@ -150,7 +158,7 @@ export class Strada {
   }
   installStudio(){
     const g=this.game,s=this.state
-    g.scale=1;g.nature.density=1;g.resize()
+    g.scale=1;if(g.nature)g.nature.density=1;g.resize()
     window.show=(d=0,style='afternoon',view=0,orb=null,l=1.38)=>{
       s.select(s.carId)
       s.weather=g.rig.weather
@@ -266,7 +274,7 @@ export class Strada {
     const orbit=this.menu.orbit
     const button=this.menu.root.querySelector('[data-action="download"]')
     const label=button?.innerHTML
-    const name=sections[Math.min(5,s.sector)].name
+    const name=sections[Math.min(sections.length-1,s.sector)].name
     const pixels=matchMedia('(pointer:coarse)').matches?2073600:3686400
     this.saving=true
     if(button){button.disabled=true;button.textContent='Exposing…'}
@@ -360,8 +368,8 @@ export class Strada {
     if(type==='split')hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)
     if(type==='finish'){
       if(s.pair){this.menu.show('duoFinish');return}
-      if(s.racing&&s.valid&&(!this.prefs.best||s.timing<this.prefs.best)){
-        this.record=true;this.prefs.best=s.timing;this.save()
+      if(s.racing&&s.valid&&(!this.prefs[bestKey]||s.timing<this.prefs[bestKey])){
+        this.record=true;this.prefs[bestKey]=s.timing;this.save()
       }
       this.journey.finish(s)
       this.sectors.finish(s,this.trial,this.prefs.rival)
@@ -457,8 +465,15 @@ export class Strada {
   }
 }
 
+// The loading photographs are of Passo Sera; other maps show their name.
+function nameLoader(){
+  document.title='STRADA — '+activeMap.name
+  loader.querySelector('.routeName').textContent=activeMap.name
+  loader.querySelector('#plates').hidden=true
+  loader.querySelector('.photoNote').hidden=true
+}
 async function start(){
-  const release=showPlates(loader)
+  const release=circuit?(nameLoader(),()=>{}):showPlates(loader)
   try{const app=new Strada();await app.prepare()}finally{release()}
 }
 export function launch(){return start().catch(fatal)}

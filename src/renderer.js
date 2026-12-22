@@ -4,8 +4,6 @@ import {handheld,SurfaceImages} from './surface-images.js'
 import {prepareCoachView,beginCoachView} from './coach-lod.js'
 import {collectLamps} from './lamp-field.js'
 import {PhotoLens} from './lens.js'
-import {orbitCamera} from './orbit.js'
-import {impactView} from './incident.js'
 import {BarrierMeshes} from './rail-repair.js'
 import {LightRig,makeSky,common,surfaceFiles,fetchMaps,snapShadow} from './light.js'
 import {loadCockpit} from './cockpit.js'
@@ -36,7 +34,7 @@ import {loadTunnels} from './tunnels.js'
 import {Rival} from './rival.js'
 import {loadForte} from './forte.js'
 import {loadPorto} from './porto.js'
-import {fleetKey,fetchFleet} from './fleet.js'
+import {fetchFleet} from './fleet.js'
 import {loadCascata} from './cascata.js'
 import {loadObservatory} from './osservatorio.js'
 import {loadTiming} from './cronometro.js'
@@ -50,6 +48,8 @@ import {loadSottobosco} from './sottobosco.js'
 import {loadWings} from './wings.js'
 import {setCoat} from './patina.js'
 import {Glance} from './glance.js'
+import {chaseCamera} from './chase-camera.js'
+import {syncTraffic} from './car-views.js'
 import {loadStella} from './stella.js'
 import {loadFunivia} from './funivia.js'
 import {loadBridges} from './bridges.js'
@@ -57,13 +57,6 @@ import {loadBasin} from './basin.js'
 import {CHUNK,roadPoint,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
 
 const V=T.Vector3, M=T.Matrix4
-const defaultViews=[
-  {z:5.39,y:2.067,tilt:.147,fov:49.4},
-  {z:7.8,y:3.34,tilt:.204,fov:54},
-  {z:-.68,y:1.137,tilt:.039,fov:64},
-  {z:-2.34,y:.76,tilt:.038,fov:65},
-  {z:.18,y:1.105,tilt:.054,fov:64}
-]
 function target(width,height,depth=false,mips=false,samples=0){
   return new T.WebGLRenderTarget(width,height,{
     generateMipmaps:mips,
@@ -373,116 +366,8 @@ export class Renderer {
     u.brakePower.value=brake;u.lampsOn.value=light
     u.forest.value=blend(d,forests,76)
   }
-  // A second driver has the same bodywork and deformation mesh as the
-  // local car. Both can select the same model: their paint, wheel frames,
-  // glass and damage must still be independent. Reuse prepared geometry.
-  partner(t){
-    const id=t.id,shell=shellOf(id)
-    if(!this.data[shell]){
-      if(!t.requested){
-        t.requested=true
-        this.model(shell).catch(()=>{}) // retain the small model on a failed transfer
-      }
-      return null
-    }
-    if(!this.partners.has(id)){
-      const own={...this.u,playerPos:{value:new V()},playerDir:{value:new V(0,0,-1)},odometer:{value:t.d}}
-      const car=new Motor(this.data[shell],own,common,t.tint,this.data[0])
-      car.params.surfaceTag.value=.78
-      this.partners.set(id,car)
-    }
-    return this.partners.get(id)
-  }
-  updateTraffic(s,orbit,shutter=false){
-    const cars=this.trafficPool,lights=this.u.cars.value,axes=this.u.axes.value
-    const list=s.nearby??[]
-    const back=this.look.enabled||this.incident?278:this.camIndex===4?146:26
-    const visible=t=>t.active&&Math.abs(t.d-s.d)<278&&(t.d>s.d-back||orbit)
-    for(const [t,car] of cars)if(!visible(t)||!list.includes(t)){
-      if(car.data.lite)this.standby[car.data.variant??t.id].push(car)
-      car.removeFromParent()
-      cars.delete(t)
-    }
-    let count=0
-    for(const t of list){
-      if(!visible(t))continue
-      let car=cars.get(t)
-      const partner=t.remote?this.partner(t):null
-      if(partner&&car?.data.lite&&!car.panelDamage){
-        car.removeFromParent()
-        this.standby[t.id].push(car)
-        car=null
-      }
-      if(!car){
-        const index=fleetKey(t)
-        car=partner||this.standby[index].pop()||new Motor(this.trafficData[index],this.u,common,t.tint)
-        car.setPaint(t.tint)
-        car.traverse(o=>o.layers.set(5))
-        this.scene.add(car)
-        cars.set(t,car)
-      }
-      const a=heading(t.d)+(t.sign<0?Math.PI:0)+t.yaw
-      roadPoint(t.d,t.l,-.00117*t.l*t.l+.009,car.position)
-      car.rotation.set(Math.atan(grade(t.d))*t.sign,-a,Math.atan(bank(t.d))*t.sign,'YXZ')
-      if(!car.data.lite){
-        car.params.playerPos.value.copy(car.position)
-        car.params.playerDir.value.set(Math.sin(a),0,-Math.cos(a))
-        car.params.odometer.value=t.d
-        setCoat(car.params,s)
-        car.updateAero?.({time:t.time,vel:t.speed,brake:t.brake,ride:t.visualRide})
-      }
-      car.poseTraffic(t,this.u.lampsOn.value,shutter)
-      car.updateMatrixWorld()
-      if(count<lights.length){
-        this.localCars[count]=car
-        lights[count].set(car.position.x,car.position.y,car.position.z,car.params.brake.value)
-        axes[count].set(Math.sin(a),0,-Math.cos(a))
-        count++
-      }
-    }
-    this.localCars.length=count
-    while(count<lights.length)lights[count++].set(1e4,0,1e4,0)
-  }
-  positionCamera(s,orbit){
-    const {d,l,vel}=s
-    const cam=this.camera,aspect=cam.aspect
-    const v=defaultViews[this.camIndex]
-    const glance=this.look.enabled&&!orbit
-    const cutaway=!orbit&&!glance&&impactView(s)
-    this.incident=!!cutaway
-    if(cutaway)orbit=cutaway
-    const seated=orbit?.seat?orbit:null
-    const driving=!!seated||this.camIndex===4&&!orbit&&!this.look.rear
-    cam.near=driving?.077:.222
-    const g=grade(d)
-    const a=heading(d)
-    const speed=smooth(2,70,Math.abs(vel))
-    const relAspect=clamp(1.57/aspect,1,2.4)
-    if(cam.view?.enabled)cam.clearViewOffset()
-    if(orbit&&!seated){
-      orbitCamera(cam,s,this.car.position,orbit)
-    }else if(glance&&!driving){
-      this.look.position(cam,s,this.car.position,this.camIndex)
-    }else{
-      const look=this.camIndex>=2
-      const lead=heading(d+12+speed*8)-a
-      const rot=a+(s.camYaw??s.yaw??0)*(look?.87:.42)
-      const z=v.z+(look?0:(relAspect-1)*1.13+speed*.28)
-      const y=v.y+(!look?(relAspect-1)*.52:0)
-      const da=rot+(look?.04:.196)*lead
-      cam.position.copy(this.car.position)
-      cam.position.x-=Math.sin(rot)*z
-      cam.position.z+=Math.cos(rot)*z
-      cam.position.y+=y-g*z+(s.shake||0)
-      cam.fov=v.fov+(relAspect-1)*(look?8:14)+speed*6
-      cam.rotation.set(Math.atan(g)-v.tilt+(s.pitch||0)*.32,-da,(s.camRoll||0)+bank(d)*.48,'YXZ')
-    }
-    cam.updateProjectionMatrix();cam.updateMatrixWorld()
-    this.u.eyePos.value.copy(cam.position)
-    this.car.visible=!driving&&(!!orbit||glance||this.camIndex<3)
-    this.cockpit.root.visible=driving
-    if(driving)this.cockpit.update(s,cam,this.car,seated,glance?this.look.angle:0)
-  }
+  updateTraffic(s,orbit,shutter=false){syncTraffic(this,s,orbit,shutter)}
+  positionCamera(s,orbit){chaseCamera(this,s,orbit)}
   shadow(plan){
     const u=this.u,c=this.shadowCamera
     this.shadowTex=plan.target

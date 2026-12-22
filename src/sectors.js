@@ -1,6 +1,7 @@
 import {STAGE,sections,timeStr} from './route.js'
+import {activeMap} from './maps/registry.js'
 
-const key='strada-passo-sera-sectors-1'
+const key='strada-'+activeMap.id+'-sectors-1'
 const full=sections.length
 const clean=x=>Number.isFinite(x)&&x>0&&x<1e6
 const speed=(v,imperial)=>Math.round(v*(imperial?.621371:1))+(imperial?' mph':' km/h')

@@ -3,7 +3,7 @@ import {resetRace,stepRace} from './race.js'
 import {paint} from './motor.js'
 import {setup,damp} from './chassis.js'
 import {barrierContact,vehicleContact} from './contact.js'
-import {LENGTH,curve,heading,random,clamp,ranges,towns} from './route.js'
+import {LENGTH,curve,heading,random,clamp,ranges,towns,traffic} from './route.js'
 
 const {sin,cos,min,max,abs,sqrt,atan2,hypot}=Math
 const ahead=984,behind=660
@@ -40,7 +40,7 @@ function stream(s,start){
 export function resetTraffic(s,start){
   s.race=null
   if(s.competing)resetRace(s)
-  else if(s.pair){s.traffic=[];s.streaming=false}
+  else if(s.pair||!traffic){s.traffic=[];s.streaming=false}
   else stream(s,start)
   s.nearby=[]
   s.nextPlan=0
@@ -266,7 +266,7 @@ export function updateTraffic(s,dt){
     if(t.active&&abs(t.d-s.d)<570)near.push(t)
     return
   }
-  if(!s.trafficEnabled||s.racing){
+  if(!traffic||!s.trafficEnabled||s.racing){
     if(s.traffic.length){
       for(const t of s.traffic)t.active=false
       s.traffic.length=0

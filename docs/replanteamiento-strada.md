@@ -3,8 +3,10 @@
 Estado: **aprobada la opción B** (2026-12-22, director): partir del código de Strada,
 con manejo de autos y de mapas modular. Las secciones 2 y 4 quedan como registro
 del análisis previo. Hecho: importación, paquetes de autos (`src/cars/`), paquete
-del mapa (`src/maps/`). Rutas en bucle y física del M01: hechas (sin render).
-Pendiente: decorados por mapa, mundo del M01, portar la flota, y la marca en pantalla.
+del mapa (`src/maps/`), rutas en bucle y el M01 jugable con mundo propio
+(`src/circuit/`, ver `src/maps/README.md`).
+Pendiente: acercar el mundo del M01 a sus referencias, abrir la Ruta B, portar la
+flota y la marca en pantalla.
 
 Fuente: `Documents/game/Strada/ARCHITECTURE.md` y lectura parcial de su código.
 Strada es [Leonxlnx/Strada](https://github.com/Leonxlnx/Strada), licencia MIT.

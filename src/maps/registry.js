@@ -15,6 +15,10 @@ export function validateMap(map){
 }
 
 export const MAPS=[passoSera,pacificCoast].map(validateMap)
-// La ruta se precalcula al importar. En el navegador siempre es Passo Sera: el
-// M01 aún no tiene mundo dibujado, así que solo se elige en Node (TCR_MAP).
-export const activeMap=MAPS.find(map=>map.id===globalThis.process?.env?.TCR_MAP)??MAPS[0]
+// La ruta se precalcula al importar, así que cambiar de mapa recarga la página:
+// ?map=<id> en el navegador y TCR_MAP en Node.
+const wanted=globalThis.process?.env?.TCR_MAP??new URLSearchParams(globalThis.location?.search??'').get('map')
+export const activeMap=MAPS.find(map=>map.id===wanted)??MAPS[0]
+export const circuit=activeMap.world==='circuit'
+// Las preferencias son comunes; la mejor vuelta se guarda por mapa.
+export const recordKey=id=>id===MAPS[0].id?'best':'best:'+id
