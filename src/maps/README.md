@@ -47,6 +47,11 @@ vegetación, el cielo, la roca y los materiales de Strada.
 | `barriers`, `fences`, `curbs`, `sandVerges`, `gores`, `arrows`, `chevrons` | Cierres, mallas, pianos, arenas y pintura |
 | `boards`, `turns`, `banners`, `beachBanner`, `overheadA` | Carteles, flechas de curva y vallas (patrocinadores ficticios) |
 
+Nada del decorado puede quedar dentro de las barreras ni sobre el asfalto del
+ramal. `tests/clearance.test.js` monta el mundo del M01 y revisa cada vértice
+hasta 4,5 m de altura: `npm test` falla e indica qué pieza invade y dónde. Un
+circuito nuevo necesita la misma revisión con su `TCR_MAP`.
+
 ## Límites actuales
 
 - **M01:** la Ruta B se ve, pero está cerrada; la física solo conoce la vuelta

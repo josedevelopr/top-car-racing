@@ -33,14 +33,10 @@ import {roadPoint,heading,grade,bank,crown} from '../route.js'
 import {map} from './frame.js'
 import {circuitTextures} from './textures.js'
 import {circuitMaterials} from './materials.js'
-import {buildTerrain} from './terrain.js'
 import {circuitSky} from './sky.js'
-import {buildRoad} from './road.js'
-import {buildBarriers,wireTexture} from './barriers.js'
-import {buildSigns,signAtlas} from './signs.js'
-import {buildRocks} from './rocks.js'
-import {buildFlora} from './flora.js'
-import {buildStructures} from './structures.js'
+import {wireTexture} from './barriers.js'
+import {signAtlas} from './signs.js'
+import {buildCircuitWorld} from './world.js'
 
 function target(width,height,depth=false){
   return new T.WebGLRenderTarget(width,height,{
@@ -136,16 +132,10 @@ export class CircuitRenderer{
   }
 
   buildWorld(habitat){
-    const {scenery}=map,materials=this.materials
-    const terrain=buildTerrain(materials.ground,scenery)
+    const {world,terrain,flora}=buildCircuitWorld({materials:this.materials,plants:this.plants,habitat,u:this.u})
     this.terrain=terrain
-    this.sky=circuitSky(this.u,terrain.shore,scenery.headlands??[])
-    const rocks=buildRocks(this.plants.rock,terrain,scenery,habitat)
-    this.flora=buildFlora({materials,plants:this.plants,habitat,terrain,scenery,tops:rocks.tops,u:this.u})
-    const world=new T.Group()
-    world.name=map.title
-    world.add(terrain.group,buildRoad(materials,scenery),buildBarriers(materials,scenery),
-      buildSigns(materials,scenery),buildStructures(materials,terrain,scenery),rocks.group,this.flora.group)
+    this.flora=flora
+    this.sky=circuitSky(this.u,terrain.shore,map.scenery.headlands??[])
     world.updateMatrixWorld(true)
     world.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false})
     this.world=world

@@ -181,7 +181,7 @@ export default {
     {s:1622,side:-1,back:1.7,count:1},
     {s:2496,side:1,back:1.5,count:2}
   ],
-  crestPalms:[[-607,-146],[-590,-127],[-70,-292],[-118,-270]],
+  crestPalms:[[-607,-150],[-584,-139],[-70,-292],[-118,-270]],
   // Goma en el asfalto: frenadas, derrapes y remolinos de la horquilla.
   skids:[
     {from:92,to:158,count:16,length:30,spread:4},

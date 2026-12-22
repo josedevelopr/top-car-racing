@@ -306,7 +306,8 @@ export function buildStructures(materials,terrain,scenery){
     const origin=nose.point,f=g.f,r=g.r
     const rows=[[[-2.4,-2.2],[-2.4,-1.1],[-2.4,0],[-2.4,1.1],[-2.4,2.2]],[[-1.35,-1.65],[-1.35,-.55],[-1.35,.55],[-1.35,1.65]]]
     for(const [along,out] of rows.flat()){
-      const x=origin.x+f.x*along+r.x*out*.82,z=origin.z+f.z*along+r.z*out*.82,y=origin.y-.05
+      const x=origin.x+f.x*along+r.x*out*.82,z=origin.z+f.z*along+r.z*out*.82
+      const y=Math.max(origin.y,terrain.heightAt(x,z))-.05
       const bands=[[0,.34,[.93,.66,.04]],[.34,.44,DARK],[.44,.8,[.93,.66,.04]],[.8,1.02,DARK]]
       for(const [a,b,tone] of bands)m.tube(new T.Vector3(x,y+a,z),new T.Vector3(x,y+b,z),a>.7?.47:.43,a>.7?.47:.43,12,tone,.3,0,b>1)
     }

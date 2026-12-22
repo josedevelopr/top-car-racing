@@ -4,7 +4,7 @@ import * as T from 'three'
 import {growth} from '../nature.js'
 import {crownMesh} from '../nature-lod.js'
 import {meadowGeometry,meadowMaterial} from '../meadow.js'
-import {at,rail,half,lap,wrap,def,branches} from './frame.js'
+import {at,rail,half,lap,wrap,def,branches,nearest} from './frame.js'
 import {instances} from './geometry.js'
 import {clamp,lerp,smooth,noise2,fbm} from './noise.js'
 import {within} from './road.js'
@@ -30,7 +30,7 @@ function record(x,y,z,yaw,sx,sy,sz,color,extra=[0,0,0,0]){
 
 /** Instancias cercanas al auto: se rehacen al avanzar unos metros. */
 class Near{
-  constructor(geometry,material,capacity,radius,records,layer){
+  constructor(geometry,material,capacity,radius,records,layer,kind){
     const mesh=this.mesh=new T.InstancedMesh(geometry,material,capacity)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.setColorAt(0,new T.Color(1,1,1))
@@ -39,6 +39,7 @@ class Near{
     mesh.count=0
     mesh.layers.set(layer)
     this.capacity=capacity;this.radius=radius
+    this.records=records;this.kind=kind
     this.cells=new Map()
     for(const r of records){
       const key=this.key(r[12],r[14])
@@ -174,7 +175,11 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
 
   const palm=(x,z,size=1,y=terrain.heightAt(x,z))=>{
     const s=size*(.8+rand()*.42),b=.86+rand()*.3
-    palms.push({x,y:y-.15,z,yaw:rand()*7,sx:s,sy:s*(.9+rand()*.25),sz:s,color:[b,b*1.02,b*.9]})
+    const item={x,y:y-.15,z,yaw:rand()*7,sx:s,sy:s*(.9+rand()*.25),sz:s,color:[b,b*1.02,b*.9]}
+    // Venga de donde venga el dato, ninguna palmera arraiga en el corredor de la
+    // pista: a menos de 2,5 m del muro solo puede estar en alto, sobre la roca.
+    const road=nearest(x,z)
+    if(road.edge>=2.5||y>road.y+6)palms.push(item)
   }
   const tree=(x,z,y,species,height)=>{
     const k=height/HEIGHT[species],girth=k*(.9+rand()*.25),b=.8+rand()*.34,h=HUES[species]
@@ -290,12 +295,12 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
   // ----- Montaje -----
   const crowns=[0,1,2].map(i=>crownMesh(habitat[i]))
   const near=[
-    ...crowns.map((geometry,i)=>new Near(geometry,plants.mat,230,44,trees[i],3)),
-    new Near(growth(14),plants.mat,950,82,shrubs,3),
-    new Near(growth(11),plants.mat,520,48,ferns,3)
+    ...crowns.map((geometry,i)=>new Near(geometry,plants.mat,230,44,trees[i],3,'tree')),
+    new Near(growth(14),plants.mat,950,82,shrubs,3,'shrub'),
+    new Near(growth(11),plants.mat,520,48,ferns,3,'fern')
   ]
   const meadow=meadowMaterial(u)
-  near.push(new Near(meadowGeometry(),meadow,900,30,grass,4))
+  near.push(new Near(meadowGeometry(),meadow,900,30,grass,4,'grass'))
   for(const n of near)group.add(n.mesh)
 
   // Siluetas lejanas de todos los árboles, por losetas.
@@ -357,5 +362,6 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
       l.full.visible=close;l.simple.visible=!close
     }
   }
-  return {group,update,counts:{trees:far.length,palms:palms.length,shrubs:shrubs.length,ferns:ferns.length,grass:grass.length}}
+  // `near`: lo que se instancia alrededor del auto, para poder revisarlo entero.
+  return {group,update,near,counts:{trees:far.length,palms:palms.length,shrubs:shrubs.length,ferns:ferns.length,grass:grass.length}}
 }

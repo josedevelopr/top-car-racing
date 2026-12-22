@@ -214,9 +214,10 @@ export function buildSigns(materials,scenery){
     board.truss(lift(foot,7.1),lift(q.p.clone().addScaledVector(q.n,.5),7.1),.4,.9)
     const back=q.t.clone().multiplyScalar(-1)
     board.place('overB',lift(q.p.clone().addScaledVector(q.n,-1),6.45).addScaledVector(back,.28),back,4.4,1.5)
-    // Aviso de ramal cerrado, sobre los bloques de la boca.
-    const mouth=br.points.find(q=>{const m=onMain(q.p.x,q.p.z);return m.l>=rail(wrap(m.s),1)-.3})??br.points[20]
-    const m=mouth.p.clone(),face=mouth.t.clone().multiplyScalar(-1)
+    // Aviso de ramal cerrado, justo detrás de los bloques que tapan la boca.
+    const mouth=br.points.find(q=>{const m=onMain(q.p.x,q.p.z);return m.l>=rail(wrap(m.s),1)+.9})??br.points[20]
+    const under=onMain(mouth.p.x,mouth.p.z).s
+    const m=at(under,rail(under,1)+1.2,0),face=mouth.t.clone().multiplyScalar(-1)
     for(const k of [-1.6,1.6])board.post(m.clone().addScaledVector(mouth.n,k),1.9,.05)
     board.place('closed',lift(m,1.65).addScaledVector(face,.08),face,3.8,1.18,{glow:.08})
   }
@@ -230,7 +231,7 @@ export function buildSigns(materials,scenery){
 
   // ----- Distancias antes de la horquilla -----
   for(const item of scenery.boards??[]){
-    const s=item.s,p=ground(s,item.side*(rail(s,item.side)-.35))
+    const s=item.s,p=ground(s,item.side*(rail(s,item.side)+.95))
     board.post(p,1.5,.05)
     board.place(item.name,lift(p,1.95).addScaledVector(toward(s),.08),toward(s),1.6,1)
   }
@@ -251,16 +252,26 @@ export function buildSigns(materials,scenery){
   for(const zone of scenery.banners??[]){
     const span=((zone.to-zone.from)%lap+lap)%lap
     for(let d=0;d<=span;d+=zone.step??16,n++){
-      const s=wrap(zone.from+d),side=zone.side
-      const facing=right(s).multiplyScalar(-side)
-      const p=ground(s,side*(rail(s,side)+(zone.back??-.04)))
-      board.place(zone.name??SPONSORS[n%SPONSORS.length],lift(p,zone.height??.52),facing,zone.width??3,zone.tall??.66,{back:!!zone.back})
+      const s=wrap(zone.from+d),side=zone.side,width=zone.width??3
+      // Donde el muro se abre de golpe hacia un escape no cuelga ninguna valla; en
+      // el resto se apoya por sus dos puntas en la barrera y gira con ella.
+      if(Math.abs(rail(wrap(s+width/2),side)-rail(wrap(s-width/2),side))>1)continue
+      const on=u=>ground(u,side*(rail(wrap(u),side)+(zone.back??-.04)))
+      const a=on(s-width/2),b=on(s+width/2)
+      const facing=new T.Vector3(a.z-b.z,0,b.x-a.x).normalize()
+      if(facing.dot(right(s))*side>0)facing.negate()
+      // Por fuera de una curva cerrada la cuerda se mete hacia la pista: ahí el
+      // cartel se apoya por su centro; por dentro, por las puntas.
+      const middle=a.add(b).multiplyScalar(.5),centre=on(s)
+      const outward=q=>q.clone().sub(ground(s,0)).dot(right(s))*side
+      const p=outward(middle)>outward(centre)?middle:centre
+      board.place(zone.name??SPONSORS[n%SPONSORS.length],lift(p,zone.height??.52),facing,width,zone.tall??.66,{back:!!zone.back})
     }
   }
   // Pancarta de la playa.
   if(scenery.beachBanner){
     const {s,side}=scenery.beachBanner
-    const p=ground(s,side*(rail(s,side)+1.6)),facing=toward(s).addScaledVector(right(s),-side*.5).normalize()
+    const p=ground(s,side*(rail(s,side)+2.5)),facing=toward(s).addScaledVector(right(s),-side*.5).normalize()
     for(const k of [-2.3,2.3])board.post(p.clone().addScaledVector(new T.Vector3(facing.z,0,-facing.x),k),3.6,.07)
     board.place('beach',lift(p,3.2).addScaledVector(facing,.1),facing,4.6,1.15)
   }
@@ -269,21 +280,21 @@ export function buildSigns(materials,scenery){
   return group
 }
 
-/** Punta de la isla entre la principal y el ramal: donde se apilan los bidones. */
-export function noseOf(branch){
+/** Nariz de la isla entre la principal y el ramal, donde van bidones y
+ *  señales: el primer punto con `room` metros libres a cada lado, tras la
+ *  barrera de la principal y antes del asfalto del ramal. */
+export function noseOf(branch,room=3.8){
+  let side=0
   for(const q of branch.points){
-    let best=null,score=1e12
-    for(let s=branch.split-20;s<branch.split+160;s+=2){
-      const p=at(wrap(s),0,0),d=(p.x-q.p.x)**2+(p.z-q.p.z)**2
-      if(d<score){score=d;best=s}
+    const m=onMain(q.p.x,q.p.z)
+    if(!side&&Math.abs(m.l)>m.half)side=Math.sign(m.l)
+    // La isla empieza cuando el ramal ya pasó más allá del punto buscado.
+    if(!side||side*m.l<=rail(wrap(m.s),side)+room)continue
+    for(let d=m.s;d<m.s+160;d++){
+      const s=wrap(d),point=at(s,side*(rail(s,side)+room),0)
+      if(branch.points.every(p=>Math.hypot(p.p.x-point.x,p.p.z-point.z)>=branch.width/2+room))return {s,point}
     }
-    const r=right(wrap(best)),p=at(wrap(best),0,0)
-    const lateral=(q.p.x-p.x)*r.x+(q.p.z-p.z)*r.z
-    const gap=lateral-branch.width/2-half(best)
-    if(gap>4.6){
-      const l=half(best)+gap/2
-      return {s:best,point:at(wrap(best),l,0),gap}
-    }
+    break
   }
   return null
 }
