@@ -142,7 +142,8 @@ float hash21(vec2 p){
   return fract((q.x+q.y)*q.z);
 }
 `
-export const skyFunctions=/*glsl*/`
+// Cielo de nubes (compartido con los mundos de circuito).
+export const airGLSL=/*glsl*/`
 uniform sampler2D luce,tramonto,aretes,lagoMap;
 uniform mat4 lagoVP;
 uniform float seaGate;
@@ -198,6 +199,8 @@ vec3 air(vec3 d,float u){
     (corona+disc*.652)*(1.-rainCloud)*(.801+.199*(1.-volume.r));
   return color;
 }
+`
+export const skyFunctions=airGLSL+/*glsl*/`
 vec3 mountain(vec3 d,float u,float angle,vec3 sky){
   float ua=u+rangeShift*itau;
   float cosSun=sunShaft(d);

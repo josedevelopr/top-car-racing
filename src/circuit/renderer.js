@@ -1,10 +1,19 @@
-// Mundo de circuito: calzada, terreno, mar y decorado propios, con los autos,
-// las cámaras y los efectos de STRADA. Cumple la misma interfaz que renderer.js.
-//
-// Dos tipos de material conviven en el lienzo. Los del circuito son PBR y three
-// les aplica tonemapping y sRGB; los de los autos ya escriben el color final.
+// Mundo de circuito sobre la cadena de imagen de STRADA: la misma luz, sombras
+// del sol, reflejos, TAA y lente que Passo Sera. Terreno, mar, calzada, roca,
+// vegetación y estructuras salen del paquete de mapa. Cumple la misma interfaz
+// que renderer.js.
 import * as T from 'three'
-import {LightRig,common,fetchMaps} from '../light.js'
+import {LightRig,common,surfaceFiles,fetchMaps,snapShadow} from '../light.js'
+import {boscoData} from '../bosco.js'
+import {ondaData} from '../onda.js'
+import {habitatData} from '../nature.js'
+import {plantMaterials} from '../vegetation.js'
+import {surfaceMaterials} from '../surface.js'
+import {SoilView} from '../soil-view.js'
+import {SunCache} from '../sun-cache.js'
+import {Optics} from '../optics.js'
+import {PhotoLens} from '../lens.js'
+import {outputExtent} from '../reconstruct.js'
 import {Motor,vehicleData,lineup} from '../motor.js'
 import {shellOf} from '../cars/registry.js'
 import {fetchFleet} from '../fleet.js'
@@ -18,59 +27,39 @@ import {setCoat} from '../patina.js'
 import {Glance} from '../glance.js'
 import {chaseCamera} from '../chase-camera.js'
 import {syncTraffic} from '../car-views.js'
-import {profiles,renderPixelCap,screenScale} from '../fidelity.js'
+import {profiles,renderPixelCap,screenScale,effectPlan} from '../fidelity.js'
 import {handheld} from '../surface-images.js'
-import {gridPosition,raceGrid} from '../race.js'
-import {activeMap} from '../maps/registry.js'
 import {roadPoint,heading,grade,bank,crown} from '../route.js'
-import {Track} from './track.js'
-import {buildTrackMesh} from './world/index.js'
-import {loadEnvironment} from './environment.js'
-import {ContactShadows} from './contact-shadow.js'
+import {map} from './frame.js'
+import {circuitTextures} from './textures.js'
+import {circuitMaterials} from './materials.js'
+import {buildTerrain} from './terrain.js'
+import {circuitSky} from './sky.js'
+import {buildRoad} from './road.js'
+import {buildBarriers,wireTexture} from './barriers.js'
+import {buildSigns,signAtlas} from './signs.js'
+import {buildRocks} from './rocks.js'
+import {buildFlora} from './flora.js'
+import {buildStructures} from './structures.js'
 
-// El sol del HDRI está casi en el horizonte: a esa altura la calzada no recibe
-// luz directa ni se ven las sombras. Se conserva su rumbo y se levanta la luz.
-const lowestSun=28*Math.PI/180
-function raised(sun){
-  const rise=Math.max(sun.y,Math.sin(lowestSun))
-  const flat=Math.sqrt(1-rise*rise)/Math.hypot(sun.x,sun.z)
-  return new T.Vector3(sun.x*flat,rise,sun.z*flat)
+function target(width,height,depth=false){
+  return new T.WebGLRenderTarget(width,height,{
+    generateMipmaps:false,minFilter:T.LinearFilter,depthBuffer:true,
+    depthTexture:depth?new T.DepthTexture(width,height,T.UnsignedIntType):null
+  })
 }
-// El cielo HDRI es de tarde: la luz de los autos se iguala a él.
-const keyLight=[1.12,.88,.64],bounce=[.47,.47,.52]
-// Matriz que deja todo fuera del mapa de sombras de STRADA: el auto queda
-// iluminado. Su sombra en el suelo la proyecta el sol de three.
-const unshadowed=new T.Matrix4().set(0,0,0,0, 0,0,0,0, 0,0,0,2, 0,0,0,1)
-
-const probeVertex=/*glsl*/`
-varying vec3 way;
-void main(){way=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
-// El mismo ACES + sRGB que three aplica en pantalla, para que los reflejos de
-// la pintura vean el mundo con los colores que se ven.
-const probeFragment=/*glsl*/`
-uniform samplerCube world;
-uniform float exposure;
-varying vec3 way;
-vec3 fit(vec3 v){return (v*(v+.0245786)-.000090537)/(v*(.983729*v+.432951)+.238081);}
-void main(){
-  const mat3 into=mat3(.59719,.076,.0284, .35458,.90834,.13383, .04823,.01566,.83777);
-  const mat3 back=mat3(1.60475,-.10208,-.00327, -.53108,1.10813,-.07276, -.07367,-.00605,1.07602);
-  vec3 c=textureCube(world,normalize(way)).rgb*exposure/.6;
-  c=clamp(back*fit(into*c),0.,1.);
-  gl_FragColor=vec4(mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)),1.);
-}`
+// Tarde clara en la costa: el sol del mapa fija rumbo y altura.
+const keyLight=[1.4,1.2,.9],bounce=[.56,.61,.69],mist=[.72,.83,.91]
 
 export class CircuitRenderer{
   constructor(canvas,report){
     this.canvas=canvas
     this.report=report
-    this.r=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false,stencil:false})
+    this.r=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false,stencil:false})
     this.r.info.autoReset=false
-    this.r.toneMapping=T.ACESFilmicToneMapping
-    this.r.toneMappingExposure=.95
-    this.r.shadowMap.enabled=true
-    this.r.shadowMap.type=T.PCFShadowMap
+    this.r.setClearColor(0x8fb4cc)
     this.scene=new T.Scene()
+    this.scene.matrixWorldAutoUpdate=false
     this.camera=new T.PerspectiveCamera(51,1.77,.222,6600)
     for(let layer=1;layer<=7;layer++)this.camera.layers.enable(layer)
     this.camera.layers.enable(9)
@@ -78,21 +67,29 @@ export class CircuitRenderer{
     this.scale=1;this.mirrorScale=.712;this.adaptive=false
     this.camIndex=0;this.motion=true;this.frame=0
     this.look=new Glance()
+    this.lens=new PhotoLens()
+    this.lightMark=-Infinity;this.probeMark=-Infinity;this.nextFace=0
     this.data={};this.garage=new Map();this.partners=new Map();this.models=new Map()
     this.leaves={reset(){}}
   }
 
-  async prepare(index=0){
+  async prepare(){
     this.handheld=handheld(globalThis.matchMedia?.('(pointer:coarse)').matches,this.canvas.clientWidth,this.canvas.clientHeight)
-    const surfaces=['weather','chip','fields','beads']
+    const names=[...surfaceFiles,'botany.webp']
     let count=0
-    const step=value=>{this.report?.(Math.min(1,++count/8));return value}
-    const [maps,data,lite,sky]=await Promise.all([
-      fetchMaps(surfaces).then(step),
-      vehicleData(0).then(step),
-      fetchFleet(vehicleData).then(step),
-      loadEnvironment(this.r,this.scene,'victoria_sunset_2k.hdr').then(step)
+    const notify=()=>this.report?.(Math.min(1,++count/(names.length+20)))
+    const then=value=>{notify();return value}
+    const [maps,data,habitat,lite,loam,windTable,photos]=await Promise.all([
+      fetchMaps(names,notify),
+      vehicleData(0).then(then),
+      habitatData().then(then),
+      fetchFleet(vehicleData).then(then),
+      boscoData().then(then),
+      ondaData().then(then),
+      circuitTextures(notify)
     ])
+    Object.assign(maps,photos,{bosco:{value:loam},onda:{value:windTable},
+      wire:{value:wireTexture()},atlas:{value:signAtlas()}})
     this.data[0]=data
     this.trafficData=lite
     this.trafficPool=new Map()
@@ -102,52 +99,57 @@ export class CircuitRenderer{
 
     this.rig=new LightRig(maps)
     this.u=this.rig.u
-    this.u.shadeVP.value.copy(unshadowed)
-    this.u.shadeLastVP.value.copy(unshadowed)
-    this.u.sight.value=1800
-    // Aun así el muestreador de sombra necesita una textura de profundidad.
-    const depth=new T.DepthTexture(2,2,T.UnsignedIntType)
-    depth.compareFunction=T.LessEqualCompare
-    const blank=new T.WebGLRenderTarget(2,2,{depthTexture:depth})
-    this.r.setRenderTarget(blank);this.r.clear();this.r.setRenderTarget(null)
-    this.u.shadeDepth.value=this.u.shadeLast.value=depth
-    this.sunDir=raised(sky.sun)
-    this.haze=sky.haze.clone().convertLinearToSRGB()
+    this.soil=new SoilView(this.u)
+    this.u.sight.value=2400
     this.light()
+    this.materials=circuitMaterials(this.u,{})
+    this.materials.hard=surfaceMaterials(this.u).hard
+    this.plants=plantMaterials(this.u)
 
-    this.sun=new T.DirectionalLight('#ffe0b0',3.4)
-    this.sunOffset=this.sunDir.clone().multiplyScalar(160)
-    this.sun.castShadow=true
-    const shadow=this.sun.shadow
-    shadow.mapSize.setScalar(this.handheld?1024:2048)
-    Object.assign(shadow.camera,{near:1,far:420,left:-80,right:80,top:80,bottom:-80})
-    shadow.bias=-.0004;shadow.normalBias=.05
-    this.scene.add(this.sun,this.sun.target,new T.HemisphereLight('#cfe8ff','#3d5a3a',.3))
-
-    // Las casillas pintadas son las de la carrera: rivales y, al fondo, tú.
-    const grid=Array.from({length:raceGrid.length+1},(_,i)=>gridPosition(i)).map(({d,l})=>({s:d,d:-l}))
-    this.world=buildTrackMesh(new Track(activeMap.circuit,{grid}),{shortcuts:false})
-    // Árboles, público y demás detalle repetido no se ven en la pintura.
-    this.world.traverse(o=>{if(o.isInstancedMesh)o.layers.set(1)})
-    this.scene.add(this.world)
-    step()
+    this.buildWorld(habitat)
+    notify()
 
     this.rival=new Rival(this.scene,lite)
-    this.contact=new ContactShadows(this.scene)
     this.trails=new ContactTrails(this.scene,this.u)
     this.crashes=new CrashFX(this.scene,this.u)
     this.u.crashLight={value:this.crashes.heat}
-    const [cockpit,lampGlass]=await Promise.all([loadCockpit(this.u).then(step),loadLampGlass(this.u).then(step)])
+    const [cockpit,lampGlass]=await Promise.all([loadCockpit(this.u).then(then),loadLampGlass(this.u).then(then)])
     this.cockpit=cockpit
     this.lampGlass=lampGlass
     this.scene.add(cockpit.root,lampGlass.root)
 
-    this.setupProbe()
+    this.shadowCamera=new T.OrthographicCamera(-55,55,33,-33,1,238)
+    this.sunCache=new SunCache()
+    this.shadowDepth=new T.MeshDepthMaterial({side:T.DoubleSide})
+    this.shadowDepth.colorWrite=false
+    this.cubeTarget=new T.WebGLCubeRenderTarget(256,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+    this.cubeCam=new T.CubeCamera(.11,2600,this.cubeTarget)
+    this.cubeCam.layers.enable(1)
+    this.cubeCam.layers.enable(3)
+    this.u.probe.value=this.cubeTarget.texture
+
     await this.changeCar(0)
+    this.mainTarget=target(1,1,true)
+    this.optics=new Optics(this.mainTarget,this.u)
     this.resize()
-    this.follow(roadPoint(0))
-    this.capture(0)
-    step()
+    notify()
+  }
+
+  buildWorld(habitat){
+    const {scenery}=map,materials=this.materials
+    const terrain=buildTerrain(materials.ground,scenery)
+    this.terrain=terrain
+    this.sky=circuitSky(this.u,terrain.shore,scenery.headlands??[])
+    const rocks=buildRocks(this.plants.rock,terrain,scenery,habitat)
+    this.flora=buildFlora({materials,plants:this.plants,habitat,terrain,scenery,tops:rocks.tops,u:this.u})
+    const world=new T.Group()
+    world.name=map.title
+    world.add(terrain.group,buildRoad(materials,scenery),buildBarriers(materials,scenery),
+      buildSigns(materials,scenery),buildStructures(materials,terrain,scenery),rocks.group,this.flora.group)
+    world.updateMatrixWorld(true)
+    world.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false})
+    this.world=world
+    this.scene.add(world,this.sky)
   }
 
   model(id){
@@ -169,7 +171,8 @@ export class CircuitRenderer{
     let car=this.garage.get(shell)
     if(!car){
       car=new Motor(this.data[shell],this.u,common,tint,this.data[0])
-      car.traverse(o=>{o.layers.set(2);o.castShadow=true})
+      car.traverse(o=>o.layers.set(2))
+      car.renderOrder=-40
       this.garage.set(shell,car)
     }
     this.car=car
@@ -179,60 +182,30 @@ export class CircuitRenderer{
     this.force=true
   }
 
-  setupProbe(){
-    this.probeSource=new T.WebGLCubeRenderTarget(128,{type:T.HalfFloatType})
-    this.probeCamera=new T.CubeCamera(.5,3000,this.probeSource)
-    this.probe=new T.WebGLCubeRenderTarget(256,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
-    this.probeOut=new T.CubeCamera(.1,30,this.probe)
-    this.probeScene=new T.Scene()
-    this.probeScene.add(new T.Mesh(new T.BoxGeometry(10,10,10),new T.ShaderMaterial({
-      side:T.BackSide,vertexShader:probeVertex,fragmentShader:probeFragment,
-      uniforms:{world:{value:this.probeSource.texture},exposure:{value:this.r.toneMappingExposure}}
-    })))
-    this.u.probe.value=this.probe.texture
-    this.probeCamera.coordinateSystem=this.r.coordinateSystem
-    this.probeCamera.updateCoordinateSystem()
-    this.probeFace=6
-  }
-  // Lo que refleja la carrocería: el circuito visto desde donde va el auto. Las
-  // seis caras se reparten en varios cuadros para que no haya tirones; los autos
-  // están en otras capas y no entran.
-  capture(d,faces=6){
-    if(this.probeFace>=6){
-      this.probeCamera.position.copy(roadPoint(d,0,1.3))
-      this.probeCamera.updateMatrixWorld()
-      this.probeMark=d
-      this.probeFace=0
-    }
-    const shadows=this.r.shadowMap,auto=shadows.autoUpdate
-    if(this.sun.shadow.map)shadows.autoUpdate=false
-    for(;faces>0&&this.probeFace<6;faces--,this.probeFace++){
-      this.r.setRenderTarget(this.probeSource,this.probeFace)
-      this.r.render(this.scene,this.probeCamera.children[this.probeFace])
-    }
-    this.r.setRenderTarget(null)
-    shadows.autoUpdate=auto
-    if(this.probeFace===6)this.probeOut.update(this.r,this.probeScene)
-  }
-
+  // El rig calcula lluvia y relojes; la luz la fija el sol del circuito.
   light(){
-    const u=this.u
-    u.sun.value.copy(this.sunDir)
+    const u=this.u,{azimuth,elevation}=map.scenery.sun
+    u.sun.value.set(Math.sin(azimuth)*Math.cos(elevation),Math.sin(elevation),-Math.cos(azimuth)*Math.cos(elevation))
     u.keyLight.value.fromArray(keyLight)
     u.bounce.value.fromArray(bounce)
-    u.mist.value.set(this.haze.r,this.haze.g,this.haze.b)
+    u.mist.value.fromArray(mist)
     u.dusk.value=0
-  }
-  // El volumen de sombra del sol acompaña al auto.
-  follow(point){
-    this.sun.target.position.copy(point)
-    this.sun.position.copy(point).add(this.sunOffset)
+    u.forest.value=0
+    u.under.value=0
   }
 
   setFidelity(view,scale,mirrorScale,adaptive=false){
+    if(view!==this.view||!adaptive&&this.adaptive&&this.sunCache.resolution!==view.shadow)this.force=true
     this.view=view;this.scale=scale;this.mirrorScale=mirrorScale;this.adaptive=adaptive
+    const {paint,atlas}=effectPlan(view,scale,adaptive)
+    this.sunCache.resolution=atlas
+    if(this.cubeTarget.width!==paint){
+      this.cubeTarget.setSize(paint,paint)
+      this.probeMark=-Infinity
+    }
     this.resize()
   }
+
   resize(exportPixels=0){
     const width=Math.max(2,this.canvas.clientWidth),height=Math.max(2,this.canvas.clientHeight)
     const factor=exportPixels?Math.min(4096/Math.max(width,height),Math.sqrt(exportPixels/(width*height))):
@@ -240,7 +213,12 @@ export class CircuitRenderer{
     const w=Math.max(2,Math.round(width*factor)),h=Math.max(2,Math.round(height*factor))
     this.camera.aspect=width/height
     this.camera.updateProjectionMatrix()
-    if(this.canvas.width!==w||this.canvas.height!==h)this.r.setSize(w,h,false)
+    if(!this.optics)return
+    const reconstruct=this.adaptive&&this.view!==profiles[1]&&!exportPixels
+    const [outW,outH]=outputExtent(w,h,width,height,devicePixelRatio,reconstruct)
+    if(this.canvas.width!==outW||this.canvas.height!==outH)this.r.setSize(outW,outH,false)
+    this.mainTarget.setSize(w,h)
+    this.optics.resize(w,h,effectPlan(this.view,this.scale,this.adaptive,exportPixels).detail,outW,outH)
   }
 
   updateCar(s,shutter=false){
@@ -258,44 +236,135 @@ export class CircuitRenderer{
     u.brakePower.value=brake;u.lampsOn.value=light
   }
 
+  // Sombra estática del sol: un atlas que sigue al auto, como en la carretera.
+  shadow(plan){
+    const u=this.u,c=this.shadowCamera
+    this.shadowTex=plan.target
+    if(plan.first){
+      const center=roadPoint(plan.anchor+28,0,3.8)
+      c.position.copy(center).addScaledVector(u.sun.value,116)
+      c.lookAt(center);c.updateMatrixWorld()
+      snapShadow(c,this.shadowTex.width,this.shadowTex.height)
+      plan.vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)
+    }
+    const old=this.scene.overrideMaterial,now=u.clock.value
+    this.scene.overrideMaterial=this.shadowDepth
+    this.sky.visible=false
+    u.clock.value=plan.phase
+    this.r.setRenderTarget(this.shadowTex)
+    c.layers.set(0)
+    this.r.render(this.scene,c)
+    c.layers.set(3)
+    this.scene.overrideMaterial=this.plants.depth
+    this.r.autoClear=false
+    this.r.render(this.scene,c)
+    this.r.autoClear=true
+    u.clock.value=now
+    this.scene.overrideMaterial=old
+    this.sky.visible=true
+    if(plan.complete(u))this.lightMark=plan.anchor
+  }
+
+  // Lo que refleja la carrocería: el circuito visto desde el auto. Una cara por
+  // cuadro salvo en los cortes, para que no haya tirones.
+  reflections(all){
+    const u=this.u,cube=this.cubeCam,odometer=u.odometer.value
+    cube.position.copy(this.car.position);cube.position.y+=1.224
+    u.passId.value=2
+    u.odometer.value=0
+    if(all){
+      cube.update(this.r,this.scene)
+      this.nextFace=0
+    }else{
+      const k=[2,4,0,5,2,1,4,3][this.nextFace]
+      cube.updateMatrixWorld()
+      this.r.setRenderTarget(this.cubeTarget,k)
+      this.r.render(this.scene,cube.children[k])
+      this.nextFace=(this.nextFace+1)%8
+    }
+    this.r.setRenderTarget(null)
+    u.passId.value=0
+    u.odometer.value=odometer
+  }
+
   async warm(progress){
-    progress?.(.2,'Preparing the circuit')
-    await this.r.compileAsync(this.scene,this.camera)
+    progress?.(.1,'Preparing the circuit')
+    this.r.setRenderTarget(this.mainTarget)
+    const linked=this.r.compileAsync(this.scene,this.camera)
+    this.r.setRenderTarget(null)
+    await linked
+    progress?.(.7,'Lighting the coast')
+    // Sombra y reflejos enlazan sus propios programas.
+    this.car.position.copy(roadPoint(map.grid.front-20,0,.009))
+    this.car.updateMatrixWorld()
+    this.u.playerPos.value.copy(this.car.position)
+    this.flora.update(this.car.position)
+    this.scene.updateMatrixWorld()
+    const request=this.sunCache.begin(0,-Infinity,this.scale,0,true,true)
+    if(request)this.shadow(request)
+    this.reflections(true)
+    this.force=true
     progress?.(1,'Circuit ready')
   }
 
-  render(){this.r.render(this.scene,this.camera)}
   // Las muestras de reposo y de Foto repiten la misma imagen.
-  refine(){
+  refine(s,sample){
     this.r.info.reset()
-    this.render()
+    this.lens.sample(this.camera,sample)
+    if(this.cockpit.root.visible&&this.lens.radius)this.cockpit.moveEye(this.camera)
+    this.u.eyePos.value.copy(this.camera.position)
+    this.optics.expose(this.camera,this.car,s.time,false,true,false,sample,this.lens)
+    this.r.setRenderTarget(this.mainTarget)
+    this.r.render(this.scene,this.camera)
+    this.optics.finish(this.r)
   }
+
   draw(s,time,orbit,still=false){
     this.r.info.reset()
     const d=s.d
     this.rig.update(d,time)
     this.light()
+    this.u.timedRun.value=Number(!!(s.racing||s.competing))
     const shutter=this.motion&&!still&&!orbit
     this.updateCar(s,shutter)
+    this.cockpit.depthEnabled=this.adaptive&&!still&&!orbit
     chaseCamera(this,s,orbit)
+    this.u.eyePos.value.copy(this.camera.position)
+    this.lens.set(this.camera,this.car,orbit,this.cockpit)
     syncTraffic(this,s,orbit,shutter)
     this.rival.update(s,orbit,this.look.rear)
-    this.contact.update([this.car,...this.trafficPool.values()])
     this.trails.update(s,this.car,this.trafficPool)
     this.crashes.update(s,this.car,this.trafficLookup)
     this.lampGlass.update(this.car,s,!this.cockpit.root.visible&&!this.crashes.player?.damaged)
     collectLamps(this.u.lampOutput.value,this.car,this.localCars)
-    this.world.userData.tick(time)
-    this.follow(this.car.position)
-    if(this.force){this.probeFace=6;this.capture(d)}
-    else if(this.probeFace<6||Math.abs(this.probeMark-d)>150)this.capture(d,1)
+    this.flora.update(orbit?this.camera.position:this.car.position)
     this.scene.updateMatrixWorld()
-    if(this.cockpit.root.visible){
-      this.cockpit.reflect(this.r,this.scene,s,this.car,this.force)
-      this.cockpit.sunMap.update(this.r,1024,!!orbit,this.force)
+    const request=this.sunCache.begin(d,this.lightMark,this.scale,this.u.clock.value,this.force,still||!!orbit)
+    this.sunCache.advance(this.u,d,this.u.clock.value,!!request)
+    if(request)this.shadow(request)
+    const reframe=this.force||this.prevView!==this.camIndex||!!orbit!==this.hadOrbit||
+      this.look.cut||this.incident!==this.wasIncident||this.camIndex>=2&&this.look.enabled!==this.wasLooking
+    if(this.force||Math.abs(this.probeMark-d)>30){
+      this.reflections(true)
+      this.probeMark=d
+    }else if(Math.abs(this.probeMark-d)>.6){
+      this.reflections(false)
+      this.probeMark=d
     }
-    this.render()
+    this.hadOrbit=!!orbit
+    this.wasLooking=this.look.enabled
+    this.wasIncident=this.incident
+    if(this.cockpit.root.visible){
+      this.cockpit.reflect(this.r,this.scene,s,this.car,reframe)
+      const sunWidth=this.view.shadow||this.shadowTex?.width||0
+      this.cockpit.sunMap.update(this.r,sunWidth,!!orbit,reframe)
+    }
+    this.optics.expose(this.camera,this.car,time,reframe,still||!!orbit||time===0,this.motion,0,this.lens)
+    this.prevView=this.camIndex
     this.force=false
+    this.r.setRenderTarget(this.mainTarget)
+    this.r.render(this.scene,this.camera)
+    this.optics.finish(this.r)
     this.frame++
   }
 }

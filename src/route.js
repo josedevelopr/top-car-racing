@@ -55,7 +55,9 @@ export function noise(x,z){
   const k=i+j*9311
   return mix(mix(hash(k),hash(k+1),fx),mix(hash(k+9311),hash(k+9312),fx),fz)
 }
-export const stageAt=d=>clamp(Math.floor(d/STAGE),0,sections.length-1)
+// En circuitos la línea de meta puede estar unos metros por delante de la salida.
+export const LINE=map.line??0
+export const stageAt=d=>clamp(Math.floor((d-LINE)/STAGE),0,sections.length-1)
 export function timeStr(t){
   if(!(t>=0)||!Number.isFinite(t))return '–:––.–––'
   const ms=Math.floor(t*1000+1e-6)

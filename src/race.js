@@ -3,6 +3,7 @@ import {damp,resetChassis,setRatio,stepChassis,suspension} from './chassis.js'
 import {barrierContact,vehicleContact} from './contact.js'
 import {lineup,paint} from './motor.js'
 import {shellOf} from './cars/registry.js'
+import {activeMap} from './maps/registry.js'
 import {LENGTH,clamp,curve,smooth} from './route.js'
 
 const {abs,cos,sin,max,min,sign,sqrt}=Math
@@ -16,7 +17,15 @@ export const raceGrid=[
 ]
 
 // Grid slot i. Rivals take the first five; the player starts in the sixth.
-export const gridPosition=i=>({d:(2-(i>>1))*17.5,l:(i%2?1:-1)*1.67})
+// A circuit declares its own grid: rows of `columns` cars behind the line.
+// Within a row the columns fill outside-in, so the sixth car of a three-wide
+// grid starts in the middle of the second row.
+export function gridPosition(i){
+  const grid=activeMap.grid
+  if(!grid)return {d:(2-(i>>1))*17.5,l:(i%2?1:-1)*1.67}
+  const order=[0,2,1],row=Math.floor(i/grid.columns),column=grid.columns===3?order[i%3]:i%grid.columns
+  return {d:grid.front-row*grid.spacing,l:(column-(grid.columns-1)/2)*grid.lateral}
+}
 
 // Reaction time in s, throttle limit, cornering and braking acceleration
 // in m/s², terminal speed in m/s. Pace depends only on the driver, road,

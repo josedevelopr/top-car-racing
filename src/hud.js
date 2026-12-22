@@ -4,7 +4,7 @@ import {tyreMessage} from './casing.js'
 import {touchLayout,setTouch} from './touch.js'
 import {Chart} from './chart.js'
 import {timeToRepair} from './incident.js'
-import {clamp,sections,stageAt,STAGE,LENGTH,finishName,timeStr} from './route.js'
+import {clamp,sections,stageAt,STAGE,LENGTH,LINE,finishName,timeStr} from './route.js'
 import {outlinedSpeed,dial,startAngle,sweep} from './instruments.js'
 import {compass} from './navigation.js'
 export {dial}
@@ -113,7 +113,7 @@ export class HUD{
   }
   update(s,now,fps){
     const section=stageAt(s.d)
-    const dest=Math.min(LENGTH,(section+1)*STAGE)
+    const dest=Math.min(LENGTH,(section+1)*STAGE+LINE)
     const v=s.kmh*(this.imperial?.621371:1)
     const racing=s.competing&&s.race
     if(this.current!==section||this.mode!==s.mode){
@@ -137,7 +137,7 @@ export class HUD{
       if(!this.compact&&!onDash)this.drawMap(s,dest)
       this.nextMap=now+48
       text($('remain'),lengthLabel(dest-s.d,this.imperial))
-      $('progress').style.transform='scaleX('+clamp((s.d-section*STAGE)/STAGE,.01,1)+')'
+      $('progress').style.transform='scaleX('+clamp((s.d-section*STAGE-LINE)/STAGE,.01,1)+')'
       if(!$('fps').hidden)text($('fps'),fps>0?Math.round(fps)+' FPS':'— FPS')
     }
     if(racing){

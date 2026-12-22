@@ -3,11 +3,11 @@ import {stepCoat} from './patina.js'
 import {RailHistory} from './rails.js'
 import {resetRide} from './ride.js'
 import {lineup} from './motor.js'
-import {clamp,heading,stageAt,STAGE,LENGTH} from './route.js'
+import {clamp,heading,stageAt,STAGE,LENGTH,LINE} from './route.js'
 import {setup,resetChassis,setRatio,stepChassis,suspension} from './chassis.js'
 import {barrierContact,vehicleContact,mechanicalDamage,WRECK_DELTA_V} from './contact.js'
 import {resetTraffic,updateTraffic,cruiseControls} from './traffic.js'
-import {scoreRace} from './race.js'
+import {scoreRace,gridPosition,raceGrid} from './race.js'
 
 const {abs,ceil,cos,exp,max,min,sin}=Math
 export const TICK=1/120
@@ -67,12 +67,12 @@ export class Drive {
   }
   reset(distance=0,mode=this.mode){
     if(mode!=='pair')this.pair=null
-    const d=mode==='race'?0:clamp(distance,0,LENGTH)
+    const d=mode==='race'?gridPosition(raceGrid.length).d:clamp(distance,0,LENGTH)
     this.hitHistory.clear()
     this.rails=new RailHistory()
     Object.assign(this,{mode,d,l:1.38,time:0,idle:0,penalty:0,runTime:0,peak:0,
       started:false,finished:false,sector:stageAt(d),entry:d,passes:0,
-      sectorTimes:[],sectorPeaks:[],legPeak:0,lastGate:0,autopilot:false,valid:d===0,prevHeading:heading(d)})
+      sectorTimes:[],sectorPeaks:[],legPeak:0,lastGate:0,autopilot:false,valid:mode==='race'||d===0,prevHeading:heading(d)})
     if(this.weather!=null)climate(this,this.weather,d)
     resetChassis(this)
     resetTraffic(this,d)
@@ -255,7 +255,7 @@ export class Drive {
     this.peak=max(this.peak,this.kmh)
     this.legPeak=max(this.legPeak,this.kmh)
     this.prevHeading=heading(this.d)
-    if(!this.wrecked&&this.d>=min(LENGTH,(this.sector+1)*STAGE)){
+    if(!this.wrecked&&this.d>=min(LENGTH,(this.sector+1)*STAGE+LINE)){
       const split=this.timing-this.lastGate
       this.sectorTimes.push(split)
       this.sectorPeaks.push(this.legPeak)

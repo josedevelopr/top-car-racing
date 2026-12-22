@@ -5,7 +5,8 @@ import pacificCoast from './pacific-coast.js'
 export function validateMap(map){
   const fail=why=>{throw Error('Map '+map.id+': '+why)}
   if(!map.id||!(map.length>0)||!(map.stage>0))fail('missing id, length or stage')
-  if(map.sections.length*map.stage!==map.length)fail('sections must cover the whole length')
+  // `line` adelanta la meta respecto a la salida: la parrilla queda detrás.
+  if(map.sections.length*map.stage+(map.line??0)!==map.length)fail('sections must cover the whole length')
   for(const key of ['elevation','sections','tunnels','bridges','towns','creeks','forests'])
     if(!Array.isArray(map[key]))fail('missing '+key)
   for(const key of ['elevation'])
