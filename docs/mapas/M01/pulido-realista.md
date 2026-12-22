@@ -28,8 +28,8 @@ ilusión; **P1** = se ve al pasar cerca; **P2** = atmósfera y remate.
 |---|---|---|---|---|---|
 | 1 | Contacto/AO al pie de estructuras y props | Boxes, tribunas, camiones, bidones y postes flotan: sin sombra de contacto ni salpicadura | Manchas de contacto (material `skid`) bajo garajes, carpas, camiones, coches, tribunas, miradores, comisarios, bidones, farolas, pérgola y postes de señal; zócalo salpicado en garajes y bloques | ~40 manchas, 1 draw call por sección | **Hecho (ronda 1)** |
 | 2 | Contacto al pie de barreras | Guardarraíl, bloques, muros y neumáticos sin oscurecimiento en la base | Franja de contacto continua bajo cada cierre + banda de salpicadura en bloques/muros | 1 draw call por sección | **Hecho (ronda 1)** |
-| 3 | Modelos «cubo»: aristas vivas de 90° | Toda pieza grande es una caja con cantos perfectos; ningún objeto real los tiene | Sustituir por modelos gratuitos validados (ver sección propia); no generar por código | Según modelo | **En espera de elección de Jose** |
-| 4 | Personas de cajas | Público de cajas con cabeza icosaédrica, estático y uniforme | Modelos gratuitos de personas con poses sentado/de pie, instanciados; no generar por código | Según pack | **En espera de elección de Jose** |
+| 3 | Modelos «cubo»: aristas vivas de 90° | Toda pieza grande es una caja con cantos perfectos; ningún objeto real los tiene | Sustituir por modelos gratuitos validados (ver sección propia); no generar por código | Pack 1,84 MB + atlas 0,31 MB | **Hecho (ronda 2)** |
+| 4 | Personas de cajas | Público de cajas con cabeza icosaédrica, estático y uniforme | Modelos gratuitos de personas con poses sentado/de pie, instanciados; no generar por código | 340–500 tris/persona instanciada | **Hecho (ronda 2)** |
 | 5 | Bordes asfalto–piano–arcén | Corte limpio entre calzada y arcén | Gravilla/arena arrastrada, línea oscura de contacto y hierba asomando en el shader de calzada | Solo shader | **Hecho (ronda 1)** |
 | 6 | Superficies planas perfectas | Hormigón y chapa sin relieve ni suciedad (el comentario de salpicaduras no se aplicaba) | Normal de hormigón perturbando el sólido, churretones verticales y polvo en caras horizontales | Solo shader | **Hecho (ronda 1)** |
 
@@ -37,22 +37,22 @@ ilusión; **P1** = se ve al pasar cerca; **P2** = atmósfera y remate.
 
 | # | Sistema | Punto a mejorar | Costo estimado | Estado |
 |---|---|---|---|---|
-| 7 | Boxes | Marco de boca, interior legible, reflejo en cristal, bajante, climatización | Modelo gratuito o híbrido | En espera de validación |
-| 8 | Boxes | Persiana con lamas y guías laterales, juntas de chapa en fachada, números de box grandes | Bajo | Pendiente |
-| 9 | Tribunas | Asientos y cubierta creíbles | Modelo gratuito o híbrido (asientos instanciados) | En espera de validación |
-| 10 | Tribunas | Escaleras con barandilla entre sectores, vomitorios, lonas laterales, pantalla con vuelta real | Medio | Pendiente |
-| 11 | Camiones | Semirremolque y cabina creíbles de fondo | Modelo gratuito | En espera de validación |
-| 12 | Coches aparcados | Coches genéricos creíbles de fondo | Modelo gratuito | En espera de validación |
-| 13 | Coches aparcados | Variedad de siluetas y colores sin marcas reales | Modelos gratuitos | En espera de validación |
-| 14 | Neumáticos | Perfil real (banda/hombro/flanco) | Modelo gratuito o híbrido | En espera de validación |
-| 15 | Neumáticos | Pintura descascarada y variación por pila (hoy color uniforme por instancia) | Bajo: tono por vértice con ruido | Pendiente |
+| 7 | Boxes | Marco de boca, interior legible, reflejo en cristal, bajante, climatización | Modelo gratuito o híbrido | **Hecho (ronda 2):** Pit Garage Block vinish por bahías, re-material hormigón CC0 |
+| 8 | Boxes | Persiana con lamas y guías laterales, juntas de chapa en fachada, números de box grandes | Bajo | Parcial (ronda 2): puertas/cristal del modelo y carteles de equipo; sin persiana |
+| 9 | Tribunas | Asientos y cubierta creíbles | Modelo gratuito o híbrido (asientos instanciados) | **Hecho (ronda 2):** Covered Race Grandstand vinish híbrida; gradas pequeñas procedurales con público kkyqr |
+| 10 | Tribunas | Escaleras con barandilla entre sectores, vomitorios, lonas laterales, pantalla con vuelta real | Medio | Pendiente (pasillo central libre de público en la principal) |
+| 11 | Camiones | Semirremolque y cabina creíbles de fondo | Modelo gratuito | **Hecho (ronda 2):** Dry Van/Curtainside + Luton vinish con librea propia tras boxes |
+| 12 | Coches aparcados | Coches genéricos creíbles de fondo | Modelo gratuito | **Hecho (ronda 2):** 3 coches vinish diezmados + Covered Car CC0 |
+| 13 | Coches aparcados | Variedad de siluetas y colores sin marcas reales | Modelos gratuitos | **Hecho (ronda 2):** 4 siluetas, pintura por instancia, sin placas |
+| 14 | Neumáticos | Perfil real (banda/hombro/flanco) | Modelo gratuito o híbrido | **Hecho (ronda 2)** en pilas de boxes/pit lane (Old Tyre CC0); muros de neumáticos de barrera siguen procedurales |
+| 15 | Neumáticos | Pintura descascarada y variación por pila (hoy color uniforme por instancia) | Bajo: tono por vértice con ruido | Parcial (ronda 2): textura escaneada CC0 con desgaste; sin variación por pila |
 | 16 | Guardarraíl | Reflectores rojo/blanco y tornillos en cada poste | Bajo; detalle menor sobre barrera existente | Pendiente |
 | 17 | Guardarraíl | Óxido leve en postes, terminales de extremo creíbles, variación de zinc por tramo | Bajo | Pendiente |
 | 18 | Señales | Marco perimetral, tornillos y suciedad en el atlas (el contacto en postes ya va en ronda 1) | Bajo | Pendiente |
 | 19 | Señales | Retrorreflectancia sutil al pasar, tipografía de marca propia | Bajo (shader/atlas) | Pendiente |
 | 20 | Mallas de protección | Revisar umbral alfa a distancia (riesgo de «velo») con capturas | Bajo | Pendiente |
-| 21 | Público | Banderas en mano, sombrillas en grada, niños (escala), parejas con pose compartida | Medio | Pendiente |
-| 22 | Comisarios | Chaleco con bandas reflectantes y bandera en mano | Bajo | Pendiente |
+| 21 | Público | Banderas en mano, sombrillas en grada, niños (escala), parejas con pose compartida | Medio | Pendiente (poses sentado/de pie/animando ya en ronda 2) |
+| 22 | Comisarios | Chaleco con bandas reflectantes y bandera en mano | Bajo | Parcial (ronda 2): comisario kkyqr con chaleco naranja; sin bandera en mano |
 | 23 | Vegetación | Especies tropicales: hoy 3 árboles templados teñidos; palmeras solo 3 variantes | Alto: pipeline de flora | Pendiente |
 | 24 | Vegetación | Transición LOD sin popping (dither/crossfade) y densidad por perfil gráfico | Medio | Pendiente |
 | 25 | Terreno | Microdetalle cercano: piedras, raíces, hojarasca, arena compactada; celda de 3,2 m se lee «inflada» en taludes | Medio-alto | Pendiente |
@@ -76,8 +76,14 @@ ilusión; **P1** = se ve al pasar cerca; **P2** = atmósfera y remate.
 
 Pedido de Jose: antes de generar por código camiones, personas, tribunas y
 estructuras, validar si pueden tomarse de modelos gratuitos. Verificado en la
-página de cada candidato; **no se descargó ni incorporó nada al repo**. Todo
-lo de esta sección queda **en espera de la elección de Jose**.
+página de cada candidato. **Jose aprobó la alternativa recomendada por
+categoría el 2026-12-22** y la ronda 2 la integró (ver «Rondas»): vehículos
+vinish.dev CC BY + Covered Car CC0, masa de público kkyqr CC0 con un avatar
+Rocketbox MIT sentado junto a boxes como prueba de estilo, tribuna/boxes
+híbridos vinish con re-material de hormigón CC0, carpa/pérgola vinish,
+bidones/neumáticos Poly Haven CC0 y guardarraíl/vallas procedurales.
+Créditos completos en `public/assets/CREDITS.md`; pipeline reproducible en
+`tools/m01-models/`.
 
 Conclusión: sí hay modelos gratuitos utilizables, pero no existe un pack
 CC0 realista y ligero que resuelva todo. La fuente dominante es
@@ -163,9 +169,21 @@ del stream, y registrar fecha/fuente de descarga.
   personas, tribunas y estructuras quedan en pausa hasta la validación de
   modelos gratuitos y la elección de Jose. Sin tocar trazado, física ni
   gálibo; el test de clearance sigue en verde.
-- **Ronda 2 recomendada:** elección de Jose sobre la validación de modelos
-  (vehículos vinish/Poly Haven, personas kkyqr vs Rocketbox, híbridos de
-  tribuna/boxes) y prototipo de instancing con los elegidos; evidencia con
-  capturas por sector + medición de rendimiento (28, 32).
+- **Ronda 2 (2026-12-22, esta rama):** alternativa aprobada por Jose
+  integrada. Pack horneado offline (`public/assets/m01/models/pack.bin`
+  1,84 MB + `atlas.webp` 0,31 MB, `src/circuit/models.js`): remolques Dry
+  Van/Curtainside y Luton vinish con librea por instancia tras boxes, 3
+  coches vinish diezmados/recoloreados + 2 Covered Car CC0, tribuna
+  principal Covered Race Grandstand y boxes Pit Garage Block híbridos
+  (geometría vinish, hormigón CC0 en el atlas), carpas Pop-Up Canopy y
+  pérgola Timber, bidones Barrel_01 (gris óxido, sin marca de peligro) y
+  pilas Old Tyre CC0 instanciados, público kkyqr CC0 con poses horneadas
+  (sentado/de pie/animando, comisarios con chaleco, mecánicos) y 1 avatar
+  Rocketbox MIT sentado sobre neumáticos junto a boxes. Sin pack se cae al
+  fondo procedural anterior. Presupuesto medido sobre el mundo montado:
+  Estructuras 171k→515k tris y 47→108 draw calls frente a ronda 1 (mundo
+  total +14 %; hay descarte por tesela/sección, así que no todo se dibuja
+  a la vez). Tests 411/411 con clearance sobre el pack real y build en
+  verde; sin captura en navegador real en esta pasada (las pide Jose).
 - **Ronda 3 recomendada:** vegetación tropical y LOD (23, 24) con presupuesto
   medido, y microdetalle de terreno cercano (25).

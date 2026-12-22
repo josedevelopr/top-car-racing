@@ -10,7 +10,7 @@ import {buildStructures} from './structures.js'
 import {buildRocks} from './rocks.js'
 import {buildFlora} from './flora.js'
 
-export function buildCircuitWorld({materials,plants,habitat,u}){
+export function buildCircuitWorld({materials,plants,habitat,u,models=null}){
   const {scenery}=map
   const terrain=buildTerrain(materials.ground,scenery)
   const rocks=buildRocks(plants.rock,terrain,scenery,habitat)
@@ -18,6 +18,6 @@ export function buildCircuitWorld({materials,plants,habitat,u}){
   const world=new T.Group()
   world.name=map.title
   world.add(terrain.group,buildRoad(materials,scenery),buildBarriers(materials,scenery),
-    buildSigns(materials,scenery),buildStructures(materials,terrain,scenery),rocks.group,flora.group)
+    buildSigns(materials,scenery),buildStructures(materials,terrain,scenery,models),rocks.group,flora.group)
   return {world,terrain,flora}
 }

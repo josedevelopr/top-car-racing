@@ -37,6 +37,7 @@ import {circuitSky} from './sky.js'
 import {wireTexture} from './barriers.js'
 import {signAtlas} from './signs.js'
 import {buildCircuitWorld} from './world.js'
+import {loadCircuitModels} from './models.js'
 
 function target(width,height,depth=false){
   return new T.WebGLRenderTarget(width,height,{
@@ -75,15 +76,17 @@ export class CircuitRenderer{
     let count=0
     const notify=()=>this.report?.(Math.min(1,++count/(names.length+20)))
     const then=value=>{notify();return value}
-    const [maps,data,habitat,lite,loam,windTable,photos]=await Promise.all([
+    const [maps,data,habitat,lite,loam,windTable,photos,models]=await Promise.all([
       fetchMaps(names,notify),
       vehicleData(0).then(then),
       habitatData().then(then),
       fetchFleet(vehicleData).then(then),
       boscoData().then(then),
       ondaData().then(then),
-      circuitTextures(notify)
+      circuitTextures(notify),
+      loadCircuitModels(notify)
     ])
+    this.circuitModels=models
     Object.assign(maps,photos,{bosco:{value:loam},onda:{value:windTable},
       wire:{value:wireTexture()},atlas:{value:signAtlas()}})
     this.data[0]=data
@@ -98,7 +101,7 @@ export class CircuitRenderer{
     this.soil=new SoilView(this.u)
     this.u.sight.value=2400
     this.light()
-    this.materials=circuitMaterials(this.u,{})
+    this.materials=circuitMaterials(this.u,models?{atlas:{value:models.atlas}}:{})
     this.materials.hard=surfaceMaterials(this.u).hard
     this.plants=plantMaterials(this.u)
 
@@ -132,7 +135,7 @@ export class CircuitRenderer{
   }
 
   buildWorld(habitat){
-    const {world,terrain,flora}=buildCircuitWorld({materials:this.materials,plants:this.plants,habitat,u:this.u})
+    const {world,terrain,flora}=buildCircuitWorld({materials:this.materials,plants:this.plants,habitat,u:this.u,models:this.circuitModels})
     this.terrain=terrain
     this.flora=flora
     this.sky=circuitSky(this.u,terrain.shore,map.scenery.headlands??[])

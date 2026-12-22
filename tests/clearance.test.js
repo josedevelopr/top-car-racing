@@ -11,6 +11,7 @@ globalThis.fetch=async path=>new Response(readFileSync(new URL('../public/'+Stri
 const T=await import('three')
 const {habitatData}=await import('../src/nature.js')
 const {buildCircuitWorld}=await import('../src/circuit/world.js')
+const {parseModelPack}=await import('../src/circuit/models.js')
 const {at,right,half,rail,lap,tilt,branches}=await import('../src/circuit/frame.js')
 
 const CLEAR=4.5 // gálibo: lo que pasa por encima no estorba
@@ -81,8 +82,12 @@ function mouth(x,z){
 
 const named=name=>Object.assign(new T.MeshBasicMaterial(),{name})
 const materials=new Proxy({},{get:(cache,key)=>cache[key]??=named(key)})
+// El pack de modelos de fondo se revisa igual que en el juego: si falta,
+// el test debe fallar, no pasar con el fondo procedural.
+const pack=readFileSync(new URL('../public/assets/m01/models/pack.bin',import.meta.url))
+const models={geometries:parseModelPack(pack.buffer.slice(pack.byteOffset,pack.byteOffset+pack.byteLength))}
 const {world,flora}=buildCircuitWorld({materials,plants:{mat:named('plants'),rock:named('rock')},
-  habitat:await habitatData(),u:{}})
+  habitat:await habitatData(),u:{},models})
 world.updateMatrixWorld(true)
 
 const found=new Map()

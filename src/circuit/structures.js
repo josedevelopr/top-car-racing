@@ -56,7 +56,14 @@ function personGeometry(seated){
   return out
 }
 
-export function buildStructures(materials,terrain,scenery){
+const TEAM_COLORS=[[.86,.86,.84],[.12,.2,.42],[.66,.1,.08],[.13,.13,.15],[.08,.4,.32],[.9,.55,.08]]
+const CAR_COLORS=[[.75,.76,.78],[.08,.09,.11],[.55,.07,.06],[.1,.2,.45],[.85,.83,.8],[.25,.35,.3],[.6,.62,.65],[.35,.1,.3]]
+
+export function buildStructures(materials,terrain,scenery,models=null){
+  const geo=models?.geometries??null
+  const modelLists=new Map()
+  const put=(name,item)=>{let l=modelLists.get(name);if(!l)modelLists.set(name,l=[]);l.push(item)}
+  const modelMeshes=[]
   const group=new T.Group()
   group.name='Estructuras'
   const rand=hash(5039)
@@ -65,7 +72,7 @@ export function buildStructures(materials,terrain,scenery){
   const paving=new Mesher()
   const flags=new Mesher()
   const board=new Board()
-  const standing=[],seated=[],stacks=[]
+  const standing=[],seated=[],stacks=[],mechanics=[],marshalPeople=[]
   const contact=new Sections(lap,200,()=>new Mesher())
   const shade=(s,x,y,z,rx,rz,yaw=0,alpha=.5)=>contact.at(wrap(s)).contact(x,y,z,rx,rz,yaw,alpha)
   const M=s=>solid.at(wrap(s))
@@ -95,6 +102,40 @@ export function buildStructures(materials,terrain,scenery){
         last=next
       }
     }
+    // Garajes: bloque Pit Garage de vinish.dev repetido por bahías (híbrido:
+    // geometría del modelo, re-material con hormigón CC0 en el atlas) o, sin
+    // pack, los garajes procedurales de chapa.
+    let n=0
+    if(geo){
+      for(let b=0;b<6;b++){
+        const s0=wrap(2439.3+b*24.6),g=frame(s0,-23.3),r=right(s0)
+        const yawModel=Math.atan2(r.x,r.z)
+        modelMeshes.push({name:'pit-garage',x:g.origin.x,y:g.origin.y-.43,z:g.origin.z,yaw:yawModel})
+        {const p=g.point(0,0,0);shade(s0,p.x,p.y+.02,p.z,8.6,12.6,g.yaw,.5)}
+        board.place('garage'+(1+b%4),g.point(0,2.95,4.75),r.clone(),6.6,.82,{back:false})
+        for(let i=0;i<2;i++){
+          const p=g.point(-6+rand()*12,6.2+rand()*2.2,0)
+          mechanics.push({x:p.x,y:p.y,z:p.z,yaw:rand()*7,scale:.95+rand()*.1,color:WHITE})
+        }
+        if(b%2===0)for(let i=0;i<4;i++)stacks.push({...xyz(g.point(8.6-i*.72,6.4,0)),color:[.9,.9,.9]})
+        n++
+      }
+      // Bidones junto a los boxes y pérgola de madera en el paddock.
+      for(let i=0;i<8;i++){
+        const s0=wrap(2446+i*17.3),p=at(s0,-17.6-(i%2)*1.1,0)
+        put('barrel',{x:p.x,y:p.y,z:p.z,yaw:rand()*7,scale:1.05,color:TEAM_COLORS[i%TEAM_COLORS.length]})
+        shade(s0,p.x,p.y+.02,p.z,.55,.55,0,.5)
+      }
+      {const s0=84,g=frame(s0,-28),r=right(s0)
+       modelMeshes.push({name:'pergola',x:g.origin.x,y:terrain.heightAt(g.origin.x,g.origin.z),z:g.origin.z,yaw:Math.atan2(r.x,r.z),scale:1.25})
+       const p=g.point(0,0,0);shade(s0,p.x,terrain.heightAt(p.x,p.z)+.04,p.z,3.4,3,g.yaw,.42)}
+      // Avatar Rocketbox sentado sobre neumáticos junto a los boxes (prueba
+      // de estilo realista frente a la masa kkyqr), mirando a la pista.
+      {const s0=2500,p=at(s0,-17.4,0),r=right(s0)
+       for(let k=0;k<3;k++)put('tyre',{x:p.x,y:p.y+.09+k*.17,z:p.z,yaw:k*.7,tilt:Math.PI/2,scale:1.15,color:[1,1,1]})
+       modelMeshes.push({name:'rocketbox',x:p.x,y:p.y+.02,z:p.z,yaw:Math.atan2(r.x,r.z)})
+       shade(s0,p.x,p.y+.02,p.z,.8,.8,0,.5)}
+    }else{
     // Garajes: tabiques de chapa, persianas y banda con el nombre del equipo.
     let n=0
     for(const s0 of pit.garages){
@@ -128,6 +169,7 @@ export function buildStructures(materials,terrain,scenery){
       if(n%2===0)for(let i=0;i<4;i++)stacks.push({...xyz(g.point(3.4-i*.72,deep/2+1.6,0)),color:[.042,.041,.042]})
       n++
     }
+    }
     // Neumáticos alineados tras el muro y gente en el pit lane.
     for(let d=0;d<span;d+=2.9){
       const s=wrap(pit.from+d)
@@ -137,25 +179,46 @@ export function buildStructures(materials,terrain,scenery){
       }
       if(rand()<.12)person(at(s,-(pit.depth-1.2-rand()*3),0),rand()*7)
     }
-    // Carpas blancas y negras junto a los boxes.
+    // Carpas junto a los boxes: Pop-Up Canopy de vinish.dev recoloreada por
+    // equipo, o la carpa procedural sin pack.
     for(const [s0,l,tone] of pit.tents){
       const g=frame(s0,l),m=M(s0)
-      for(const a of [-2.4,2.4])for(const b of [-2.4,2.4])g.box(m,a,b,1.3,.09,2.6,.09,STEEL,.3)
-      const top=g.point(0,0,3.75)
-      const corners=[[-2.6,-2.6],[2.6,-2.6],[2.6,2.6],[-2.6,2.6]].map(([a,b])=>g.point(a,b,2.6))
-      for(let k=0;k<4;k++){
-        const a=corners[k],b=corners[(k+1)%4]
-        m.tri(m.point(a,tone,.1,0),m.point(b,tone,.1,0),m.point(top,tone,.1,0))
-        m.face(a,b,b.clone().setY(b.y-.34),a.clone().setY(a.y-.34),tone,.1,0)
+      if(geo){
+        const p=g.point(0,0,0)
+        put('canopy',{x:p.x,y:p.y+.02,z:p.z,yaw:g.yaw+Math.PI/4,scale:1.35,color:tone})
+        shade(s0,p.x,p.y+.04,p.z,3.3,3.3,g.yaw,.42)
+      }else{
+        for(const a of [-2.4,2.4])for(const b of [-2.4,2.4])g.box(m,a,b,1.3,.09,2.6,.09,STEEL,.3)
+        const top=g.point(0,0,3.75)
+        const corners=[[-2.6,-2.6],[2.6,-2.6],[2.6,2.6],[-2.6,2.6]].map(([a,b])=>g.point(a,b,2.6))
+        for(let k=0;k<4;k++){
+          const a=corners[k],b=corners[(k+1)%4]
+          m.tri(m.point(a,tone,.1,0),m.point(b,tone,.1,0),m.point(top,tone,.1,0))
+          m.face(a,b,b.clone().setY(b.y-.34),a.clone().setY(a.y-.34),tone,.1,0)
+        }
+        {const p=g.point(0,0,0);shade(s0,p.x,p.y,p.z,3.3,3.3,g.yaw,.42)}
       }
-      {const p=g.point(0,0,0);shade(s0,p.x,p.y,p.z,3.3,3.3,g.yaw,.42)}
-      for(let i=0;i<3;i++)person(g.point(rand()*3-1.5,rand()*3-1.5,0),rand()*7)
+      for(let i=0;i<3;i++){
+        const p=g.point(rand()*3-1.5,rand()*3-1.5,0)
+        mechanics.push({x:p.x,y:p.y,z:p.z,yaw:rand()*7,scale:.95+rand()*.1,color:WHITE})
+      }
     }
-    // Camiones de equipo y coches en el aparcamiento de atrás.
-    for(const [s0,l,color] of pit.trucks){
+    // Camiones de equipo detrás de los boxes: remolques Dry Van/Curtainside
+    // y furgonetas Luton de vinish.dev con librea propia por instancia,
+    // aparcados en paralelo tras el bloque de garajes.
+    if(geo){
+      const fleet=[['trailer-dry',2448],['trailer-curtain',2465],['trailer-dry',2482],
+        ['trailer-curtain',2499],['luton',2514],['trailer-dry',24],['luton',42]]
+      fleet.forEach(([name,s0],i)=>{
+        const l=name==='luton'?-39.6:-40.6,p=at(wrap(s0),l,0)
+        const y=terrain.heightAt(p.x,p.z)
+        put(name,{x:p.x,y,z:p.z,yaw:frame(s0,0).yaw+(i%2?Math.PI:0),color:TEAM_COLORS[i%TEAM_COLORS.length]})
+        shade(s0,p.x,y+.05,p.z,1.9,name==='luton'?3.6:7.4,frame(s0,0).yaw,.5)
+      })
+    }else for(const [s0,l,color] of pit.trucks){
       const g=frame(s0,l,-.42),m=M(s0)
-      g.box(m,0,-1.6,2.35,8.4,2.7,2.55,color,.3)        // semirremolque, perpendicular a la pista
-      g.box(m,0,3.9,1.75,2.1,2.5,2.45,WHITE,.4)          // cabina
+      g.box(m,0,-1.6,2.35,8.4,2.7,2.55,color,.3)
+      g.box(m,0,3.9,1.75,2.1,2.5,2.45,WHITE,.4)
       g.box(m,0,4.75,2.25,.45,.85,2.48,DARK,.6)
       g.box(m,0,-.1,.85,10.6,.3,2,DARK,.1)
       {const p=g.point(0,-.4,0);shade(s0,p.x,p.y+.4,p.z,5.9,1.85,g.yaw,.52)}
@@ -189,41 +252,79 @@ export function buildStructures(materials,terrain,scenery){
     }
   }
 
-  // Coches aparcados detrás de los boxes.
+  // Coches aparcados detrás de los boxes: sedán/todoterreno/retro de
+  // vinish.dev diezmados y recoloreados, y dos Covered Car CC0 de Poly
+  // Haven junto a los boxes. Sin pack, el coche-caja procedural.
+  const parkedModels=['covered-car','car-sedan','car-offroader','car-retro','car-sedan',
+    'car-offroader','covered-car','car-retro','car-sedan','car-offroader','car-sedan',
+    'car-retro','car-offroader','car-sedan']
   for(const [i,[x,z,yaw]] of (scenery.parked??[]).entries()){
-    const m=M((scenery.pit?.from??0)+i*7),y=terrain.heightAt(x,z),paint=SHIRTS[(i*5)%SHIRTS.length]
-    const c=Math.cos(yaw),s=Math.sin(yaw),point=(a,b,h)=>new T.Vector3(x+a*c+b*s,y+h,z-a*s+b*c)
-    m.box(x,y+.66,z,1.84,.62,4.3,yaw,paint,.55,0,false)
-    const cab=point(0,-.25,1.2)
-    m.box(cab.x,cab.y,cab.z,1.66,.52,2.15,yaw,DARK,.8)
-    const top=point(0,-.35,1.49)
-    m.box(top.x,top.y,top.z,1.6,.1,1.5,yaw,paint,.55)
-    for(const a of [-.86,.86])for(const b of [-1.38,1.38])
-      m.tube(point(a-.13,b,.34),point(a+.13,b,.34),.34,.34,9,DARK,.1,0)
-    shade((scenery.pit?.from??0)+i*7,x,y+.02,z,1.2,2.5,yaw,.5)
+    const y=terrain.heightAt(x,z)
+    if(geo){
+      put(parkedModels[i%parkedModels.length],
+        {x,y:y+.02,z,yaw:yaw+(i%3-1)*.04,color:CAR_COLORS[i%CAR_COLORS.length]})
+    }else{
+      const m=M((scenery.pit?.from??0)+i*7),paint=SHIRTS[(i*5)%SHIRTS.length]
+      const c=Math.cos(yaw),s=Math.sin(yaw),point=(a,b,h)=>new T.Vector3(x+a*c+b*s,y+h,z-a*s+b*c)
+      m.box(x,y+.66,z,1.84,.62,4.3,yaw,paint,.55,0,false)
+      const cab=point(0,-.25,1.2)
+      m.box(cab.x,cab.y,cab.z,1.66,.52,2.15,yaw,DARK,.8)
+      const top=point(0,-.35,1.49)
+      m.box(top.x,top.y,top.z,1.6,.1,1.5,yaw,paint,.55)
+      for(const a of [-.86,.86])for(const b of [-1.38,1.38])
+        m.tube(point(a-.13,b,.34),point(a+.13,b,.34),.34,.34,9,DARK,.1,0)
+    }
+    shade((scenery.pit?.from??0)+i*7,x,y+.04,z,1.2,2.5,yaw,.5)
   }
 
   // ----- Tribunas -----
   for(const stand of scenery.stands??[]){
     const {from,to,l,rows,roof,side=-1}=stand
     const span=((to-from)%lap+lap)%lap
+    if(geo&&roof){
+      // Tribuna principal: Covered Race Grandstand de vinish.dev (híbrido:
+      // geometría del modelo, asientos suyos, re-material hormigón CC0) con
+      // público kkyqr sentado en sus 20 filas.
+      const s=wrap(from+span/2),g=frame(s,side*Math.abs(l),-.42),r=right(s),scale=.97
+      modelMeshes.push({name:'grandstand',x:g.origin.x,y:g.origin.y-.5,z:g.origin.z,
+        yaw:Math.atan2(side*r.x,side*r.z),scale})
+      {const p=g.point(0,0,0);shade(s,p.x,p.y+.44,p.z,13.5,31,g.yaw,.42)}
+      board.place(SPONSORS[0],g.point(0,-side*9.8,1.1),r.clone().multiplyScalar(-side),7,.95,{back:false})
+      const facing=Math.atan2(-side*r.x,-side*r.z)
+      for(let row=0;row<20;row++){
+        const seatY=(1.85+row*.5)*scale,depth=side*(-8.85+row*.8)*scale
+        for(let x=-28;x<=28;x+=.68){
+          if(Math.abs(x)<1.1||rand()<.82)continue
+          const p=g.point(-x*scale,depth,0)
+          seated.push({x:p.x,y:g.origin.y-.5+seatY-.45,z:p.z,
+            yaw:facing+(rand()-.5)*.35,scale:.92+rand()*.14,
+            color:SHIRTS[Math.floor(rand()*SHIRTS.length)]})
+        }
+      }
+      const m=M(s)
+      for(const along of [-24,0,24]){
+        const foot=g.point(along,-side*6,18.1)
+        m.tube(foot,foot.clone().setY(foot.y+3.4),.045,.03,5,WHITE,.3,0)
+        addFlag(flags,foot.clone().setY(foot.y+2.35),g.f,[RED,WHITE,DARK][(along/24+1)%3])
+      }
+      continue
+    }
     const bays=Math.max(1,Math.round(span/6)),bay=span/bays
     for(let b=0;b<bays;b++){
       const s=wrap(from+bay*(b+.5)),g=frame(s,side*Math.abs(l),-.42),m=M(s)
-      const out=side // hacia atrás de la grada
+      const out=side
       const base=roof?2.3:.35
       for(let r=0;r<rows;r++){
         const y=base+r*.52,depth=out*(r*.92)
         g.box(m,0,depth,y-.11,.92,.24,bay+.02,r%2?CONCRETE:LIGHT)
         g.box(m,0,depth-out*.44,y+.04,.06,.34,bay+.02,CONCRETE)
         for(let k=0;k<Math.floor(bay/.66);k++){
-          if(rand()<.2)continue
+          if(rand()<.55)continue
           const p=g.point(-bay/2+.4+k*.66+rand()*.14,depth,y)
           person(p,Math.atan2(-side*g.r.x,-side*g.r.z)+(rand()-.5)*.5,seated)
         }
       }
       const deep=rows*.92,top=base+rows*.52
-      // Frente, pilares y barandilla.
       g.box(m,0,-out*.62,base/2,.22,base,bay+.02,roof?LIGHT:CONCRETE)
       for(let k=0;k<=Math.floor(bay/1.5);k++)g.box(m,-bay/2+k*1.5,-out*.66,base+.55,.05,1.1,.05,STEEL,.3)
       g.box(m,0,-out*.66,base+1.1,.07,.07,bay+.02,STEEL,.4)
@@ -236,7 +337,7 @@ export function buildStructures(materials,terrain,scenery){
         g.box(m,0,out*(deep*.36),high+.2,deep+2.6,.36,bay+.04,ROOF,.25)
         g.box(m,0,-out*(deep*.36-1.2),high-.05,.18,.6,bay+.04,WHITE)
         g.box(m,-bay/2,out*(deep*.45),high-.22,deep*1.2,.26,.26,CONCRETE)
-        g.box(m,0,out*(deep+.3),top+1.2,.18,2.3,bay+.02,METAL,.2) // cerramiento trasero
+        g.box(m,0,out*(deep+.3),top+1.2,.18,2.3,bay+.02,METAL,.2)
         if(b%2===1){
           const foot=g.point(0,-out*.4,high+.35)
           m.tube(foot,foot.clone().setY(foot.y+3.6),.045,.03,5,WHITE,.3,0)
@@ -245,7 +346,6 @@ export function buildStructures(materials,terrain,scenery){
         }
       }
     }
-    // Escalera lateral.
     const end=frame(wrap(from-1.3),side*Math.abs(l),-.42),m=M(from)
     for(let r=0;r<rows*2;r++)end.box(m,0,side*(r*.46-.2),(roof?2.3:.35)/2+r*.13,.46,(roof?2.3:.35)+r*.26,1.5,CONCRETE)
   }
@@ -292,7 +392,7 @@ export function buildStructures(materials,terrain,scenery){
     const s=post.s,side=post.side,p=at(wrap(s),side*(rail(wrap(s),side)+post.back),0),m=M(s)
     const y=Math.max(p.y-.05,terrain.heightAt(p.x,p.z))
     for(let i=0;i<post.count;i++){
-      standing.push({x:p.x+(i-.5)*.9,y,z:p.z+rand()*.7,yaw:rand()*7,scale:1,color:[.95,.33,.03]})
+      marshalPeople.push({x:p.x+(i-.5)*.9,y,z:p.z+rand()*.7,yaw:rand()*7,scale:1,color:[.95,.33,.03]})
     }
     if(post.umbrella){
       const foot=new T.Vector3(p.x+1.1,y,p.z-.4),top=foot.clone().setY(y+2.35)
@@ -307,7 +407,9 @@ export function buildStructures(materials,terrain,scenery){
     }
   }
 
-  // ----- Bidones amarillos en la nariz de la bifurcación -----
+  // ----- Bidones en la nariz de la bifurcación: Barrel_01 CC0 de Poly
+  // Haven instanciado, teñido amarillo (variante gris óxido, sin marca de
+  // peligro), o el bidón procedural sin pack. -----
   for(const br of branches){
     const nose=noseOf(br)
     if(!nose)continue
@@ -317,8 +419,12 @@ export function buildStructures(materials,terrain,scenery){
     for(const [along,out] of rows.flat()){
       const x=origin.x+f.x*along+r.x*out*.82,z=origin.z+f.z*along+r.z*out*.82
       const y=Math.max(origin.y,terrain.heightAt(x,z))-.05
-      const bands=[[0,.34,[.93,.66,.04]],[.34,.44,DARK],[.44,.8,[.93,.66,.04]],[.8,1.02,DARK]]
-      for(const [a,b,tone] of bands)m.tube(new T.Vector3(x,y+a,z),new T.Vector3(x,y+b,z),a>.7?.47:.43,a>.7?.47:.43,12,tone,.3,0,b>1)
+      if(geo){
+        put('barrel',{x,y,z,yaw:rand()*7,scale:1.18,color:[1.5,1.05,.18]})
+      }else{
+        const bands=[[0,.34,[.93,.66,.04]],[.34,.44,DARK],[.44,.8,[.93,.66,.04]],[.8,1.02,DARK]]
+        for(const [a,b,tone] of bands)m.tube(new T.Vector3(x,y+a,z),new T.Vector3(x,y+b,z),a>.7?.47:.43,a>.7?.47:.43,12,tone,.3,0,b>1)
+      }
       shade(nose.s,x,y,z,.72,.72,0,.5)
     }
   }
@@ -370,20 +476,53 @@ export function buildStructures(materials,terrain,scenery){
   if(paving.count)group.add(paving.mesh(materials.road,1))
   if(flags.count)group.add(flags.mesh(materials.flag,1))
   for(const mesh of board.meshes(materials))group.add(mesh)
-  const byPlace=(geometry,list,layer)=>{
+  const byPlace=(geometry,material,list,layer,cell=80)=>{
     const tiles=new Map()
     for(const item of list){
-      const key=Math.floor(item.x/80)+':'+Math.floor(item.z/80)
-      let t=tiles.get(key)
-      if(!t)tiles.set(key,t=[])
-      t.push(item)
+      const key=Math.floor(item.x/cell)+':'+Math.floor(item.z/cell)
+      let tile=tiles.get(key)
+      if(!tile)tiles.set(key,tile=[])
+      tile.push(item)
     }
-    for(const items of tiles.values())group.add(instances(geometry,materials.tinted,items,layer))
+    for(const items of tiles.values())group.add(instances(geometry,material,items,layer))
   }
-  byPlace(personGeometry(false),standing,1)
-  byPlace(personGeometry(true),seated,1)
+  if(geo){
+    // Público kkyqr CC0 con poses horneadas, instanciado por variante y
+    // tesela: sentado en gradas, de pie/animando tras las vallas, comisarios
+    // con chaleco y mecánicos en boxes.
+    const variants=(list,names)=>{
+      const lists=new Map(names.map(name=>[name,[]]))
+      list.forEach((item,i)=>lists.get(names[i%names.length]).push(item))
+      for(const [name,items] of lists)if(items.length)byPlace(geo[name],materials.model,items,1,120)
+    }
+    variants(seated,['sit-a','sit-b','sit-c'])
+    variants(standing,['stand-a','stand-b','cheer','stand-a'])
+    variants(marshalPeople,['marshal'])
+    variants(mechanics,['mechanic','stand-a'])
+    // Pilas de neumáticos Old Tyre CC0 instanciadas (antes toros procedurales).
+    const tyres=[]
+    for(const stack of stacks){
+      const count=Math.max(2,Math.round(4*(stack.sy??1)))
+      const tint=stack.color[0]<.2?[1,1,1]:stack.color
+      for(let k=0;k<count;k++)tyres.push({x:stack.x,y:stack.y+.09+k*.17,z:stack.z,
+        yaw:rand()*7,tilt:Math.PI/2,scale:1.12,color:tint})
+    }
+    byPlace(geo.tyre,materials.model,tyres,0)
+    for(const [name,list] of modelLists)byPlace(geo[name],materials.model,list,0)
+    for(const item of modelMeshes){
+      const mesh=new T.Mesh(geo[item.name],materials.model)
+      mesh.position.set(item.x,item.y,item.z)
+      mesh.rotation.y=item.yaw??0
+      if(item.scale)mesh.scale.setScalar(item.scale)
+      mesh.layers.set(0)
+      group.add(mesh)
+    }
+  }else{
+    byPlace(personGeometry(false),materials.tinted,[...standing,...marshalPeople,...mechanics],1)
+    byPlace(personGeometry(true),materials.tinted,seated,1)
+    byPlace(tyreStack(),materials.tinted,stacks,0)
+  }
   for(const mesh of contact.meshes(materials.skid,4)){mesh.renderOrder=2;group.add(mesh)}
-  byPlace(tyreStack(),stacks,0)
   return group
 }
 

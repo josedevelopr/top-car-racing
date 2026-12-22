@@ -12,6 +12,11 @@ attribute vec3 tone;
 #ifdef TINT
   attribute float tint;
 #endif
+#ifdef MODEL
+  attribute float tint;
+  attribute float gloss;
+  varying float G;
+#endif
 #ifdef WEIGHTS
   attribute vec4 weights;
   varying vec4 W;
@@ -25,6 +30,9 @@ varying vec2 coord;
 void main(){
   vec3 p=position,n=normal;
   C=tone;
+  #ifdef MODEL
+    G=gloss;
+  #endif
   #ifdef USE_INSTANCING
     mat3 m=mat3(instanceMatrix);
     n=m*(n/vec3(dot(m[0],m[0]),dot(m[1],m[1]),dot(m[2],m[2])));
@@ -36,6 +44,9 @@ void main(){
     #endif
     p+=q;
     #if defined(TINT) && defined(USE_INSTANCING_COLOR)
+      C*=mix(vec3(1.),instanceColor,tint);
+    #endif
+    #if defined(MODEL) && defined(USE_INSTANCING_COLOR)
       C*=mix(vec3(1.),instanceColor,tint);
     #endif
   #endif
@@ -266,6 +277,33 @@ void main(){
   gl_FragColor=vec4(aerial(c,P),1.);
 }`
 
+
+// Modelos de fondo horneados (pack M01): atlas compartido, color por vértice
+// e instancia (librea), brillo por vértice y grano de hormigón CC0 encima
+// para que la geometría de vinish.dev no se lea plana (re-material PBR).
+const modelFragment=head+/*glsl*/`
+uniform sampler2D atlas,concrete;
+varying float G;
+void main(){
+  vec4 ink=texture2D(atlas,coord);
+  if(ink.a<.4)discard;
+  vec3 n=normalize(N);
+  vec3 v=normalize(cameraPosition-P);
+  if(dot(n,v)<0.)n=-n;
+  vec3 a=abs(n);
+  vec2 at=a.y>.6?P.xz:(a.x>a.z?P.zy:P.xy);
+  float lum=dot(texture2D(concrete,at*.41).rgb,vec3(.33));
+  vec3 c=ink.rgb*C*(.86+.28*lum);
+  float streak=texture2D(fields,vec2((P.x+P.z)*.85,P.y*.045)).g;
+  c*=1.-.10*smoothstep(.55,.9,streak)*(1.-a.y);
+  float sh=surfaceLight(P,n);
+  float nl=sat(dot(n,sun));
+  c*=ambientLight(n,P)+keyLight*(nl*.86+.08)*sh;
+  vec3 r=reflect(-v,n);
+  c+=G*(keyLight*pow(sat(dot(r,sun)),28.)*sh+mist*.18*smoothstep(-.1,.6,r.y));
+  gl_FragColor=vec4(aerial(c,P),1.);
+}`
+
 const signFragment=head+/*glsl*/`
 uniform sampler2D atlas;
 void main(){
@@ -360,6 +398,7 @@ export function circuitMaterials(u,maps){
     ground:make(groundFragment,{defines:{WEIGHTS:1}}),
     solid:make(solidFragment,{side:T.DoubleSide}),
     tinted:make(solidFragment,{defines:{TINT:1},side:T.DoubleSide}),
+    model:make(modelFragment,{defines:{MODEL:1},side:T.DoubleSide}),
     sign:make(signFragment,{side:T.DoubleSide}),
     fence:make(fenceFragment,{side:T.DoubleSide}),
     palm:make(palmFragment,{defines:{TINT:1,SWAY:1},side:T.DoubleSide}),
