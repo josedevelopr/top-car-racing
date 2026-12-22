@@ -2,6 +2,7 @@ import {climate} from './climate.js'
 import {damp,resetChassis,setRatio,stepChassis,suspension} from './chassis.js'
 import {barrierContact,vehicleContact} from './contact.js'
 import {lineup,paint} from './motor.js'
+import {shellOf} from './cars/registry.js'
 import {LENGTH,clamp,curve,smooth} from './route.js'
 
 const {abs,cos,sin,max,min,sign,sqrt}=Math
@@ -43,7 +44,8 @@ class Opponent {
     const entry=raceGrid[i]
     this.name=entry.name
     this.grid=i+1
-    this.variant=this.id=this.carId=entry.carId
+    this.id=this.carId=entry.carId
+    this.variant=shellOf(entry.carId)
     this.tint=entry.tint
     this.car=lineup[this.id]
     this.railPaint=paint(this.tint).toArray()

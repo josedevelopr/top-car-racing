@@ -23,6 +23,7 @@ import {Landscape} from './landscape.js'
 import {corridor} from './road.js'
 import {RoadBands} from './road-bands.js'
 import {vehicleData,Motor,lineup} from './motor.js'
+import {shellOf} from './cars/registry.js'
 import {ContactTrails} from './contact-trails.js'
 import {Leaves} from './leaves.js'
 import {Rainfall} from './weather.js'
@@ -217,12 +218,13 @@ export class Renderer {
     return this.models.get(id)
   }
   async changeCar(id,tint=lineup[id].tint){
-    if(!this.data[id])await this.model(id)
-    prepareCoachView(this.data[id])
+    const shell=shellOf(id)
+    if(!this.data[shell])await this.model(shell)
+    prepareCoachView(this.data[shell])
     this.crashes?.reset()
     this.cockpit?.repair?.()
     if(this.car){
-      this.crashes?.prepareBodies?.([this.data[id]])
+      this.crashes?.prepareBodies?.([this.data[shell]])
       this.car.removeFromParent()
       this.reflector.removeFromParent()
     }
@@ -230,9 +232,9 @@ export class Renderer {
     // full paint program used to make the driver relink the whole glass
     // and wheel shader during the first frame of every garage change.
     // CrashFX still owns and detaches the per-run deformed shell.
-    let pair=this.garage.get(id)
+    let pair=this.garage.get(shell)
     if(!pair){
-      const car=new Motor(this.data[id],this.u,common,tint,this.data[0])
+      const car=new Motor(this.data[shell],this.u,common,tint,this.data[0])
       car.traverse(o=>o.layers.set(2))
       car.renderOrder=-40
       // Match the exact shell projection, but run no paint, light or
@@ -249,11 +251,11 @@ export class Renderer {
       car.shell.add(z)
       car.cover=z
       // The puddle pass only needs a lighter silhouette.
-      const reflector=new Motor(this.trafficData[id],this.u,common,tint)
+      const reflector=new Motor(this.trafficData[shell],this.u,common,tint)
       reflector.traverse(o=>o.layers.set(8))
       reflector.renderOrder=-38
       pair={car,reflector}
-      this.garage.set(id,pair)
+      this.garage.set(shell,pair)
     }
     this.car=pair.car
     this.reflector=pair.reflector
@@ -375,17 +377,17 @@ export class Renderer {
   // local car. Both can select the same model: their paint, wheel frames,
   // glass and damage must still be independent. Reuse prepared geometry.
   partner(t){
-    const id=t.id
-    if(!this.data[id]){
+    const id=t.id,shell=shellOf(id)
+    if(!this.data[shell]){
       if(!t.requested){
         t.requested=true
-        this.model(id).catch(()=>{}) // retain the small model on a failed transfer
+        this.model(shell).catch(()=>{}) // retain the small model on a failed transfer
       }
       return null
     }
     if(!this.partners.has(id)){
       const own={...this.u,playerPos:{value:new V()},playerDir:{value:new V(0,0,-1)},odometer:{value:t.d}}
-      const car=new Motor(this.data[id],own,common,t.tint,this.data[0])
+      const car=new Motor(this.data[shell],own,common,t.tint,this.data[0])
       car.params.surfaceTag.value=.78
       this.partners.set(id,car)
     }

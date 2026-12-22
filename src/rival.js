@@ -1,3 +1,4 @@
+import {shellOf} from './cars/registry.js'
 import * as T from 'three'
 import {Motor} from './motor.js'
 import {grade,bank,heading,roadPoint,smooth} from './route.js'
@@ -70,7 +71,7 @@ export class Rival{
     const gap=t?(rear?s.d-t.d:t.d-s.d):-500
     const visible=t&&s.racing&&!s.finished&&!t.cut&&!t.ended&&!orbit&&gap>3.1&&gap<192
     if(!visible){if(this.car)this.car.visible=false;return}
-    if(this.car?.data.id!==t.id)this.create(t.id)
+    if(this.car?.data.id!==shellOf(t.id))this.create(shellOf(t.id))
     const car=this.car
     car.visible=true
     this.uniforms.power.value=smooth(3.1,7.6,gap)*(1-smooth(112,192,gap))

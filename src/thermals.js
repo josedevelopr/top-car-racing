@@ -1,3 +1,4 @@
+import {CARS} from './cars/registry.js'
 import {altitude,clamp,mix,smooth,tunnelShade} from './route.js'
 
 const {abs,exp,max}=Math
@@ -6,11 +7,7 @@ const {abs,exp,max}=Math
 // fraction, track-to-core conductance (W/K), duct factor, radiating area ×
 // emissivity (m²) and pad fade curve (°C, °C, maximum loss). These are
 // game tunings for the three sizes of drilled rotor in coachwork.py.
-export const brakeSets=[
-  {front:4650,rear:4070,skin:.148,link:237,duct:1,area:.082,soft:433,hot:698,loss:.49},
-  {front:5090,rear:4550,skin:.167,link:316,duct:1.26,area:.091,soft:527,hot:799,loss:.43},
-  {front:3220,rear:2900,skin:.132,link:172,duct:.81,area:.061,soft:395,hot:623,loss:.533}
-]
+export const brakeSets=CARS.map(car=>car.brakes)
 
 function ambient(s,height,shade){
   // Cool the air with elevation, rain, cloud cover and tunnel shade.
@@ -110,8 +107,8 @@ export function stepBrakes(s,dt,front,rear,speedF,speedR,turn,steerCos,useF,useR
 export function resetWing(s){
   const ride=s.ride
   ride.wingTravel=1
-  ride.wingStroke=s.carId===0?smooth(16,40,s.vel):0
-  ride.wingAttack=s.carId===0?smooth(.55,.95,s.brake)*smooth(19,33,s.vel):0
+  ride.wingStroke=CARS[s.carId].activeWing?smooth(16,40,s.vel):0
+  ride.wingAttack=CARS[s.carId].activeWing?smooth(.55,.95,s.brake)*smooth(19,33,s.vel):0
   ride.wingBrake=ride.wingStroke*ride.wingAttack
   ride.wingDragN=ride.wingDownN=0
 }
@@ -119,7 +116,7 @@ export function resetWing(s){
 export function stepAero(s,dt){
   const ride=s.ride,height=altitude(s.d)
   ride.ambientC=ambient(s,height,s.lamps)
-  if(s.carId!==0)return
+  if(!CARS[s.carId].activeWing)return
   const cruise=smooth(16,40,s.vel)
   const pressure=smooth(.55,.95,s.brake)*smooth(19,33,s.vel)
   const stroke=ride.wingStroke,attack=ride.wingAttack

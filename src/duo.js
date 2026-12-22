@@ -3,6 +3,7 @@ import {RoadPair,readFrame} from './road-pair.js'
 import {scanCode} from './invite-qr.js'
 import {sections,stageAt,STAGE,LENGTH,clamp} from './route.js'
 import {lineup} from './motor.js'
+import {nextCar,shellOf} from './cars/registry.js'
 import {icon} from './icons.js'
 
 const hostStore='strada-host-v1',roomStore='strada-drive-v1'
@@ -108,7 +109,7 @@ export class Duo{
     })
     this.refresh()
     try{
-      await l.begin(op,op==='create'?{host:this.host,replace,setup:{sector:this.sector,weather:p.weather,sky:p.sky,car:p.car}}:{})
+      await l.begin(op,op==='create'?{host:this.host,replace,setup:{sector:this.sector,weather:p.weather,sky:p.sky,car:shellOf(p.car)}}:{})
       if(this.link!==l)return
       this.replace=false
       this.resume=l.identity
@@ -271,7 +272,7 @@ export class Duo{
       this.busy=true
       if($('driveCode'))this.code=normalizeCode($('driveCode').value)
       this.refresh(true)
-      try{await a.select((a.state.carId+step+3)%3)}catch{this.notice='Car unavailable. Try again.'}
+      try{await a.select(nextCar(a.state.carId,step))}catch{this.notice='Car unavailable. Try again.'}
       finally{this.busy=false}
     }
     if(name==='remember'){
