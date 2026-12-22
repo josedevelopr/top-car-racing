@@ -312,3 +312,19 @@ del stream, y registrar fecha/fuente de descarga.
   microgeometría de taludes, densidad de sotobosque bajo selva cerrada y
   sombras propias de cada hoja; la escapatoria ya se lee trabajada, pero
   sus rodadas son de shader, no surcos geométricos.
+- **Bug suelo blanco en GPU real (2026-12-22, reportado por Jose con
+  capturas de su Mac):** el césped/arcén alrededor de la pista se veía
+  blanco/translúcido con manchas cian en recta de boxes y sector costero.
+  Causa raíz: el shader de suelo declaraba **17 samplers** (14 propios +
+  `shadeDepth`, `shadeLast` y `fields` de `common`), por encima del mínimo
+  WebGL2 de 16 unidades de textura en fragmento. El exceso entró en la
+  ronda 4 de materiales naturales (shore/shoreN, grassN, rockFace/rockFaceN:
+  12→17), no en la ronda 6. Las capturas de validación no lo cazaron porque
+  SwiftShader admite más de 16 unidades y enlazaba el programa; en la GPU
+  de Jose el programa de suelo no enlaza y el terreno sale blanco. Arreglo:
+  fuera `slate` y `chip` del shader de suelo (sus dos usos —grano de roca y
+  espuma— pasan a `fields`, ya enlazada), total 15/16, y
+  `tests/shader-samplers.test.js` cuenta los samplers de cada fragmento del
+  circuito incluyendo `common` para que no se repita. Lección: validar
+  capturas en SwiftShader no cubre límites de driver; los límites duros
+  (samplers, varyings) se comprueban por test contra el mínimo de la spec.

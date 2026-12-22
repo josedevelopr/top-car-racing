@@ -193,7 +193,11 @@ void main(){
 // secos y tierra, arena cálida con grano y caliza gris-marrón estratificada.
 const groundFragment=head+carShade+/*glsl*/`
 varying vec4 W; // arena, grava, roca, hojarasca
-uniform sampler2D sand,sandN,shore,shoreN,gravel,gravelN,grass,grassN,cliff,cliffN,rockFace,rockFaceN,slate,chip;
+// OJO samplers: common ya aporta 3 (shadeDepth, shadeLast, fields) y el
+// mínimo WebGL2 de unidades de textura en fragmento es 16. Con slate+chip
+// eran 17: SwiftShader lo enlazaba, la GPU de Jose no, y el suelo salía
+// blanco/translúcido. Quedan 12 propios + 3 = 15 (tests/shader-samplers).
+uniform sampler2D sand,sandN,shore,shoreN,gravel,gravelN,grass,grassN,cliff,cliffN,rockFace,rockFaceN;
 void main(){
   if(P.y<-.06)discard;
   vec3 n=normalize(N);
@@ -316,7 +320,7 @@ void main(){
     vec3 stone=texture2D(cliff,P.zy*.062).rgb*w.x+texture2D(cliff,P.xz*.062).rgb*w.y+texture2D(cliff,P.xy*.062).rgb*w.z;
     vec2 faceUV=(w.y>.5?P.xz:(w.x>w.z?P.zy:P.xy))*.21;
     vec3 fracture=texture2D(rockFace,faceUV).rgb;
-    vec3 flint=texture2D(slate,P.xz*.031+P.y*vec2(.05,.07)).rgb;
+    vec3 flint=texture2D(fields,P.xz*.031+P.y*vec2(.05,.07)).rgb;
     float bedWarp=(big.b-.5)*1.7+(mid.r-.5)*.55;
     float bed=fract(P.y*.34+bedWarp);
     float strata=smoothstep(.08,.2,bed)*(1.-smoothstep(.58,.86,bed));
@@ -344,7 +348,7 @@ void main(){
   float surge=.16+.13*sin(clock*1.35+P.x*.055+P.z*.047+big.r*7.);
   float wet=(1.-smoothstep(surge,surge+.55,P.y))*(1.-rock*.5);
   col*=1.-.38*wet;
-  float froth=texture2D(chip,P.xz*.31+vec2(clock*.02,0.)).b;
+  float froth=texture2D(fields,P.xz*.31+vec2(clock*.02,0.)).b;
   float foam=(1.-smoothstep(surge-.1,surge+.07,P.y))*smoothstep(.2,.55,froth+.35*(1.-smoothstep(0.,surge,P.y)));
   col=mix(col,vec3(.93,.95,.95),foam*.85);
   n=normalize(n+bend*(1.-smoothstep(45.,150.,dist))*.6);
