@@ -163,6 +163,14 @@ export class AudioDirector{
     this.asleep=false
     this.bird=5
     this.sonic=new SonicState()
+    this.audioProfile=null
+  }
+  applyAudioProfile(profile){
+    this.audioProfile=profile?{...profile}:null
+    const msg={type:'audioProfile',profile:this.audioProfile}
+    this.motor?.port.postMessage(msg)
+    this.simple?.set(msg)
+    return this.audioProfile
   }
   async surfaceMaps(maps,renderer,lift){
     if(lift)this.sonic.sites.setLift(lift)
@@ -247,6 +255,7 @@ export class AudioDirector{
           this.fallback()
         }
         node.connect(this.engine)
+        if(this.audioProfile)node.port.postMessage({type:'audioProfile',profile:this.audioProfile})
         this.motorActive=undefined
         this.syncMotor()
         return
@@ -267,6 +276,7 @@ export class AudioDirector{
       this.motor=null
     }
     this.simple=new BufferMotor(this.ac,this.bank,this.engine)
+    if(this.audioProfile)this.simple.set({type:'audioProfile',profile:this.audioProfile})
     this.motorActive=undefined
     this.syncMotor()
   }

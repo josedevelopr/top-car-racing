@@ -7,6 +7,8 @@ import * as T from 'three'
 import {LightRig,common,fetchMaps} from '../light.js'
 import {Motor,vehicleData,lineup} from '../motor.js'
 import {shellOf} from '../cars/registry.js'
+import {getCarConfig} from '../cars/car-registry.js'
+import {carLoader} from '../cars/car-loader.js'
 import {fetchFleet} from '../fleet.js'
 import {ContactTrails} from '../contact-trails.js'
 import {CrashFX} from '../crash-fx.js'
@@ -158,19 +160,27 @@ export class CircuitRenderer{
   }
 
   async changeCar(id,tint=lineup[id].tint){
+    const config=getCarConfig(id)
+    const custom=config?.source==='custom'
     const shell=shellOf(id)
-    if(!this.data[shell])await this.model(shell)
+    const cacheKey=custom?config.id:shell
+    if(!custom&&!this.data[shell])await this.model(shell)
     this.crashes?.reset()
     this.cockpit?.repair?.()
     if(this.car){
-      this.crashes?.prepareBodies?.([this.data[shell]])
+      if(!custom)this.crashes?.prepareBodies?.([this.data[shell]])
       this.car.removeFromParent()
     }
-    let car=this.garage.get(shell)
+    let car=this.garage.get(cacheKey)
     if(!car){
-      car=new Motor(this.data[shell],this.u,common,tint,this.data[0])
-      car.traverse(o=>{o.layers.set(2);o.castShadow=true})
-      this.garage.set(shell,car)
+      if(custom){
+        car=(await carLoader.load(config,this.u,{surfaceTag:.04})).toMotorAdapter()
+        car.traverse(o=>{o.layers.set(2);o.castShadow=true})
+      }else{
+        car=new Motor(this.data[shell],this.u,common,tint,this.data[0])
+        car.traverse(o=>{o.layers.set(2);o.castShadow=true})
+      }
+      this.garage.set(cacheKey,car)
     }
     this.car=car
     car.setPaint(tint)

@@ -281,6 +281,11 @@ export class CrashFX {
   }
   update(s,car,trafficLookup){
     if(!car)return
+    if(car.data?.custom){
+      if(this.player){this.player.dispose();this.player=null}
+      this.queue.length=0
+      return
+    }
     this.rails=s.rails
     const t=s.time??0
     const elapsed=t-(this.time??t)

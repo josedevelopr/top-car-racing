@@ -10,6 +10,7 @@ import {lookouts} from './lookouts.js'
 import {sections,LENGTH,STAGE,bridges,tunnels,altitude,clamp,timeStr,finishName} from './route.js'
 import {lineup,colours} from './motor.js'
 import {garage,shellOf} from './cars/registry.js'
+import {isCustomCar,getLiveryPresets} from './cars/car-registry.js'
 import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
 import {MAPS,activeMap,circuit,recordKey} from './maps/registry.js'
@@ -246,22 +247,41 @@ export class Menu {
       footer=hints(['nextTab','Category','Q / E'],['decrease','Less','←'],['increase','More','→'],['back','Back','Esc'])
     }
     if(this.page==='garage'){
+      const custom=isCustomCar(s.carId)
+      const presets=custom?getLiveryPresets(s.carId):[]
+      const liveryIdx=custom?((p.designs[s.carId]?.[0]??0)%Math.max(1,presets.length)):0
       const paint=p.paints[s.carId]
-      body='<div class="stack"><div class="kicker">Verona &nbsp; / &nbsp; '+car.year+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
+      const swatchBlock=custom
+        ?'<div class="kicker">Livery &nbsp; / &nbsp; '+presets[liveryIdx].name+'</div><div class="swatches">'+
+          presets.map((preset,i)=>'<button data-action="livery-'+i+'" aria-label="'+preset.name+'" title="'+preset.name+'" class="swatch '+(i===liveryIdx?'on':'')+'" style="--color:'+preset.colors.mat_body_primary+'"></button>').join('')+'</div>'
+        :'<div class="kicker">'+colours[paint][0]+'</div><div class="swatches">'+
+          colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'
+      body='<div class="stack"><div class="kicker">'+(custom?'Rally Spec':'Verona')+' &nbsp; / &nbsp; '+car.year+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
        stats([['Power',car.power+' hp'],['Curb weight',car.weight.toLocaleString('en-US')+' kg'],['Top speed',Math.round(car.speed*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
-       '<div class="kicker">'+colours[paint][0]+'</div><div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
+       swatchBlock+
        garage.map((i,n)=>row('car-'+i,lineup[i].name,'#0'+(n+1),s.carId===i?icon('check'):'')).join('')+
        row('workshop','Customise','tune',icon('arrow',15))+'</div>'
-      footer=hints(['decrease','Paint','←'],['increase','Paint','→'],['front','Rotate','C'],['back','Done','Esc'])
+      footer=hints(['decrease',custom?'Livery':'Paint','←'],['increase',custom?'Livery':'Paint','→'],['front','Rotate','C'],['back','Done','Esc'])
     }
     if(this.page==='workshop'){
-      const paint=p.paints[s.carId]
+      const custom=isCustomCar(s.carId)
       const order=p.designs[s.carId]
-      body='<div class="stack"><div class="kicker">Verona &nbsp; / &nbsp; '+car.name+'</div><div class="subhead">'+colours[paint][0]+(order[0]===2?' &nbsp; Nº '+raceNumbers[shellOf(s.carId)]:'')+'</div>'+
-        '<div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
-        adjust('repaint','Colour',colours[paint][0])+
-        designOptions.map((choices,i)=>adjust('order-'+i,['Livery','Finish','Wheels'][i],choices[order[i]])).join('')+
-        row('factory','Restore original','restart')+'</div>'
+      if(custom){
+        const presets=getLiveryPresets(s.carId)
+        const liveryIdx=(order[0]??0)%Math.max(1,presets.length)
+        const activePreset=presets[liveryIdx]
+        body='<div class="stack"><div class="kicker">Rally Spec &nbsp; / &nbsp; '+car.name+'</div><div class="subhead">'+activePreset.name+'</div>'+
+          '<div class="swatches">'+presets.map((preset,i)=>'<button data-action="livery-'+i+'" aria-label="'+preset.name+'" title="'+preset.name+'" class="swatch '+(i===liveryIdx?'on':'')+'" style="--color:'+preset.colors.mat_body_primary+'"></button>').join('')+'</div>'+
+          adjust('livery-step','Livery',activePreset.name)+
+          row('factory','Restore original','restart')+'</div>'
+      }else{
+        const paint=p.paints[s.carId]
+        body='<div class="stack"><div class="kicker">Verona &nbsp; / &nbsp; '+car.name+'</div><div class="subhead">'+colours[paint][0]+(order[0]===2?' &nbsp; Nº '+raceNumbers[shellOf(s.carId)]:'')+'</div>'+
+          '<div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
+          adjust('repaint','Colour',colours[paint][0])+
+          designOptions.map((choices,i)=>adjust('order-'+i,['Livery','Finish','Wheels'][i],choices[order[i]])).join('')+
+          row('factory','Restore original','restart')+'</div>'
+      }
       footer=hints(['decrease','Prev','←'],['increase','Next','→'],['front','Rotate','C'],['back','Done','Esc'])
     }
     if(this.page==='route'){
@@ -424,7 +444,13 @@ export class Menu {
     if(name==='increase'||name==='decrease'){
       const right=name==='increase'
       if(this.page==='garage'){
-        this.act('paint-'+((p.paints[s.carId]+colours.length+(right?1:-1))%colours.length))
+        if(isCustomCar(s.carId)){
+          const presets=getLiveryPresets(s.carId)
+          const cur=p.designs[s.carId]?.[0]??0
+          this.act('livery-'+((cur+presets.length+(right?1:-1))%presets.length))
+        }else{
+          this.act('paint-'+((p.paints[s.carId]+colours.length+(right?1:-1))%colours.length))
+        }
       }else if(this.page==='photo'){
         this.orbit.azimuth+=right?.139:-.139;limitView(this.orbit);app.invalidate()
       }else if(this.page==='lobby'&&['duo-car','duo-sector'].includes(this.items[this.index]?.dataset.action))this.act('select',right?1:-1)
@@ -481,7 +507,7 @@ export class Menu {
       this.build();app.audio.cue('tap');return
     }
     app.audio.cue('confirm')
-    if(event&&s.started&&(name.startsWith('car-')||name.startsWith('paint-')||name.startsWith('order-')||['factory','repaint','garage','workshop'].includes(name)))return
+    if(event&&s.started&&(name.startsWith('car-')||name.startsWith('paint-')||name.startsWith('livery-')||name.startsWith('order-')||['factory','repaint','garage','workshop'].includes(name)))return
     if(event&&(name.startsWith('site-')||name.startsWith('sector-')||['siteNow','travelNow','bookmarkNow','race','raceNow','lookouts','trialNow'].includes(name)))return
     if(s.competing&&['trial','endTrial','endTrialNow'].includes(name))return
     if(!s.competing&&['endRace','endRaceNow','standings'].includes(name))return
@@ -490,7 +516,18 @@ export class Menu {
     if(name.startsWith('car-')){
       const id=Number(name.slice(4))
       this.busy=true
-      try{await app.select(id);this.index=id;this.build()}finally{this.busy=false}
+      try{await app.select(id);this.index=Math.max(0,garage.indexOf(id));this.build()}finally{this.busy=false}
+      return
+    }
+    if(name==='livery-step'||name.startsWith('livery-')){
+      const id=s.carId
+      const presets=getLiveryPresets(id)
+      if(presets.length){
+        const cur=p.designs[id][0]??0
+        p.designs[id][0]=name==='livery-step'?(cur+step+presets.length)%presets.length:Number(name.slice(7))%presets.length
+        app.setPaint()
+        this.build()
+      }
       return
     }
     if(name==='factory'||name==='repaint'||name.startsWith('order-')){
@@ -534,7 +571,7 @@ export class Menu {
       return
     }
     if(name==='travelNow'){app.restart(this.choice*STAGE,'drive');return}
-    if(name==='garage')this.go(name,s.carId)
+    if(name==='garage')this.go(name,Math.max(0,garage.indexOf(s.carId)))
     else if(name==='trial'&&s.racing)this.go('endTrial')
     else this.go(name)
   }

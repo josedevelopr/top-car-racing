@@ -14,7 +14,7 @@ const GRAVITY=9.81
 export const setup=CARS.map(car=>car.chassis)
 
 export function setRatio(s,snap){
-  const cfg=setup[s.carId]
+  const cfg=s.chassisConfig??setup[s.carId]
   const gears=cfg.gears
   const speed=s.kmh
   let next=s.vel<-.08||s.reverseHold>.39?-1:clamp(s.gear,1,gears.length)
@@ -40,7 +40,7 @@ export function setRatio(s,snap){
   }
   if(next!==s.gear&&(snap||next===-1||s.gear===-1||s.shift<=0)){
     if(!snap&&speed>12&&next>0){
-      const length=next>s.gear?CARS[s.carId].shiftTime:.126
+      const length=next>s.gear?(cfg.shiftTime??CARS[s.carId].shiftTime):.126
       s.shiftFrom=s.gear
       s.shift=s.shiftLength=length
       s.downshift=next<s.gear
@@ -154,7 +154,7 @@ export function resetChassis(s){
 // Relative yaw rotates the body from the centreline tangent. Turning on a
 // banked curve changes this tangent even with both wheels pointed straight.
 export function stepChassis(s,input,dt){
-  const cfg=setup[s.carId],car=lineup[s.carId]
+  const cfg=s.chassisConfig??setup[s.carId],car=s.car??lineup[s.carId]
   const auto=s.autopilot,tour=s.assist==='tour'
   const pilot=auto||tour
   const hand=s.wrecked?0:clamp(+input.hand||0,0,1)
@@ -347,7 +347,7 @@ function spring(s,position,velocity,target,stiffness,halfDamping,rate,dt,lo,hi){
 }
 
 export function suspension(s,dt){
-  const cfg=setup[s.carId]
+  const cfg=s.chassisConfig??setup[s.carId]
   const ride=s.ride,rate=cfg.spring
   const wingG=ride.wingDownN/(s.car.weight*GRAVITY)
   const pitch=clamp(s.ax*(cfg.height*.00621)+ride.pitch+.015*wingG,-.048,.033)

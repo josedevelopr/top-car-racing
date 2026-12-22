@@ -22,6 +22,8 @@ import {corridor} from './road.js'
 import {RoadBands} from './road-bands.js'
 import {vehicleData,Motor,lineup} from './motor.js'
 import {shellOf} from './cars/registry.js'
+import {getCarConfig} from './cars/car-registry.js'
+import {carLoader} from './cars/car-loader.js'
 import {ContactTrails} from './contact-trails.js'
 import {Leaves} from './leaves.js'
 import {Rainfall} from './weather.js'
@@ -211,13 +213,16 @@ export class Renderer {
     return this.models.get(id)
   }
   async changeCar(id,tint=lineup[id].tint){
+    const config=getCarConfig(id)
+    const custom=config?.source==='custom'
     const shell=shellOf(id)
-    if(!this.data[shell])await this.model(shell)
-    prepareCoachView(this.data[shell])
+    const cacheKey=custom?config.id:shell
+    if(!custom&&!this.data[shell])await this.model(shell)
+    if(!custom)prepareCoachView(this.data[shell])
     this.crashes?.reset()
     this.cockpit?.repair?.()
     if(this.car){
-      this.crashes?.prepareBodies?.([this.data[shell]])
+      if(!custom)this.crashes?.prepareBodies?.([this.data[shell]])
       this.car.removeFromParent()
       this.reflector.removeFromParent()
     }
@@ -225,30 +230,40 @@ export class Renderer {
     // full paint program used to make the driver relink the whole glass
     // and wheel shader during the first frame of every garage change.
     // CrashFX still owns and detaches the per-run deformed shell.
-    let pair=this.garage.get(shell)
+    let pair=this.garage.get(cacheKey)
     if(!pair){
-      const car=new Motor(this.data[shell],this.u,common,tint,this.data[0])
-      car.traverse(o=>o.layers.set(2))
-      car.renderOrder=-40
-      // Match the exact shell projection, but run no paint, light or
-      // cabin shader behind the outer skin. The bias accommodates independent
-      // depth rounding in the colour program. Dented cars bypass this pass.
-      const z=new T.Mesh(car.shell.geometry,new T.ShaderMaterial({
-        side:T.DoubleSide,colorWrite:false,uniforms:car.params,
-        polygonOffset:true,polygonOffsetFactor:.23,polygonOffsetUnits:8,
-        vertexShader:car.material.vertexShader,
-        fragmentShader:'void main(){gl_FragColor=vec4(0.);}'
-      }))
-      z.layers.set(9);z.visible=false;z.renderOrder=-35
-      z.name='Shell depth'
-      car.shell.add(z)
-      car.cover=z
-      // The puddle pass only needs a lighter silhouette.
-      const reflector=new Motor(this.trafficData[shell],this.u,common,tint)
-      reflector.traverse(o=>o.layers.set(8))
-      reflector.renderOrder=-38
-      pair={car,reflector}
-      this.garage.set(shell,pair)
+      if(custom){
+        const car=(await carLoader.load(config,this.u,{surfaceTag:.04})).toMotorAdapter()
+        car.traverse(o=>o.layers.set(2))
+        car.renderOrder=-40
+        const reflector=(await carLoader.load(config,this.u,{surfaceTag:.78,lite:true})).toMotorAdapter()
+        reflector.traverse(o=>o.layers.set(8))
+        reflector.renderOrder=-38
+        pair={car,reflector}
+      }else{
+        const car=new Motor(this.data[shell],this.u,common,tint,this.data[0])
+        car.traverse(o=>o.layers.set(2))
+        car.renderOrder=-40
+        // Match the exact shell projection, but run no paint, light or
+        // cabin shader behind the outer skin. The bias accommodates independent
+        // depth rounding in the colour program. Dented cars bypass this pass.
+        const z=new T.Mesh(car.shell.geometry,new T.ShaderMaterial({
+          side:T.DoubleSide,colorWrite:false,uniforms:car.params,
+          polygonOffset:true,polygonOffsetFactor:.23,polygonOffsetUnits:8,
+          vertexShader:car.material.vertexShader,
+          fragmentShader:'void main(){gl_FragColor=vec4(0.);}'
+        }))
+        z.layers.set(9);z.visible=false;z.renderOrder=-35
+        z.name='Shell depth'
+        car.shell.add(z)
+        car.cover=z
+        // The puddle pass only needs a lighter silhouette.
+        const reflector=new Motor(this.trafficData[shell],this.u,common,tint)
+        reflector.traverse(o=>o.layers.set(8))
+        reflector.renderOrder=-38
+        pair={car,reflector}
+      }
+      this.garage.set(cacheKey,pair)
     }
     this.car=pair.car
     this.reflector=pair.reflector

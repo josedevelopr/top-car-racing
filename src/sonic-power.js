@@ -162,6 +162,7 @@ export class PowerUnit{
     this.blade=Math.exp(-1692/rate)
     this.knockLoss=Math.exp(-566/rate)
     this.gasLoss=Math.exp(-1043/rate)
+    this.pitchScale=1
     this.select(0)
   }
   random(){
@@ -187,6 +188,44 @@ export class PowerUnit{
   select(id){
     const car=this.car=this.cars[id]||this.cars[0]
     this.carId=car.id
+    this.pitchScale=car.pitchScale??1
+    this.cyl=0
+    this.next=this.cycle*car.spacing.length
+    this.charge=0;this.gate=0;this.turbine=0;this.turbo=0
+    this.caseHz=2*Math.sin(Math.PI*car.chamber/this.rate)
+    this.mountHz=2*Math.sin(Math.PI*car.mount/this.rate)
+    this.paving=Math.round(car.height*1.52*this.rate/343)
+    this.flap=0
+  }
+  applyProfile(profile){
+    if(!profile){this.select(this.carId);return}
+    const base=this.cars[profile.baseBankIndex|0]||this.cars[this.carId]||this.cars[0]
+    const spacing=Array.isArray(profile.spacing)&&profile.spacing.length?profile.spacing:base.spacing
+    const n=spacing.length
+    const fit=(arr,fallback)=>Array.isArray(arr)&&arr.length===n?arr:
+      Array.from({length:n},(_,i)=>fallback[i%fallback.length])
+    const car={
+      ...base,
+      name:profile.name??base.name,
+      rpm:profile.rpm??base.rpm,
+      scale:profile.scale??base.scale,
+      lag:profile.lag??base.lag,
+      turbo:profile.turbo??base.turbo,
+      spacing,
+      gain:fit(profile.gain,base.gain),
+      mountArm:fit(profile.mountArm,base.mountArm),
+      runner:fit(profile.runner,base.runner),
+      teeth:Array.isArray(profile.teeth)&&profile.teeth.length?profile.teeth:base.teeth,
+      throat:profile.throat??base.throat,
+      outlet:profile.outlet??base.outlet,
+      chamber:profile.chamber??base.chamber,
+      mount:profile.mount??base.mount,
+      flap:profile.flap??base.flap,
+      pitchScale:profile.pitchScale??1
+    }
+    this.car=car
+    this.carId=base.id
+    this.pitchScale=car.pitchScale
     this.cyl=0
     this.next=this.cycle*car.spacing.length
     this.charge=0;this.gate=0;this.turbine=0;this.turbo=0
@@ -299,7 +338,7 @@ export class PowerUnit{
       const shake=(.616-.228*rev+.231*wear)*this.low+.094*this.mix
       const stroke=w[(phase*count*4096)&4095]
       const variation=shake+(.033-.029*rev)*(stroke+this.crank)
-      phase+=rpm*dt*(1+variation)/120
+      phase+=rpm*this.pitchScale*dt*(1+variation)/120
       if(phase>=1){phase-=1;this.next-=count}
       if(phase*count>=this.next){
         // Interrupt selected firing events, preserving compression
@@ -310,7 +349,7 @@ export class PowerUnit{
         if(this.limiter>=1){loss=1;this.limiter--}
         const power=(.191+.059*rev+.148*demand+.122*this.rise+.094*this.releaseLoad)*(1-.401*cut*(1-down))
         const rasp=(.217+.436*demand+.368*this.flap+.111*this.rise)*(id===1?1.21:id===2?.964:1.01)
-        const past=(phase*count-this.next)*120*this.rate/(rpm*count)
+        const past=(phase*count-this.next)*120*this.rate/(rpm*this.pitchScale*count)
         this.fire(j,rpm,power, demand,rasp,loss,wear,this.idle,past)
       }
       const l=left[j],r=right[j],breath=air[j]

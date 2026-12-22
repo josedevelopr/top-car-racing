@@ -13,6 +13,8 @@ import {climate} from './climate.js'
 import {MAPS,activeMap,circuit,recordKey} from './maps/registry.js'
 import {Drive,TICK} from './drive.js'
 import {lineup,colours,paint} from './motor.js'
+import {getCarConfig,getLiveryPresets} from './cars/car-registry.js'
+import {measureVehicleMetrics} from './cars/car-loader.js'
 import {clamp,tunnelShade,sections} from './route.js'
 import {Input} from './input.js'
 import {HUD} from './hud.js'
@@ -100,7 +102,12 @@ export class Strada {
     const sample=this.audio.surfaceMaps(game.rig.u,game.r,game.funivia?.run)
       .then(()=>{this.state.sampleWater=game.trails.sample=this.audio.sonic.water})
     if(this.prefs.car)await this.select(this.prefs.car)
-    else this.applyDesign()
+    else{
+      const initialConfig=getCarConfig(0)
+      this.state.applyCarConfig(initialConfig)
+      this.audio.applyAudioProfile(initialConfig?.audio??null)
+      this.applyDesign()
+    }
     this.applyPrefs()
     this.state.reset()
     this.journey.begin(this.state)
@@ -201,15 +208,45 @@ export class Strada {
   }
   async select(id){
     if(id===this.state.carId||(this.state.competing||this.state.racing)&&this.state.started)return
+    const config=getCarConfig(id)
     await this.game.changeCar(id,this.prefs.paints[id])
-    this.state.select(id)
+    this.state.select(id,config)
+    this.audio.applyAudioProfile(config?.audio??null)
     this.prefs.car=id
     this.applyDesign()
+    this.logActiveCar(config)
     this.save()
     this.invalidate()
   }
+  logActiveCar(config){
+    if(!config||!this.game?.car)return
+    const metrics=this.game.car.metrics??measureVehicleMetrics(this.game.car)
+    console.info('[CarPipeline] Vehicle selected',{
+      id:config.id,
+      name:config.name,
+      source:config.source,
+      liveryPreset:this.game.car.activePresetId??null,
+      boundingBox:metrics.boundingBox,
+      triangles:metrics.triangles,
+      vertices:metrics.vertices,
+      drive:this.state.getEffectiveHandling(),
+      engine:config.audio
+    })
+  }
   applyDesign(){
     const id=this.state.carId
+    const config=getCarConfig(id)
+    if(config?.source==='custom'&&this.game.car.setLivery){
+      const presets=getLiveryPresets(id)
+      const presetIdx=(this.prefs.designs[id]?.[0]??0)%Math.max(1,presets.length)
+      const preset=presets[presetIdx]
+      if(preset){
+        this.game.car.setLivery(preset.id)
+        this.game.reflector?.setLivery?.(preset.id)
+        this.state.railPaint=paint(preset.colors.mat_body_primary).toArray()
+      }
+      return
+    }
     this.game.car.setPaint(this.prefs.paints[id])
     this.state.railPaint=paint(this.prefs.paints[id]).toArray()
     this.game.car.setDesign(this.prefs.designs[id])

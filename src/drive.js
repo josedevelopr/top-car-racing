@@ -27,7 +27,7 @@ function subdivisions(s,dt){
 }
 
 export class Drive {
-  constructor(event=()=>{}){
+  constructor(event=()=>{},carConfig=null){
     this.event=event
     this.hitHistory=new Map()
     this.assist='tour'
@@ -41,10 +41,82 @@ export class Drive {
     // (lateral metres, distance metres), returns a 0..1 standing water mask.
     this.sampleWater=null
     this.carId=0
+    this.carConfig=null
+    this.activeCar=null
+    this.activeChassis=null
     this.mode='drive'
     this.reset()
+    if(carConfig)this.applyCarConfig(carConfig)
   }
-  select(i){
+  applyCarConfig(config){
+    if(!config){
+      this.carConfig=null
+      this.activeCar=null
+      this.activeChassis=null
+      return this.getEffectiveHandling()
+    }
+    const baseCar=lineup[this.carId]??lineup[0]
+    const baseSetup=setup[this.carId]??setup[0]
+    const h=config.handling??{}
+    const d=config.dimensions??{}
+    this.carConfig=config
+    this.activeCar={
+      ...baseCar,
+      name:config.name??baseCar.name,
+      power:h.power??baseCar.power,
+      weight:h.weight??baseCar.weight,
+      speed:h.speed??baseCar.speed,
+      grip:h.grip??baseCar.grip,
+      edge:d.halfWidth??h.edge??baseCar.edge
+    }
+    this.activeChassis={
+      ...baseSetup,
+      wb:d.wheelbase??h.wb??baseSetup.wb,
+      radius:d.wheelRadius??h.radius??baseSetup.radius,
+      nose:d.nose??h.nose??baseSetup.nose,
+      tail:d.tail??h.tail??baseSetup.tail,
+      front:h.front??baseSetup.front,
+      height:h.height??baseSetup.height,
+      inertia:h.inertia??baseSetup.inertia,
+      drive:h.drive??baseSetup.drive,
+      redline:h.redline??baseSetup.redline,
+      gears:Array.isArray(h.gears)?h.gears.slice():baseSetup.gears,
+      corner:h.corner??baseSetup.corner,
+      aero:h.aero??baseSetup.aero,
+      delivery:h.delivery??baseSetup.delivery,
+      spring:h.spring??baseSetup.spring,
+      brakes:h.brakes??baseSetup.brakes,
+      lock:h.lock??baseSetup.lock,
+      boost:h.boost??baseSetup.boost,
+      shiftTime:h.shiftTime??baseSetup.shiftTime,
+      trackWidth:d.trackWidth??(baseCar.edge*2)
+    }
+    this.rpm=clamp(this.setRatio(true),955,this.maxRPM)
+    return this.getEffectiveHandling()
+  }
+  getEffectiveHandling(){
+    const c=this.car
+    const cfg=this.chassisConfig
+    return {
+      wheelbase:cfg.wb,
+      trackWidth:cfg.trackWidth??(c.edge*2),
+      wheelRadius:cfg.radius,
+      weight:c.weight,
+      power:c.power,
+      topSpeed:c.speed,
+      grip:c.grip,
+      driveBiasFront:cfg.drive,
+      weightBiasFront:cfg.front,
+      redline:cfg.redline,
+      gears:cfg.gears,
+      steerLock:cfg.lock,
+      cornering:cfg.corner,
+      springRate:cfg.spring,
+      brakeBiasFront:cfg.brakes,
+      boostDelivery:cfg.delivery
+    }
+  }
+  select(i,carConfig=undefined){
     const changed=i!==this.carId
     if(changed&&this.competing&&this.started&&!this.finished)return
     if(changed&&!this.racing){
@@ -59,6 +131,8 @@ export class Drive {
       this.contact=null
     }
     this.carId=i
+    if(carConfig!==undefined)this.applyCarConfig(carConfig)
+    else if(this.carConfig&&this.carConfig.index!==i)this.applyCarConfig(null)
     if(this.competing&&this.race)this.race.player.carId=i
     if(changed)resetRide(this)
     this.gear=1
@@ -79,8 +153,9 @@ export class Drive {
     this.select(this.carId)
     this.updateTraffic(0)
   }
-  get car(){return lineup[this.carId]}
-  get maxRPM(){return setup[this.carId].redline}
+  get car(){return this.activeCar??lineup[this.carId]}
+  get chassisConfig(){return this.activeChassis??setup[this.carId]}
+  get maxRPM(){return this.chassisConfig.redline}
   get kmh(){return abs(this.vel)*3.6}
   get timing(){return this.runTime+this.penalty}
   get racing(){return this.mode==='trial'}

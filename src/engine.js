@@ -49,18 +49,41 @@ export class MotorSynth{
     this.pDC=pole(25)
     this.pBlend=pole(8.1)
     this.pGlass=[pole(916),pole(1132),pole(1240)]
+    this.customProfile=null
+    this.customGlass=null
+    this.customAbsorption=null
     const k=Math.tan(Math.PI*Math.min(.39,7810/sampleRate))
     const norm=1/(1+k/.674+k*k)
     this.lp0=k*k*norm
     this.lp1=2*(k*k-1)*norm
     this.lp2=(1-k/.674+k*k)*norm
   }
+  applyAudioProfile(profile){
+    if(!profile){
+      this.customProfile=null
+      this.customGlass=null
+      this.customAbsorption=null
+      this.power.select(this.id)
+      return
+    }
+    this.customProfile=profile
+    const baseId=profile.baseBankIndex|0
+    if(this.cars[baseId])this.id=baseId
+    this.customGlass=Number.isFinite(profile.glassHz)&&profile.glassHz>0
+      ?1-Math.exp(-2*Math.PI*profile.glassHz/this.rate):null
+    this.customAbsorption=Number.isFinite(profile.cabinAbsorption)?profile.cabinAbsorption:null
+    this.power.applyProfile(profile)
+  }
   set(data){
     if(typeof data==='number'){this.control=data;return}
+    if(data&&typeof data==='object'&&!(data instanceof Float32Array)&&data.type==='audioProfile'){
+      this.applyAudioProfile(data.profile)
+      return
+    }
     if(this.envelope<.0001)this.val.set(data)
     if(data[40]&&data[40]!==this.target[40]&&this.control&&this.envelope>.17)this.weather.reverse(data[40])
     const id=data[29]|0
-    if(id!==this.id&&this.cars[id]){
+    if(!this.customProfile&&id!==this.id&&this.cars[id]){
       this.id=id
       this.power.select(id)
     }
@@ -72,6 +95,7 @@ export class MotorSynth{
     // change vehicle, region and weather before the next audio gesture.
     this.envelope=0
     this.power.quiet()
+    if(this.customProfile)this.power.applyProfile(this.customProfile)
     this.traffic.quiet()
     this.surface.quiet()
     this.weather.quiet()
@@ -106,9 +130,9 @@ export class MotorSynth{
     this.surface.add(L,R,x,dx)
     this.traffic.add(L,R,x,dx,t)
     let cab=x[14],j=this.tap
-    const id=this.id,glass=this.pGlass[id]
+    const id=this.id,glass=this.customGlass??this.pGlass[id]
     const earL=this.earL,earR=this.earR,mask=this.mask
-    const absorption=id===0?.861:id===1?.772:.717
+    const absorption=this.customAbsorption??(id===0?.861:id===1?.772:.717)
     for(let i=0;i<n;i++){
       cab+=dx[14]
       this.envelope+=this.pBlend*(gain-this.envelope)
