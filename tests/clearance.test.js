@@ -133,7 +133,7 @@ test('Nothing solid or leafy stands on the M01 track',()=>{
     for(let i=0;i<mesh.count;i++)sweep(what,mesh.geometry,mesh.instanceMatrix.array,i*16,kindOf)
   })
   for(const batch of flora.near){
-    const what='Vegetación/'+batch.kind,grass=batch.kind==='grass'
+    const what='Vegetación/'+batch.kind,grass=batch.kind==='grass'||batch.kind==='tall-grass'||batch.kind==='contact'
     for(const r of batch.records){
       sweep(what,batch.mesh.geometry,r,0,()=>grass?'grass':'foliage')
       if(grass)continue
@@ -142,7 +142,7 @@ test('Nothing solid or leafy stands on the M01 track',()=>{
     }
   }
   // Si el mundo saliera vacío, la revisión no probaría nada.
-  assert(flora.counts.trees>2000&&flora.counts.palms>200&&flora.counts.shrubs>2000,JSON.stringify(flora.counts))
+  assert(flora.counts.trees>2000&&flora.counts.palms>200&&flora.counts.shrubs>2000&&flora.counts.agaves>300&&flora.counts.broadleaf>500&&flora.counts.tallGrass>1000,JSON.stringify(flora.counts))
   const worst=[...found.values()].sort((a,b)=>b.depth-a.depth)
   assert.equal(worst.length,0,'Invaden la pista:\n'+worst.slice(0,60).map(v=>v.text).join('\n'))
 })

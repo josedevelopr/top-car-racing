@@ -53,8 +53,8 @@ ilusión; **P1** = se ve al pasar cerca; **P2** = atmósfera y remate.
 | 20 | Mallas de protección | Revisar umbral alfa a distancia (riesgo de «velo») con capturas | Bajo | Pendiente |
 | 21 | Público | Banderas en mano, sombrillas en grada, niños (escala), parejas con pose compartida | Medio | Pendiente (poses sentado/de pie/animando ya en ronda 2) |
 | 22 | Comisarios | Chaleco con bandas reflectantes y bandera en mano | Bajo | Parcial (ronda 3): comisarios Rocketbox con chaleco de obra; sin bandera en mano |
-| 23 | Vegetación | Especies tropicales: hoy 3 árboles templados teñidos; palmeras solo 3 variantes | Alto: pipeline de flora | Parcial (ronda 4): paleta costera profunda y variación por instancia; especies nuevas pendientes |
-| 24 | Vegetación | Transición LOD sin popping (dither/crossfade) y densidad por perfil gráfico | Medio | Pendiente |
+| 23 | Vegetación | Especies tropicales: hoy 3 árboles templados teñidos; palmeras solo 3 variantes | Alto: pipeline de flora | Parcial (rondas 4–5): paleta costera profunda, agave/yuca, hoja ancha y helecho gigante instanciados en repisas/orla/miradores, palmeras 5 variantes; los 3 árboles de selva siguen siendo los de Strada teñidos |
+| 24 | Vegetación | Transición LOD sin popping (dither/crossfade) y densidad por perfil gráfico | Medio | Parcial (ronda 5): densidad de flora cercana por perfil (Low ~0,76×, Auto 1×, High/Ultra 1,28× en conteo y radio); crossfade de LOD pendiente |
 | 25 | Terreno | Microdetalle cercano: piedras, raíces, hojarasca, arena compactada; celda de 3,2 m se lee «inflada» en taludes | Medio-alto | Parcial (ronda 4): césped/arena/grava multi-escala con normales CC0, parches secos y tierra; geometría de talud sin cambiar |
 | 26 | Costa/mar | Precisión de rompiente junto a rocas y playas estrechas; espuma con deriva | Medio (shader) | Pendiente |
 | 27 | Rocas | Más variantes cercanas y estratos coherentes con el acantilado | Medio | Parcial (ronda 4): caliza cálida, estratos/grietas/musgo/humedad y relieve; variantes geométricas nuevas pendientes |
@@ -66,7 +66,7 @@ ilusión; **P1** = se ve al pasar cerca; **P2** = atmósfera y remate.
 | 28 | Grading por sector contra referencias `docs/mapas/referencia/sector-*.jpeg` | Necesita capturas fijas antes/después | Parcial (ronda 4): materiales naturales contra referencias de Jose, capturas antes/después en bifurcación, horquilla y detalle |
 | 29 | Bruma marina y contraste de cabos lejanos | Shader de cielo/mar | Pendiente |
 | 30 | Reflejo húmedo opcional en zonas concretas | Sin convertir el circuito en espejo | Pendiente |
-| 31 | Perfiles gráficos con densidad real (flora, terreno, sombras, reflejos) | Hoy solo resolución/sombra/probe | Pendiente |
+| 31 | Perfiles gráficos con densidad real (flora, terreno, sombras, reflejos) | Hoy solo resolución/sombra/probe | Parcial (ronda 5): la flora cercana escala con el perfil vía `verge`; terreno/sombras/reflejos sin densidad propia |
 | 32 | Medición de draw calls, tris por pase, carga y FPS por perfil | Ronda de evidencia | Pendiente |
 | 33 | Carga por mapa y poda de assets de Passo Sera no usados en circuito | Peso de primera carga | Pendiente |
 | 34 | Cohesión mapa+autos: misma exposición, contacto de neumático, reflejos cúbicos con paleta del circuito | Cuando entre la flota propia | Pendiente |
@@ -238,3 +238,40 @@ del stream, y registrar fecha/fuente de descarga.
   (`capturas-m01/naturaleza-*.png` fuera del repo). Sigue lejos de las
   referencias en densidad de plantas tropicales de hoja ancha, sombras
   propias de la vegetación cercana y microgeometría de taludes/roca.
+- **Ronda 5 (2026-12-22, esta rama):** densidad tropical y mata alta, la
+  brecha que la ronda 4 dejó contra las referencias de Jose. Tres especies
+  nuevas de hoja ancha con geometría propia de hojas curvadas (sección en
+  V, material de palmera, pase de sombra de flora con desvanecido por
+  distancia): agave/yuca azul-verdoso con puntas secas (136 tris), arbusto
+  de hoja ancha (104 tris) y helecho gigante de frondas dentadas (176
+  tris), en la paleta verde profunda desaturada de la ronda 4 con variación
+  cálida por instancia. Se plantan en grupos con compañeros (arbusto,
+  helecho, mata) en orla de pista y pie de talud/acantilado a ambos lados,
+  repisas y cimas de roca, espinas de horquilla y bifurcación, anillo
+  vegetal de miradores, sotobosque general cercano y pie de palmeras de
+  cresta; semilla propia para no desplazar la flora ya aprobada. Mata alta
+  barata nueva (80 tris frente a los 147 del meadow de Strada) junto a
+  pista, escapatorias y perímetro de arcenes de arena para que el césped
+  no se lea suave; sotobosque existente densificado (arbustos, helechos y
+  pasto corto con más probabilidad y escala) y palmeras de 3 a 5 variantes
+  geométricas con tesela de cluster de 90 a 120 m. Sombra de contacto
+  instanciada bajo cada planta grande (disco `skid`, 14 tris), además de
+  la sombra del sol. Densidad por perfil gráfico: la flora cercana escala
+  conteo y radio con el `verge` del perfil (Low ~0,76×, Auto 1×,
+  High/X-High/Ultra 1,28× con capacidad reservada) y la distancia LOD de
+  palmeras con su raíz. Presupuesto medido sobre el mundo montado: records
+  de flora 28.567→54.333 (agaves 1.412, hoja ancha 2.745, helechos
+  gigantes 715, mata alta 5.227, contactos 4.489; arbustos 6.501→10.554,
+  helechos 1.691→3.934, pasto 10.646→15.531), pero el dibujo cercano va
+  acotado por capacidad/radio: tris de flora cercana en Auto arco
+  86.645→145.742, horquilla 65.331→135.722, costa 111.212→180.368 y
+  salida 52.913→88.933; en Low arco 107.237 y horquilla 108.115, en High
+  186.891 y 151.236. Mallas de flora 551→538 pese a 5 lotes cercanos
+  nuevos, por la tesela de palmera mayor. Sin tocar trazado, física,
+  gálibo, autos, personas ni estructuras; clearance revisa mata alta y
+  contactos con el límite de pasto y exige las especies nuevas en el
+  mundo. Capturas reales en bifurcación/arco, horquilla y detalle cercano
+  (`capturas-m01/plantas-*.png` fuera del repo). Sigue lejos de las
+  referencias en densidad de sotobosque bajo selva cerrada, sombras propias
+  de cada hoja y microgeometría de taludes; la escapatoria de arena a
+  distancia sigue algo uniforme.
