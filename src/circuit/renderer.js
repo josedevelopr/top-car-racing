@@ -101,7 +101,7 @@ export class CircuitRenderer{
     this.soil=new SoilView(this.u)
     this.u.sight.value=2400
     this.light()
-    this.materials=circuitMaterials(this.u,models?{atlas:{value:models.atlas}}:{})
+    this.materials=circuitMaterials(this.u,models?{modelAtlas:{value:models.atlas}}:{})
     this.materials.hard=surfaceMaterials(this.u).hard
     this.plants=plantMaterials(this.u)
 

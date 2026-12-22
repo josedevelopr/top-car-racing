@@ -282,10 +282,10 @@ void main(){
 // e instancia (librea), brillo por vértice y grano de hormigón CC0 encima
 // para que la geometría de vinish.dev no se lea plana (re-material PBR).
 const modelFragment=head+/*glsl*/`
-uniform sampler2D atlas,concrete;
+uniform sampler2D modelAtlas,concrete;
 varying float G;
 void main(){
-  vec4 ink=texture2D(atlas,coord);
+  vec4 ink=texture2D(modelAtlas,coord);
   if(ink.a<.4)discard;
   vec3 n=normalize(N);
   vec3 v=normalize(cameraPosition-P);
