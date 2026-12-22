@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {clamp,random,smooth,TAU} from './route.js'
+import {clamp,random,smooth,TAU,roadOf} from './route.js'
 import {Ground} from './crash-road.js'
 import {MotionField,pointVelocity} from './crash-bodies.js'
 import {ReleasedParts} from './crash-trim.js'
@@ -260,6 +260,7 @@ export class CrashFX {
     if(!fresh||this.time-this.lastStrike<.17||this.fire||this.wreck)return
     const other=hit.otherGrid&&s.nearby.find(t=>t.grid===hit.otherGrid)
     const e=frame(car,f,state,hit.speed,other?{...hit,other}:hit,other&&lookup(other))
+    this.ground.route=roadOf(state)
     this.ground.locate(e.p,state.d)
     const strength=smooth(.6,16.3,f.load)
     if(this.sparks.active.length<limits.streaks*.56)this.emitSparks(e,round(3+17*strength),hit.scrape)
@@ -363,6 +364,7 @@ export class CrashFX {
       otherFrame=panel.strike(otherHit)
     }
     const e=frame(car,f,s,hit.speed??s.vel??0,hit,other)
+    this.ground.route=roadOf(s)
     this.ground.locate(e.p,s.d)
     const strength=smooth(.41,16.3,f.load)
     const critical=dv>=15&&(hit.critical??true)
@@ -459,6 +461,7 @@ export class CrashFX {
       a.wet=this.wet
       if(!glint)a.life*=1-.121*this.wet
       a.ground.rails=this.rails
+      a.ground.route=this.ground.route
       release(a,d)
     }
   }
@@ -507,6 +510,7 @@ export class CrashFX {
       a.elastic=(strip?.09:transparent?.415:.242)+r()*.125
       a.friction=(transparent?.39:material===black?.612:.48)*(1-.258*this.wet)
       a.ground.rails=this.rails
+      a.ground.route=this.ground.route
       release(a,d)
     }
   }
@@ -535,6 +539,7 @@ export class CrashFX {
         a.gravity=9.81
         a.wet=this.wet
         a.ground.rails=this.rails
+        a.ground.route=p.ground.route
         release(a,p.ground.d,false)
       }
     }
@@ -595,6 +600,7 @@ export class CrashFX {
     const port={...f,px:anchor.x-.704*f.crush*f.nx,py:anchor.y,pz:anchor.z-.704*f.crush*f.nz}
     this.fire={start:this.time,scale,f:port,anchor,target:new V(),jet:0,smoke:0,embers:0}
     this.heat.set(core.x,core.y,core.z,scale*3.97)
+    this.ground.route=roadOf(s)
     this.ground.locate(core,s.d)
     this.flare(core,2.52*scale,.698*scale,1.13,.136)
     this.emitSparks(e,round(101*scale),false,true)
@@ -645,6 +651,7 @@ export class CrashFX {
     const heat=(1-smooth(.94,2.77-.455*this.wet,age))*scale
     const power=pulse+1.025*heat*flicker
     this.heat.set(core.x,core.y,core.z,power)
+    this.ground.route=roadOf(s)
     this.ground.locate(core,s.d)
     if(dt<=0)return
     const active=min(.112,dt)

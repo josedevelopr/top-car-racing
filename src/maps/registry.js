@@ -1,6 +1,7 @@
 // Única lista de mapas. Ver README.md.
 import passoSera from './passo-sera.js'
 import pacificCoast from './pacific-coast.js'
+import redCanyon from './red-canyon.js'
 
 export function validateMap(map){
   const fail=why=>{throw Error('Map '+map.id+': '+why)}
@@ -15,7 +16,7 @@ export function validateMap(map){
   return map
 }
 
-export const MAPS=[passoSera,pacificCoast].map(validateMap)
+export const MAPS=[passoSera,pacificCoast,redCanyon].map(validateMap)
 // La ruta se precalcula al importar, así que cambiar de mapa recarga la página:
 // ?map=<id> en el navegador y TCR_MAP en Node.
 const wanted=globalThis.process?.env?.TCR_MAP??new URLSearchParams(globalThis.location?.search??'').get('map')

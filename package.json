@@ -12,7 +12,8 @@
     "verify:route": "node --max-old-space-size=512 tools/survey.mjs",
     "verify:shaders": "node tools/glsl.mjs",
     "test": "node --test --test-concurrency=1 tests/*.test.js",
-    "gen:m01": "node tools/m01/generate.js"
+    "gen:m01": "node tools/m01/generate.js",
+    "gen:m02": "node tools/m02/generate.js"
   },
   "dependencies": {
     "qrcode-generator": "2.0.4",

@@ -2,7 +2,7 @@
 // `view` es el renderer (cámara, índice, mirada, auto, uniformes y cabina).
 import {orbitCamera} from './orbit.js'
 import {impactView} from './incident.js'
-import {heading,grade,bank,clamp,smooth} from './route.js'
+import {clamp,smooth,roadOf} from './route.js'
 
 const defaultViews=[
   {z:5.39,y:2.067,tilt:.147,fov:49.4},
@@ -22,8 +22,9 @@ export function chaseCamera(view,s,orbit){
   const seated=orbit?.seat?orbit:null
   const driving=!!seated||view.camIndex===4&&!orbit&&!view.look.rear
   cam.near=driving?.077:.222
-  const g=grade(d)
-  const a=heading(d)
+  const road=roadOf(s)
+  const g=road.grade(d)
+  const a=road.heading(d)
   const speed=smooth(2,70,Math.abs(vel))
   const relAspect=clamp(1.57/aspect,1,2.4)
   if(cam.view?.enabled)cam.clearViewOffset()
@@ -33,7 +34,7 @@ export function chaseCamera(view,s,orbit){
     view.look.position(cam,s,view.car.position,view.camIndex)
   }else{
     const look=view.camIndex>=2
-    const lead=heading(d+12+speed*8)-a
+    const lead=road.heading(d+12+speed*8)-a
     const rot=a+(s.camYaw??s.yaw??0)*(look?.87:.42)
     const z=v.z+(look?0:(relAspect-1)*1.13+speed*.28)
     const y=v.y+(!look?(relAspect-1)*.52:0)
@@ -43,7 +44,7 @@ export function chaseCamera(view,s,orbit){
     cam.position.z+=Math.cos(rot)*z
     cam.position.y+=y-g*z+(s.shake||0)
     cam.fov=v.fov+(relAspect-1)*(look?8:14)+speed*6
-    cam.rotation.set(Math.atan(g)-v.tilt+(s.pitch||0)*.32,-da,(s.camRoll||0)+bank(d)*.48,'YXZ')
+    cam.rotation.set(Math.atan(g)-v.tilt+(s.pitch||0)*.32,-da,(s.camRoll||0)+road.bank(d)*.48,'YXZ')
   }
   cam.updateProjectionMatrix();cam.updateMatrixWorld()
   view.u.eyePos.value.copy(cam.position)

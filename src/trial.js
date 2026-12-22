@@ -48,7 +48,8 @@ export class Recorder{
     v.setUint32(i,ms,true)
     const cm=Math.round(clamp(s.d,0,LENGTH)*100)
     v.setUint16(i+4,cm&65535,true)
-    v.setUint8(i+6,cm>>>16)
+    // El bit alto marca el ramal; las distancias grabadas no llegan a usarlo.
+    v.setUint8(i+6,(cm>>>16)|(s.alt?128:0))
     v.setInt16(i+7,Math.round(s.l*1000),true)
     v.setInt16(i+9,Math.round(clamp(s.yaw,-3.2,3.2)*10000),true)
     v.setInt8(i+11,q(s.pitch,1300))
@@ -98,7 +99,8 @@ export class GhostLine{
     let d=0,t=0,farthest=-1
     for(let i=0;i<n;i++){
       const mark=this.distance(i),stamp=this.clock(i)
-      if(mark>LENGTH||Math.abs(this.v.getInt16(HEADER+i*SIZE+7,true))>6400||
+      // Los circuitos son más anchos que la carretera.
+      if(mark>LENGTH||Math.abs(this.v.getInt16(HEADER+i*SIZE+7,true))>(activeMap.road?30000:6400)||
         (i===0?(mark!==0||stamp!==0):stamp<=t))throw Error('Invalid drive sample')
       if(mark>farthest){
         this.gates[this.count++]=i
@@ -112,7 +114,7 @@ export class GhostLine{
   clock(i){return this.v.getUint32(HEADER+i*SIZE,true)*.001}
   distance(i){
     const offset=HEADER+i*SIZE
-    return (this.v.getUint16(offset+4,true)+this.v.getUint8(offset+6)*65536)*.01
+    return (this.v.getUint16(offset+4,true)+(this.v.getUint8(offset+6)&127)*65536)*.01
   }
   split(d){
     if(d<=0)return 0
@@ -140,6 +142,7 @@ export class GhostLine{
     // Recovery may relocate a car to a safe stretch immediately behind it.
     // Fade that sample instead of showing the rival sliding across the road.
     o.cut=Math.abs(left-right)>2600||from-to>5
+    o.alt=v.getUint8(a+6)>>7
     o.id=this.id
     o.d=mix(from,to,f)
     o.l=mix(left,right,f)*.001

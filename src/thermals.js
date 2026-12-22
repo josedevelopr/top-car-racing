@@ -1,5 +1,5 @@
 import {CARS} from './cars/registry.js'
-import {altitude,clamp,mix,smooth,tunnelShade} from './route.js'
+import {clamp,mix,smooth,roadOf} from './route.js'
 
 const {abs,exp,max}=Math
 
@@ -16,7 +16,7 @@ function ambient(s,height,shade){
 
 export function resetRotors(s){
   const ride=s.ride
-  ride.ambientC=ambient(s,altitude(s.d),tunnelShade(s.d))
+  ride.ambientC=ambient(s,roadOf(s).altitude(s.d),roadOf(s).shade(s.d))
   ride.frontFade=ride.rearFade=ride.fadeBiasF=ride.fadeBiasR=0
   for(const w of ride.wheels){
     // Surface and rotor bulk temperature in °C, accumulated energy deposited
@@ -114,7 +114,7 @@ export function resetWing(s){
 }
 
 export function stepAero(s,dt){
-  const ride=s.ride,height=altitude(s.d)
+  const ride=s.ride,height=roadOf(s).altitude(s.d)
   ride.ambientC=ambient(s,height,s.lamps)
   if(!CARS[s.carId].activeWing)return
   const cruise=smooth(16,40,s.vel)

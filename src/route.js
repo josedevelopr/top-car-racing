@@ -17,9 +17,11 @@ const road=map.road??null
 export const crown=road?0:.00117
 export const dry=!!map.dry
 export const traffic=map.traffic!==false
-export const pave=road?road.half:()=>PAVE
+// Donde un ramal comparte boca con la vía principal, los dos corredores son uno.
+let joint=null
+export const pave=road?(d,side)=>joint?joint.pave(d,side,road.half(d)):road.half(d):()=>PAVE
 // Distance from the centre line to the wall face on one side (+1 right).
-export const walls=road?road.rail:null
+export const walls=road?(d,side)=>joint?joint.rail(d,side,road.rail(d,side)):road.rail(d,side):null
 export const ranges=(d,arr,pad=0)=>{
   for(let i=0;i<arr.length;i++){
     const a=arr[i]
@@ -114,6 +116,8 @@ function buildPath(){
 }
 // Heading gained in one lap (±2π), so it stays continuous across the line.
 let turn=0
+// Traslado que deja el inicio de la vuelta en el origen del mundo.
+const origin={x:0,z:0}
 function buildLoop(){
   const curve=new CatmullRomCurve3(loop.points.map(p=>new Vector3(...p)),true,'centripetal')
   curve.arcLengthDivisions=size*4
@@ -125,6 +129,7 @@ function buildLoop(){
     X[i]=p.x-at[0].x;Y[i]=p.y;Z[i]=p.z-at[0].z
     A[i]=i?next(A[i-1],a):a
   })
+  origin.x=at[0].x;origin.z=at[0].z
   turn=next(A[size-1],A[0])-A[0]
   const wrapped=(data,i,gain)=>i<0?data[i+size]-gain:i>=size?data[i-size]+gain:data[i]
   for(let i=0;i<size;i++){
@@ -268,3 +273,156 @@ export function tunnelShade(d){
   const m=ranges(d,tunnels,9)
   return m?smooth(-7,9,Math.min(d-m[0],m[1]-d)):0
 }
+
+// ------------------------------------------------------------------- ramales
+// Un circuito puede declarar un camino alternativo (`map.fork`, la Ruta B) que
+// comparte la distancia d de la vuelta entre `split` y `merge`. Cada auto lo
+// toma o no según su `alt` (ver branch.js). Todas las consultas del ramal
+// devuelven la vía principal fuera de ese tramo, así que sirven para mirar
+// por delante. Las distancias propias del ramal son sus «metros» m.
+const mainRoad={
+  alt:0,heading,grade,altitude,curve,bank,roadPoint,direction,pave,walls,
+  shade:tunnelShade,stretch:()=>1,surface:road?.surface??null
+}
+function buildFork(fork){
+  const path=new CatmullRomCurve3(fork.points.map(p=>new Vector3(...p)),false,'centripetal')
+  path.arcLengthDivisions=fork.points.length*32
+  const length=path.getLength(),n=Math.round(length),step=length/n
+  const table=()=>new Float64Array(n+1)
+  const Xb=table(),Yb=table(),Zb=table(),Ab=table(),Kb=table(),Sb=table()
+  for(let i=0;i<=n;i++){
+    const p=path.getPointAt(i/n)
+    Xb[i]=p.x-origin.x;Yb[i]=p.y;Zb[i]=p.z-origin.z
+  }
+  const {split,merge}=fork
+  const next=(a,b)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))
+  for(let i=0;i<=n;i++){
+    const a=Math.max(0,i-1),b=Math.min(n,i+1)
+    Ab[i]=next(i?Ab[i-1]:get(A,split),Math.atan2(Xb[b]-Xb[a],Zb[a]-Zb[b]))
+  }
+  for(let i=0;i<=n;i++){
+    const a=Math.max(0,i-1),b=Math.min(n,i+1)
+    Kb[i]=(Ab[b]-Ab[a])/((b-a)*step)
+  }
+  // Metros del ramal para cada metro de vuelta: a la par en las bocas y
+  // comprimido en medio, para que ambos caminos lleguen a la vez al final.
+  const span=merge-split,ease=Math.min(90,span*.14),fade=Math.min(60,span*.1)
+  const middle=(length-2*ease-fade)/(span-2*ease-fade)
+  const head=x=>{
+    if(x<=ease)return x
+    if(x>=ease+fade)return ease+fade+(middle-1)*fade*.5+middle*(x-ease-fade)
+    const t=(x-ease)/fade
+    return x+(middle-1)*fade*(t*t*t-.5*t*t*t*t)
+  }
+  const along=x=>x<=span*.5?head(x):length-head(span-x)
+  const back=m=>{
+    let lo=0,hi=span
+    for(let i=0;i<36;i++){const mid=(lo+hi)*.5;if(along(mid)<m)lo=mid;else hi=mid}
+    return (lo+hi)*.5
+  }
+  const local=d=>((d%size)+size)%size
+  // Metros del ramal a la distancia d, o -1 fuera de su tramo.
+  const metres=d=>{const u=local(d);return u>=split&&u<=merge?along(u-split):-1}
+  const sample=(data,m)=>{const f=clamp(m/step,0,n),i=Math.min(n-1,Math.floor(f));return mix(data[i],data[i+1],f-i)}
+  const headingB=d=>{const m=metres(d);return m<0?heading(d):sample(Ab,m)+Math.floor(d/size)*turn}
+  const gradeB=d=>{const m=metres(d);return m<0?grade(d):sample(Sb,m)}
+  const nearestMetre=p=>{
+    let best=Infinity,found=0
+    for(let i=0;i<=n;i++){const q=(Xb[i]-p.x)**2+(Zb[i]-p.z)**2;if(q<best){best=q;found=i}}
+    // Ajuste sobre la tangente: la proyección, no la muestra más cercana.
+    const a=Ab[found]
+    return clamp(found*step+(p.x-Xb[found])*Math.sin(a)-(p.z-Zb[found])*Math.cos(a),0,length)
+  }
+  // Desplazamiento lateral del ramal visto desde la principal en la vuelta u.
+  const probe=new Vector3()
+  const lateral=u=>{
+    roadPoint(u,0,0,probe)
+    const a=heading(u),m=nearestMetre(probe)
+    return (sample(Xb,m)-probe.x)*Math.cos(a)+(sample(Zb,m)-probe.z)*Math.sin(a)
+  }
+  const reach=Math.min(200,span*.4)
+  const side=Math.sign(lateral(split+reach*.8))||1
+  const out=[],back2=[]
+  for(let i=0;i<=reach;i++){out.push(lateral(split+i));back2.push(lateral(merge-i))}
+  // La nariz es donde los muros de los dos corredores dejan de tocarse.
+  const apart=(u,off)=>Math.abs(off)>road.rail(u,side)+fork.rail(along(u-split),-side)+.6
+  const noseAt=(list,u0,dir)=>{
+    const i=list.findIndex((off,k)=>k>8&&apart(u0+dir*k,off))
+    if(i<0)throw Error('Fork never separates from the main road')
+    return u0+dir*i
+  }
+  const noseOut=noseAt(out,split,1),noseIn=noseAt(back2,merge,-1)
+  const offset=u=>{
+    const inOut=u<=split+reach,x=clamp(inOut?u-split:merge-u,0,reach-1),i=Math.floor(x)
+    const list=inOut?out:back2
+    return mix(list[i],list[i+1],x-i)
+  }
+  // En las bocas el ramal va a ras de la principal (misma cota y peralte) y
+  // recupera su perfil propio pasada la nariz.
+  const level=u=>u<split||u>merge?0:Math.max(1-smooth(noseOut,noseOut+60,u),smooth(noseIn-60,noseIn,u))
+  for(let i=0;i<=n;i++){
+    const u=split+back(i*step),w=level(u)
+    if(w>0)Yb[i]=mix(Yb[i],altitude(u)+bank(u)*offset(u),w)
+  }
+  for(let i=0;i<=n;i++){
+    const a=Math.max(0,i-1),b=Math.min(n,i+1)
+    Sb[i]=(Yb[b]-Yb[a])/((b-a)*step)
+  }
+  const bankB=d=>metres(d)<0?bank(d):bank(d)*level(local(d))
+  const joined=u=>u>=split&&u<noseOut||u>noseIn&&u<=merge
+  // En las bocas cada camino llega hasta el muro exterior del otro: la vía
+  // principal hacia el lado del ramal y el ramal hacia el lado contrario.
+  const widen=(toward,extra)=>(d,s,base)=>{
+    const u=local(d)
+    return s===toward&&joined(u)?Math.max(base,Math.abs(offset(u))+extra(u,s)):base
+  }
+  joint={
+    rail:widen(side,(u,s)=>fork.rail(along(u-split),s)),
+    pave:widen(side,u=>fork.half(along(u-split)))
+  }
+  const inner={
+    rail:widen(-side,(u,s)=>road.rail(u,s)),
+    pave:widen(-side,u=>road.half(u))
+  }
+  const tunnel=fork.tunnel
+  return {
+    alt:1,split,merge,length,side,noseOut,noseIn,tunnel,offset,along,back,metres,nearestMetre,
+    heading:headingB,grade:gradeB,
+    altitude:d=>{const m=metres(d);return m<0?altitude(d):sample(Yb,m)},
+    curve:d=>{const m=metres(d);return m<0?curve(d):sample(Kb,m)},
+    bank:bankB,
+    roadPoint(d,l=0,h=0,target=new Vector3()){
+      const m=metres(d)
+      if(m<0)return roadPoint(d,l,h,target)
+      const a=headingB(d)
+      return target.set(sample(Xb,m)+l*Math.cos(a),sample(Yb,m)+h+l*bankB(d),sample(Zb,m)+l*Math.sin(a))
+    },
+    direction(d,target=new Vector3()){
+      const a=headingB(d)
+      return target.set(Math.sin(a),gradeB(d),-Math.cos(a)).normalize()
+    },
+    // Punto del ramal por sus propios metros (decorado, muros y pruebas).
+    point(m,l=0,h=0,target=new Vector3()){
+      const a=sample(Ab,m)
+      return target.set(sample(Xb,m)+l*Math.cos(a),sample(Yb,m)+h,sample(Zb,m)+l*Math.sin(a))
+    },
+    angle:m=>sample(Ab,m),
+    pave:(d,s)=>{const m=metres(d);return m<0?pave(d,s):inner.pave(d,s,fork.half(m))},
+    walls:(d,s)=>{const m=metres(d);return m<0?walls(d,s):inner.rail(d,s,fork.rail(m,s))},
+    shade:d=>{
+      const m=metres(d)
+      if(m<0||!tunnel)return tunnelShade(d)
+      return smooth(-7,9,Math.min(m-tunnel.from,tunnel.to-m))
+    },
+    stretch:d=>{
+      const u=local(d)
+      if(u<split||u>merge)return 1
+      return 1+(middle-1)*smooth(ease,ease+fade,Math.min(u-split,merge-u))
+    },
+    surface:fork.surface?(d,l)=>{const m=metres(d);return m<0?mainRoad.surface?.(d,l):fork.surface(m,l)}:mainRoad.surface
+  }
+}
+export const forkRoad=loop&&map.fork?buildFork(map.fork):null
+export {mainRoad}
+/** El camino que sigue un auto: la principal o el ramal que ha tomado. */
+export const roadOf=car=>car?.alt&&forkRoad?forkRoad:mainRoad

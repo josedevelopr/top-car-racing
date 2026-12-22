@@ -3,7 +3,7 @@ import {resetRace,stepRace} from './race.js'
 import {paint} from './motor.js'
 import {setup,damp} from './chassis.js'
 import {barrierContact,vehicleContact} from './contact.js'
-import {LENGTH,curve,heading,random,clamp,ranges,towns,traffic} from './route.js'
+import {LENGTH,curve,heading,random,clamp,ranges,towns,traffic,roadOf,mainRoad} from './route.js'
 
 const {sin,cos,min,max,abs,sqrt,atan2,hypot}=Math
 const ahead=984,behind=660
@@ -81,11 +81,12 @@ function maintain(s){
   }
 }
 
-function speedForRoute(d,start,step,end,grip,ceiling){
+function speedForRoute(d,start,step,end,grip,ceiling,road=mainRoad){
   let target=ceiling
   for(let i=start;i<=end;i+=step){
-    const k=abs(curve(d+i))
-    if(k>.0011)target=min(target,sqrt(grip/k+max(0,i-18)*9.94))
+    const k=abs(road.curve(d+i))
+    const surface=road.surface?road.surface(d+i,0)?.grip??1:1
+    if(k>.0011)target=min(target,sqrt(grip*surface/k+max(0,i-18)*9.94*surface))
   }
   return target
 }
@@ -173,7 +174,7 @@ function passCandidate(s,blocked,grip){
 function cruisePlan(s){
   let target=ranges(s.d,towns,55)?18.9:33.92
   const limit=8.36*s.car.grip
-  target=speedForRoute(s.d,1,7,143,limit,target)
+  target=speedForRoute(s.d,1,7,143,limit,target,roadOf(s))
   let blocked=null
   for(const car of s.nearby){
     const gap=car.d-s.d

@@ -4,7 +4,9 @@ import {barrierContact,vehicleContact} from './contact.js'
 import {lineup,paint} from './motor.js'
 import {shellOf} from './cars/registry.js'
 import {activeMap} from './maps/registry.js'
-import {LENGTH,clamp,curve,smooth} from './route.js'
+import {LENGTH,STAGE,clamp,curve,smooth,random,roadOf,forkRoad,mainRoad} from './route.js'
+import {steerRoute} from './branch.js'
+import {resetHazards,stepHazards} from './hazards.js'
 
 const {abs,cos,sin,max,min,sign,sqrt}=Math
 export const difficultyNames=['Club','Pro']
@@ -48,6 +50,16 @@ function weather(s,t){
   t.sampleWater=s.sampleWater
 }
 
+// Ruta B: cada rival decide antes de cada bifurcación. El de tracción total
+// prefiere el cañón de tierra; los de propulsión, el túnel de asfalto.
+function takesFork(t){
+  if(!forkRoad)return false
+  const lap=Math.floor((t.d+STAGE-forkRoad.merge)/STAGE)
+  return random(9173+t.grid*131+lap*17)()<(t.car.drive>.2?.3:.5)
+}
+/** El camino que este rival va a recorrer, para mirar por delante. */
+const ahead=t=>t.alt||takesFork(t)?forkRoad??mainRoad:mainRoad
+
 // Use the same engine, tyres, gearbox, brakes, active aero and suspension
 // as Drive. The speed alias exposes the ordinary traffic collision API.
 class Opponent {
@@ -84,8 +96,10 @@ class Opponent {
     this.desired=driver.top+12.6*level
     this.targetSpeed=0
     this.input={throttle:0,turn:0,brake:0,hand:0}
+    this.alt=0
     weather(s,this)
     resetChassis(this)
+    resetHazards(this)
   }
   get speed(){return this.vel}
   set speed(v){this.vel=v}
@@ -118,16 +132,18 @@ export function resetRace(s){
 // combines the driver's reserve, current grip and a short reaction time.
 function pace(t,level){
   const p=t.driver,u=max(0,t.speed)
+  const road=ahead(t)
   const dampness=t.wetness*(1-.53*t.lamps)
   const grip=(p.grip+2.18*level)*(1.077-.085*dampness-.025*t.rain)
   const decel=(p.brake+2.12*level)*(1.06-.078*dampness)
   const margin=9.7+u*.247
   let limit=t.desired*t.desired
   for(let i=0;i<=246;i+=6){
-    const d=t.d+i,k=abs(curve(d))
+    const d=t.d+i,k=abs(road.curve(d))
     if(k<.001)continue
     const style=1+.049*sin(p.phase+d*.00634)+.031*sin(p.phase*2.7+d*.0184)
-    limit=min(limit,grip*style/k+2*decel*max(0,i-margin))
+    const surface=road.surface?road.surface(d,t.l)?.grip??1:1
+    limit=min(limit,grip*surface*style/k+2*decel*surface*max(0,i-margin))
   }
   return sqrt(limit)
 }
@@ -142,7 +158,7 @@ function clearance(other){
 function openSide(s,t,side,gap,leader){
   for(const row of s.race.order){
     const b=row.car||s
-    if(b===t||b===leader||b.finished)continue
+    if(b===t||b===leader||b.finished||(b.alt|0)!==(t.alt|0))continue
     const dz=b.d-t.d
     if(dz< -12-max(0,b.vel-t.vel)*1.3||dz>min(86,gap+14))continue
     if(dz< -5.3&&b.vel<2&&b.l*side<.4)continue
@@ -159,7 +175,7 @@ function plan(s,t){
   let target=free,side=t.side,leader=null,gap=Infinity,close=false
   for(const row of race.order){
     const b=row.car||s
-    if(b===t||b.finished)continue
+    if(b===t||b.finished||(b.alt|0)!==(t.alt|0))continue
     const dz=b.d-t.d
     if(dz< -45||dz>132)continue
     const margin=clearance(b)
@@ -186,7 +202,8 @@ function plan(s,t){
 
   // On open road move from the outside entry towards the apex. When
   // someone is alongside, hold a predictable line and leave a car width.
-  const apex=curve(t.d+9)*144-curve(t.d+69)*78
+  const road=ahead(t)
+  const apex=road.curve(t.d+9)*144-road.curve(t.d+69)*78
   const line=clamp(apex,-1,1)*1.39+.29*side
   const paired=close||t.d<72||t.time<t.commit
   let lane=paired?1.87*side:line
@@ -194,7 +211,7 @@ function plan(s,t){
   let low=-2.87,high=2.87
   for(const row of race.order){
     const b=row.car||s
-    if(b===t||b.finished)continue
+    if(b===t||b.finished||(b.alt|0)!==(t.alt|0))continue
     const dz=b.d-t.d
     if(dz< -10||dz>96)continue
     const v=leadingSpeed(b)
@@ -218,7 +235,7 @@ function plan(s,t){
   lane=clamp(lane,-2.87,2.87)
   for(const row of race.order){
     const b=row.car||s
-    if(b===t||b.finished)continue
+    if(b===t||b.finished||(b.alt|0)!==(t.alt|0))continue
     const dz=b.d-t.d
     if(dz<=0||dz>139)continue
     const v=leadingSpeed(b),margin=clearance(b),overlap=abs(t.l-b.l)
@@ -235,6 +252,16 @@ function plan(s,t){
     const room=dz-5.25-2.37*max(0,margin+.08-overlap)
     const creep=v>=0&&!onLine&&parked>0?clamp(room*.93,0,4.35)*parked:0
     target=min(target,max(creep,min(stop,follow)))
+  }
+  // Para entrar en el ramal hay que ir pegado a su lado en la bifurcación.
+  if(forkRoad&&!t.alt&&takesFork(t)){
+    const u=((t.d%STAGE)+STAGE)%STAGE
+    if(u>forkRoad.split-110&&u<forkRoad.noseOut+9){
+      // Apunta con adelanto: la galería se abre más rápido de lo que gira el auto.
+      const offset=u>forkRoad.split-20?Math.abs(forkRoad.offset(u+16)):0
+      // Sin rozar el muro exterior de la boca.
+      lane=forkRoad.side*min(max(4.6,offset),mainRoad.walls(t.d,forkRoad.side)-2.4)
+    }
   }
   t.side=side
   t.targetSpeed=target
@@ -267,7 +294,14 @@ function navigate(t,dt){
   const throttle=t.power+(1-t.power)*(1-smooth(42,104,t.d))
   input.throttle=waiting?0:clamp(.19+deficit*.364,0,throttle)
   input.brake=waiting?(u>.1 ? .44:.25):want<.4&&u<1 ? .36:clamp(-deficit*.173,0,.91)
+  // Nitro solo en recta y lanzado.
+  const road=roadOf(t)
+  input.boost=t.nitro>0&&t.boost<=0&&u>20&&abs(road.curve(t.d+30))<.004&&abs(road.curve(t.d+90))<.004?1:0
   stepChassis(t,input,dt)
+  const was=t.alt
+  steerRoute(t)
+  if(t.alt!==was){t.lane=t.l;t.targetLane=clamp(t.l,-2.87,2.87)}
+  stepHazards(t,input,dt)
   t.travel+=t.vel*dt
 }
 

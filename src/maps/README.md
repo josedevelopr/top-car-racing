@@ -52,6 +52,14 @@ ramal. `tests/clearance.test.js` monta el mundo del M01 y revisa cada vértice
 hasta 4,5 m de altura: `npm test` falla e indica qué pieza invade y dónde. Un
 circuito nuevo necesita la misma revisión con su `TCR_MAP`.
 
+## M02 Red Canyon
+
+`theme: 'canyon'` cambia el decorado por el de `src/circuit/canyon/`, y `fork`
+declara una segunda ruta que se conduce (la Ruta B del túnel). Su trazado se
+genera con `npm run gen:m02` y su decorado está en `red-canyon/scenery.js`.
+`rocks` y `pickups` añaden obstáculos y potenciadores. Estado y límites:
+`docs/mapas/M02/estado-m02.md`.
+
 ## Límites actuales
 
 - **M01:** la Ruta B se ve, pero está cerrada; la física solo conoce la vuelta

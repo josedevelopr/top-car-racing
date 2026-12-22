@@ -29,3 +29,14 @@ test('fragmentos del circuito dentro del límite de samplers WebGL2',()=>{
       `${name}: ${total} samplers (${common.join('+')} + ${own.join(',')}) > 16`)
   }
 })
+
+test('sombreadores del cañón dentro del mismo límite',async()=>{
+  const {canyonMaterials}=await import('../src/circuit/canyon/materials.js')
+  const materials=Object.entries(canyonMaterials({},{}))
+  assert.ok(materials.length>=8,'materiales: '+materials.map(([name])=>name).join(','))
+  // Se cuenta el sombreador ya armado, con lo común y lo propio.
+  for(const [name,material] of materials){
+    const total=new Set(samplers(material.fragmentShader).map(s=>s.replace(/\[.*$/,''))).size
+    assert.ok(total>0&&total<=16,`${name}: ${total} samplers`)
+  }
+})

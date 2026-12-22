@@ -1,4 +1,4 @@
-import {clamp,roadPoint,heading,LENGTH,STAGE,CHUNK} from './route.js'
+import {clamp,roadPoint,LENGTH,STAGE,CHUNK,roadOf,forkRoad} from './route.js'
 
 const TAU=Math.PI*2
 const gold='#ffc353'
@@ -14,6 +14,17 @@ function routeRibbon(lo,hi){
   }
   const end=roadPoint(hi)
   path.lineTo(end.x,end.z)
+  return path
+}
+// El ramal de un circuito (Ruta B) se ve siempre como segunda vía.
+function forkRibbon(){
+  if(!forkRoad)return null
+  const path=new Path2D(),p=forkRoad.point(0)
+  path.moveTo(p.x,p.z)
+  for(let m=6;m<forkRoad.length+6;m+=6){
+    forkRoad.point(Math.min(m,forkRoad.length),0,0,p)
+    path.lineTo(p.x,p.z)
+  }
   return path
 }
 function arrow(c){
@@ -34,8 +45,10 @@ export function compass(canvas,chart){
   const bezel=c.createLinearGradient(22,0,153,196)
   bezel.addColorStop(0,'#fffdf4cb');bezel.addColorStop(.43,'#fffefa5d');bezel.addColorStop(1,'#e1e9ed48')
   let index,track
+  const fork=forkRibbon()
   return (s,k)=>{
-    const d=s.d,pos=roadPoint(d,s.l),a=heading(d)+s.camYaw*.42
+    const road=roadOf(s)
+    const d=s.d,pos=road.roadPoint(d,s.l),a=road.heading(d)+s.camYaw*.42
     const scale=.374-.093*clamp(Math.abs(s.vel)/66,0,1)
     const rc=Math.cos(a),rs=Math.sin(a)
     const tile=Math.floor(d/CHUNK)
@@ -43,8 +56,8 @@ export function compass(canvas,chart){
       index=tile
       track=routeRibbon(tile*CHUNK-478,Math.min(LENGTH,(tile+1)*CHUNK+772))
     }
-    const projection=(at,l=0)=>{
-      const p=roadPoint(at,l)
+    const projection=(at,l=0,via=road)=>{
+      const p=via.roadPoint(at,l)
       const x=p.x-pos.x,z=p.z-pos.z
       return [(x*rc+z*rs)*scale,(z*rc-x*rs)*scale]
     }
@@ -58,6 +71,10 @@ export function compass(canvas,chart){
     c.rotate(-a);c.scale(scale,scale);c.translate(-pos.x,-pos.z)
     c.strokeStyle='#11191ed6';c.lineWidth=7.6/scale;c.stroke(track)
     c.strokeStyle='#e7e8e2b6';c.lineWidth=4.88/scale;c.stroke(track)
+    if(fork){
+      c.strokeStyle='#11191ed6';c.lineWidth=6.2/scale;c.stroke(fork)
+      c.strokeStyle='#ffcf8ac0';c.lineWidth=3.4/scale;c.stroke(fork)
+    }
     c.restore()
     c.beginPath()
     for(let i=0;i<111;i++){
@@ -72,13 +89,13 @@ export function compass(canvas,chart){
     c.lineWidth=1.98;c.strokeStyle='#ffdf86';c.stroke()
     for(const t of s.nearby){
       if(!t.active||Math.abs(t.d-d)>564)continue
-      const [x,y]=projection(t.d,t.l)
+      const [x,y]=projection(t.d,t.l,roadOf(t))
       c.beginPath();c.arc(x,y,t.remote?4.3:s.competing?3.01:2.33,0,TAU)
       c.fillStyle=t.wrecked?'#ff643e':t.remote?'#71f1ee':s.competing?'#83ede0':t.sign<0?'#eadfc5':'#fafafa'
       c.strokeStyle='#12191bec';c.lineWidth=1.37;c.stroke();c.fill()
     }
     if(s.racing&&s.rival&&!s.rival.ended){
-      const [x,y]=projection(s.rival.d,s.rival.l)
+      const [x,y]=projection(s.rival.d,s.rival.l,roadOf(s.rival))
       c.beginPath();c.arc(x,y,3.54,0,TAU)
       c.fillStyle='#12272a';c.strokeStyle='#a5fbff';c.lineWidth=1.48;c.fill();c.stroke()
     }
