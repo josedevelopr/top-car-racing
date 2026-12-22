@@ -55,9 +55,9 @@ ilusión; **P1** = se ve al pasar cerca; **P2** = atmósfera y remate.
 | 22 | Comisarios | Chaleco con bandas reflectantes y bandera en mano | Bajo | Parcial (ronda 3): comisarios Rocketbox con chaleco de obra; sin bandera en mano |
 | 23 | Vegetación | Especies tropicales: hoy 3 árboles templados teñidos; palmeras solo 3 variantes | Alto: pipeline de flora | Parcial (rondas 4–5): paleta costera profunda, agave/yuca, hoja ancha y helecho gigante instanciados en repisas/orla/miradores, palmeras 5 variantes; los 3 árboles de selva siguen siendo los de Strada teñidos |
 | 24 | Vegetación | Transición LOD sin popping (dither/crossfade) y densidad por perfil gráfico | Medio | Parcial (ronda 5): densidad de flora cercana por perfil (Low ~0,76×, Auto 1×, High/Ultra 1,28× en conteo y radio); crossfade de LOD pendiente |
-| 25 | Terreno | Microdetalle cercano: piedras, raíces, hojarasca, arena compactada; celda de 3,2 m se lee «inflada» en taludes | Medio-alto | Parcial (ronda 4): césped/arena/grava multi-escala con normales CC0, parches secos y tierra; geometría de talud sin cambiar |
+| 25 | Terreno | Microdetalle cercano: piedras, raíces, hojarasca, arena compactada; celda de 3,2 m se lee «inflada» en taludes | Medio-alto | Parcial (rondas 4 y 6): césped/arena/grava multi-escala con normales CC0, parches secos/tierra por pendiente y orientación, escapatorias con rastrillado/rodadas orientadas y guijarros instanciados; geometría de talud sin cambiar |
 | 26 | Costa/mar | Precisión de rompiente junto a rocas y playas estrechas; espuma con deriva | Medio (shader) | Pendiente |
-| 27 | Rocas | Más variantes cercanas y estratos coherentes con el acantilado | Medio | Parcial (ronda 4): caliza cálida, estratos/grietas/musgo/humedad y relieve; variantes geométricas nuevas pendientes |
+| 27 | Rocas | Más variantes cercanas y estratos coherentes con el acantilado | Medio | Parcial (rondas 4 y 6): caliza cálida, estratos/grietas/musgo/humedad, relieve y afloramientos instanciados en ladera abierta/moderada; variantes geométricas nuevas pendientes |
 
 ## P2 — Atmósfera, rendimiento y cohesión
 
@@ -66,7 +66,7 @@ ilusión; **P1** = se ve al pasar cerca; **P2** = atmósfera y remate.
 | 28 | Grading por sector contra referencias `docs/mapas/referencia/sector-*.jpeg` | Necesita capturas fijas antes/después | Parcial (ronda 4): materiales naturales contra referencias de Jose, capturas antes/después en bifurcación, horquilla y detalle |
 | 29 | Bruma marina y contraste de cabos lejanos | Shader de cielo/mar | Pendiente |
 | 30 | Reflejo húmedo opcional en zonas concretas | Sin convertir el circuito en espejo | Pendiente |
-| 31 | Perfiles gráficos con densidad real (flora, terreno, sombras, reflejos) | Hoy solo resolución/sombra/probe | Parcial (ronda 5): la flora cercana escala con el perfil vía `verge`; terreno/sombras/reflejos sin densidad propia |
+| 31 | Perfiles gráficos con densidad real (flora, terreno, sombras, reflejos) | Hoy solo resolución/sombra/probe | Parcial (rondas 5–6): la flora cercana (incl. mata seca y guijarros) escala con el perfil vía `verge`; terreno/sombras/reflejos sin densidad propia |
 | 32 | Medición de draw calls, tris por pase, carga y FPS por perfil | Ronda de evidencia | Pendiente |
 | 33 | Carga por mapa y poda de assets de Passo Sera no usados en circuito | Peso de primera carga | Pendiente |
 | 34 | Cohesión mapa+autos: misma exposición, contacto de neumático, reflejos cúbicos con paleta del circuito | Cuando entre la flota propia | Pendiente |
@@ -275,3 +275,40 @@ del stream, y registrar fecha/fuente de descarga.
   referencias en densidad de sotobosque bajo selva cerrada, sombras propias
   de cada hoja y microgeometría de taludes; la escapatoria de arena a
   distancia sigue algo uniforme.
+- **Ronda 6 (2026-12-22, esta rama):** Jose eligió pulir la escapatoria de
+  arena y las laderas abiertas, las brechas que la ronda 5 dejó contra sus
+  referencias. Escapatorias/arcanes: el arcén pasa de 4 a 7 columnas con
+  pesos por vértice (transición arena→tierra→césped y pie de muro) y el
+  shader de suelo orienta rastrillado y dos rodadas con la curva usando
+  `tone=(tipo, a través, parche)` y `coord=(lateral, s)`, con parches de
+  tono grande/mediano, piedras a dos escalas, humedad/polvo junto a pista
+  y al pie de neumáticos, y hierba seca colonizando bordes; la grava manda
+  sobre la arena en la escapatoria para que no se lea una mancha crema.
+  Corregida la siembra del perímetro: las escapatorias del trazado van en
+  fracción de vuelta y lado invertido (antes se sembraba en metros cerca de
+  la meta); mata seca, guijarros instanciados nuevos (20 tris) y agaves van
+  detrás del muro/neumáticos y en los extremos, nunca sobre la superficie
+  útil. Laderas abiertas: parches secos y tierra/cárcavas por pendiente y
+  cara al sol a escala de decenas de metros, afloramientos de roca en el
+  shader y piedras instanciadas en ladera moderada/abierta (semilla propia),
+  mata alta seca grande en manchas donde la selva no cierra, senderos de
+  tierra de servicio nuevos en horquilla, arco y curva final (solo peso de
+  grava con borde suave/parcheado en el terreno; sin tocar trazado ni
+  física) y contactos bajo piedras/plantas. Presupuesto medido sobre el
+  mundo montado contra `46f32ce` con el mismo script: records mata alta
+  5.227→7.310, guijarros 480, contactos 4.489→5.210, agaves 1.412→1.527;
+  mallas del mundo 1.068→1.089 y tris con todas las instancias
+  3,31M→3,58M, pero el dibujo cercano va acotado por capacidad/radio y
+  densidad por perfil: tris de flora cercana en Auto arco
+  145.742→160.449, horquilla 78.762→84.187, costa 170.004→186.297 y
+  salida 102.235→109.694; en Low arco 119.111 y horquilla 67.003 (por
+  debajo del Auto anterior). Mata alta cercana sube a radio 52 m y
+  capacidad Auto 850, guijarros a 58 m/520, siempre escalados por perfil.
+  Sin tocar master, trazado, física, gálibo, autos, personas ni
+  estructuras; clearance exige guijarros en el mundo y sigue en verde.
+  Capturas reales en horquilla desde altura, ladera hacia el mar del arco
+  y detalle de escapatoria (`capturas-m01/arena-*.png` y
+  `ladera-mar.png` fuera del repo). Sigue lejos de las referencias en
+  microgeometría de taludes, densidad de sotobosque bajo selva cerrada y
+  sombras propias de cada hoja; la escapatoria ya se lee trabajada, pero
+  sus rodadas son de shader, no surcos geométricos.

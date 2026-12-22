@@ -71,24 +71,49 @@ export function buildRoad(materials,scenery){
   const escapeAt=(s,dir)=>escapes.some(e=>-e.side===dir&&within(s/lap,e.from,e.to))
   const sandy=(scenery.sandVerges??[])
   const sandyAt=(s,dir)=>sandy.some(v=>v.side===dir&&within(s,v.from,v.to))
+  // Siete columnas: la transición arena→tierra→césped y el pie del muro se
+  // resuelven con pesos por vértice; el shader añade parche, rastrillado y
+  // rodadas orientadas con tone=(tipo, a través, parche) y coord=(lateral,s).
   for(const dir of [-1,1]){
-    ribbon(verge,rows,i=>i*ds,dir<0?[3,2,1,0]:[0,1,2,3],(m,i,k,col)=>{
+    const cols=[0,1,2,3,4,5,6]
+    ribbon(verge,rows,i=>i*ds,dir<0?[...cols].reverse():cols,(m,i,k,col)=>{
       const s=i*ds,w=wrap(s),h=half(w),out=rail(w,dir)
-      const x=[h-.02,h+1.35,out+1.2,out+1.9][col],y=[-.015,-.022,-.04,-.6][col]
-      const patch=noise2(w*.075,dir*3.1),patch2=noise2(w*.23+9,dir*7.7)
-      const gravel=escapeAt(w,dir)&&col>0?.78+.22*smooth(.35,.75,patch2):0
-      const sand=gravel?.18*smooth(.55,.8,patch):sandyAt(w,dir)&&col<2?.82+.18*patch2:
-        col<=1?.58*smooth(.48,.74,patch)+.2*smooth(.62,.85,patch2):.22*smooth(.6,.85,patch)
-      return m.point(at(w,dir*x,y),[1,1,1],x,s,[sand,gravel,0,.08+.1*patch2])
+      const inner=h+1.1,outer=out+1.2
+      const x=[h-.02,h+.5,inner,lerp(inner,outer,.34),lerp(inner,outer,.66),outer,out+1.9][col]
+      const y=[-.015,-.018,-.022,-.03,-.038,-.045,-.6][col]
+      const across=col/6
+      const patch=noise2(w*.032,dir*3.1),patch2=noise2(w*.11+9,dir*7.7),patch3=noise2(w*.31+4,dir*1.7)
+      const escape=escapeAt(w,dir),sandyVerge=sandyAt(w,dir)
+      let sand,gravel
+      if(escape){
+        gravel=col===0?.42+.3*patch2:col===6?.45+.25*patch:.82+.18*smooth(.3,.8,patch2)
+        sand=(.04+.18*smooth(.5,.85,patch))*(col===6?.55:1)
+      }else if(sandyVerge){
+        sand=col===6?.3+.25*patch:.78+.22*patch2
+        gravel=.12+.28*smooth(.55,.85,patch3)
+      }else{
+        // Arcén normal trabajado: manchas secas de tierra/arena a escala de
+        // decenas de metros, más junto al asfalto y al pie del muro.
+        const dry=smooth(.42,.78,patch)*.62+smooth(.55,.85,patch2)*.38
+        sand=dry*(col<=2?.72:col===6?.3:.48)
+        gravel=smooth(.58,.88,patch3)*.3*(col>=4?1:.55)
+      }
+      const colonise=(col>=5?.34:col<=1?.16:.08)*smooth(.45,.85,patch2)
+      const kind=escape?1:sandyVerge?2:3
+      return m.point(at(w,dir*x,y),[kind,across,patch],x,s,[sand,gravel,0,.05+.12*patch3+colonise])
     })
   }
   for(const b of branches){
     const points=b.points,station=i=>b.split+(b.merge-b.split)*i/(points.length-1)
     for(const dir of [-1,1]){
-      const w=b.width/2
-      ribbon(verge,points.length-1,station,dir<0?[2,1,0]:[0,1,2],(m,i,k,col)=>{
-        const q=points[i],x=dir*[w-.02,w+2.7,w+3.4][col],y=[-.015,-.035,-.6][col]
-        return m.v(q.p.x+q.n.x*x,q.p.y+y,q.p.z+q.n.z*x,[1,1,1],x,q.s,[col===0?.68:.22,0,0,.06])
+      const w=b.width/2,cols=[0,1,2,3,4]
+      ribbon(verge,points.length-1,station,dir<0?[...cols].reverse():cols,(m,i,k,col)=>{
+        const q=points[i],x=dir*[w-.02,w+.8,w+1.7,w+2.7,w+3.4][col]
+        const y=[-.015,-.02,-.028,-.04,-.6][col]
+        const patch=noise2(q.s*.04,dir*2.3),patch2=noise2(q.s*.17+6,dir*5.1)
+        const sand=col===4?.28+.25*patch:.66+.3*patch2
+        return m.v(q.p.x+q.n.x*x,q.p.y+y,q.p.z+q.n.z*x,[2,col/4,patch],Math.abs(x),q.s,
+          [sand,.1+.22*smooth(.55,.85,patch2),0,.05+.18*smooth(.5,.85,patch)*(col>=3?1:.4)])
       },i=>!b.overlap[i])
     }
   }

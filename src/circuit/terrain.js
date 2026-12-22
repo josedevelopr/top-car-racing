@@ -62,7 +62,8 @@ function roadField(aprons){
 }
 
 export function buildTerrain(material,scenery){
-  const {coast,beaches=[],lagoons=[],hills=[],terraces=[],clearings=[],paths=[],aprons=[]}=scenery
+  const {coast,beaches=[],lagoons=[],hills=[],terraces=[],clearings=[],aprons=[]}=scenery
+  const paths=[...(scenery.paths??[]),...(scenery.dirtPaths??[])]
   const road=roadField(aprons)
   const H=new Float32Array(NX*NZ),shoreline=new Float32Array(NX*NZ)
   const beachness=new Float32Array(NX*NZ),lagoonness=new Float32Array(NX*NZ)
@@ -196,9 +197,13 @@ export function buildTerrain(material,scenery){
       normalAt(x,z,up,close?CELL:CELL*2.4)
       normal.push(up.x,up.y,up.z)
       const beach=beachness[j]*(1-smooth(2.5,4.4,h))
-      const sand=Math.max(beach,lagoonness[j]*(1-smooth(1.6,3.2,h)),1-smooth(.25,.9,h))
+      const sandPatch=.84+.16*fbm(x*.018+6,z*.018-3)
+      const sand=Math.max(beach*sandPatch,lagoonness[j]*(1-smooth(1.6,3.2,h)),1-smooth(.25,.9,h))
       const rock=(1-beachness[j])*(1-smooth(3,13,shoreline[j]))*smooth(-2,1,h)
-      const gravel=pathAt(x,z)<3.4?1:0
+      // Sendero de servicio: borde suave y roto por parches, no una cinta
+      // de grava perfecta; el centro lo tapa el camino asfaltado si lo hay.
+      const pathD=pathAt(x,z)
+      const gravel=(1-smooth(2.1,4.1,pathD))*(.74+.26*fbm(x*.045-8,z*.045+5))
       weights.push(sand,gravel,rock,densityAt(x,z))
       return position.length/3-1
     }

@@ -142,7 +142,7 @@ test('Nothing solid or leafy stands on the M01 track',()=>{
     }
   }
   // Si el mundo saliera vacío, la revisión no probaría nada.
-  assert(flora.counts.trees>2000&&flora.counts.palms>200&&flora.counts.shrubs>2000&&flora.counts.agaves>300&&flora.counts.broadleaf>500&&flora.counts.tallGrass>1000,JSON.stringify(flora.counts))
+  assert(flora.counts.trees>2000&&flora.counts.palms>200&&flora.counts.shrubs>2000&&flora.counts.agaves>300&&flora.counts.broadleaf>500&&flora.counts.tallGrass>1000&&flora.counts.pebbles>300,JSON.stringify(flora.counts))
   const worst=[...found.values()].sort((a,b)=>b.depth-a.depth)
   assert.equal(worst.length,0,'Invaden la pista:\n'+worst.slice(0,60).map(v=>v.text).join('\n'))
 })

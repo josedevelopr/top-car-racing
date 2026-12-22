@@ -299,12 +299,31 @@ function contactGeometry(){
 }
 
 
+// Guijarro/piedra suelta aplastada (20 tris) para bordes de escapatoria y
+// afloramientos de ladera: gravilla visible sin invadir la superficie útil.
+function pebbleGeometry(){
+  const rand=hash(4242)
+  const g=new T.IcosahedronGeometry(1,0)
+  const p=g.attributes.position,tone=[],tint=[],uv=[]
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+    p.setXYZ(i,x*(.82+rand()*.3),y*.42,z*(.82+rand()*.3))
+    tone.push(.62,.58,.5);tint.push(1);uv.push(.08,0)
+  }
+  g.setAttribute('tone',new T.Float32BufferAttribute(tone,3))
+  g.setAttribute('tint',new T.Float32BufferAttribute(tint,1))
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  g.computeVertexNormals()
+  g.computeBoundingSphere()
+  return g
+}
+
 export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
   const group=new T.Group()
   group.name='Vegetación'
   const rand=hash(20117)
   const trees=[[],[],[]],far=[],palms=[],shrubs=[],ferns=[],grass=[]
-  const agaves=[],broadleaf=[],giantFerns=[],tallGrass=[],contacts=[]
+  const agaves=[],broadleaf=[],giantFerns=[],tallGrass=[],contacts=[],pebbles=[]
   const up=new T.Vector3()
 
   const palm=(x,z,size=1,y=terrain.heightAt(x,z))=>{
@@ -345,10 +364,17 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
   const agave=(x,z,size,y)=>tropical(agaves,x,z,size,y)
   const broad=(x,z,size,y)=>tropical(broadleaf,x,z,size,y)
   const giantFern=(x,z,size,y)=>tropical(giantFerns,x,z,size,y)
-  const tall=(x,z,size=1,y=terrain.heightAt(x,z))=>{
+  const tall=(x,z,size=1,y=terrain.heightAt(x,z),dry=false)=>{
     const b=.62+rand()*.52,warm=rand()
-    tallGrass.push(record(x,y-.02,z,rand()*7,size*(.8+rand()*.5),size*(.75+rand()*.55),size*(.8+rand()*.5),
-      [b*(.72+warm*.55),b,b*(.48+warm*.3)]))
+    const color=dry?[b*(1.18+warm*.42),b*(1.02+warm*.3),b*(.5+warm*.22)]
+      :[b*(.72+warm*.55),b,b*(.48+warm*.3)]
+    tallGrass.push(record(x,y-.02,z,rand()*7,size*(.8+rand()*.5),size*(.75+rand()*.55),size*(.8+rand()*.5),color))
+  }
+  const pebble=(x,z,size,y=terrain.heightAt(x,z))=>{
+    const b=.72+rand()*.5,warm=rand()
+    pebbles.push(record(x,y+size*.08,z,rand()*7,size*(.8+rand()*.7),size*(.7+rand()*.6),size*(.8+rand()*.7),
+      [b*(.96+warm*.18),b*(.9+warm*.1),b*(.78+warm*.08)]))
+    if(size>.55)contacts.push(record(x,y+.015,z,rand()*7,size*1.7,1,size*1.7,[1,1,1]))
   }
 
   // ----- Selva: rejilla con desorden sobre todo el terreno que la admite -----
@@ -534,20 +560,61 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
     if(trand()<.55)plantCluster(x,z,y,trand()<.4)
     else tall(x,z,1+trand()*.6,y)
   }
-  // Perímetro de escapatorias y arcenes de arena: mata alta en el borde,
-  // nunca sobre la superficie de escape que usa el coche.
-  const escapeZones=[...(def.escapes??[]),...(scenery.sandVerges??[])]
+  // Perímetro de escapatorias y arcenes de arena: mata seca, guijarros y
+  // agaves detrás del muro/neumáticos y en los extremos, nunca sobre la
+  // superficie de escape que usa el coche. Ojo con las unidades: las
+  // escapatorias del trazado van en fracción de vuelta y lado invertido;
+  // los arcenes de arena del scenery van en metros y lado de simulación.
+  const escapeZones=[
+    ...(def.escapes??[]).map(z=>({from:z.from*lap,to:z.to*lap,side:-z.side})),
+    ...(scenery.sandVerges??[])
+  ]
   for(const zone of escapeZones){
     const side=zone.side
-    for(let s=zone.from;s<zone.to;s+=1.7){
-      if(trand()<.28)continue
-      const p=at(s+trand(),side*(rail(s,side)+1.5+trand()*3.6),0)
+    for(let s=zone.from;s<zone.to;s+=1.35){
+      if(trand()<.18)continue
+      const p=at(s+trand(),side*(rail(s,side)+.9+trand()*3.8),0)
       const y=terrain.heightAt(p.x,p.z)
-      if(y<1.2||terrain.cleared(p.x,p.z)>.55)continue
-      tall(p.x,p.z,1.05+trand()*.75,y)
-      if(trand()<.3)tall(p.x+(trand()-.5)*1.8,p.z+(trand()-.5)*1.8,.9+trand()*.6,y)
+      if(y<1.2||terrain.cleared(p.x,p.z)>.6)continue
+      tall(p.x,p.z,1.05+trand()*.8,y,trand()<.72)
+      if(trand()<.42)tall(p.x+(trand()-.5)*2,p.z+(trand()-.5)*2,.9+trand()*.65,y,trand()<.7)
+      if(trand()<.34)pebble(p.x+(trand()-.5)*2.4,p.z+(trand()-.5)*2.4,.22+trand()*.5,y)
       if(trand()<.12)agave(p.x,p.z,.7+trand()*.55,y)
     }
+    // Extremos longitudinales: la colonización entra por las esquinas.
+    for(const end of [zone.from-3,zone.to+3])for(let i=0;i<14;i++){
+      const s=end+(trand()-.5)*7
+      const p=at(s,side*(rail(s,side)+.8+trand()*3.2),0)
+      const y=terrain.heightAt(p.x,p.z)
+      if(y<1.2)continue
+      if(trand()<.68)tall(p.x,p.z,1+trand()*.7,y,trand()<.65)
+      else pebble(p.x,p.z,.25+trand()*.55,y)
+    }
+  }
+  // Laderas abiertas: mata seca grande, arbustos y piedras en manchas donde
+  // la selva no cierra (hacia el mar, taludes y claros), a escala legible
+  // desde altura. Semilla propia; densidad por perfil vía Near.
+  const orand=hash(77123)
+  for(let z=-545;z<445;z+=5.1)for(let x=-790;x<335;x+=5.1){
+    const jx=x+(orand()-.5)*4.2,jz=z+(orand()-.5)*4.2
+    const e=terrain.edgeAt(jx,jz)
+    if(e<3.6||e>92)continue
+    const y=terrain.heightAt(jx,jz)
+    if(y<2||terrain.cleared(jx,jz)>.62||terrain.pathAt(jx,jz)<3.2)continue
+    terrain.normalAt(jx,jz,up)
+    if(up.y<.48)continue
+    const density=terrain.densityAt(jx,jz)
+    const patch=fbm(jx*.035+13,jz*.035-7)
+    const openSlope=(1-density)*.55+(1-up.y)*.75+Math.max(0,patch-.42)*.9
+    if(orand()>openSlope*.62)continue
+    const dry=orand()<.68
+    tall(jx,jz,1.25+orand()*.85,y,dry)
+    if(orand()<.55)tall(jx+(orand()-.5)*2.6,jz+(orand()-.5)*2.6,1.05+orand()*.7,y,orand()<.7)
+    const pick=orand()
+    if(pick<.2)shrub(jx+(orand()-.5)*2,jz+(orand()-.5)*2,.9+orand()*1.3,y)
+    else if(pick<.34)agave(jx,jz,.75+orand()*.65,y)
+    else if(pick<.62)pebble(jx+(orand()-.5)*2.4,jz+(orand()-.5)*2.4,.3+orand()*.75,y)
+    if(orand()<.3)contacts.push(record(jx,y+.015,jz,orand()*7,2.1,1,2.1,[1,1,1]))
   }
   // Junto a las palmeras de cresta ya colocadas: sotobosque a su pie.
   for(const [x,z] of scenery.crestPalms??[])for(let i=0;i<7;i++){
@@ -573,8 +640,9 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
   near.push(new Near(broadleafGeometry('agave',101),materials.palm,280,64,agaves,3,'agave'))
   near.push(new Near(broadleafGeometry('broadleaf',202),materials.palm,380,68,broadleaf,3,'broadleaf'))
   near.push(new Near(broadleafGeometry('fern',303),materials.palm,260,58,giantFerns,3,'giant-fern'))
-  near.push(new Near(tallGrassGeometry(),meadow,600,34,tallGrass,4,'tall-grass'))
-  const contactNear=new Near(contactGeometry(),materials.skid,620,64,contacts,4,'contact')
+  near.push(new Near(tallGrassGeometry(),meadow,850,52,tallGrass,4,'tall-grass'))
+  near.push(new Near(pebbleGeometry(),materials.tinted,520,58,pebbles,3,'pebble'))
+  const contactNear=new Near(contactGeometry(),materials.skid,760,64,contacts,4,'contact')
   contactNear.mesh.renderOrder=2
   near.push(contactNear)
   for(const n of near)group.add(n.mesh)
@@ -640,5 +708,5 @@ export function buildFlora({materials,plants,habitat,terrain,scenery,tops,u}){
     }
   }
   // `near`: lo que se instancia alrededor del auto, para poder revisarlo entero.
-  return {group,update,near,counts:{trees:far.length,palms:palms.length,shrubs:shrubs.length,ferns:ferns.length,grass:grass.length,agaves:agaves.length,broadleaf:broadleaf.length,giantFerns:giantFerns.length,tallGrass:tallGrass.length,contacts:contacts.length}}
+  return {group,update,near,counts:{trees:far.length,palms:palms.length,shrubs:shrubs.length,ferns:ferns.length,grass:grass.length,agaves:agaves.length,broadleaf:broadleaf.length,giantFerns:giantFerns.length,tallGrass:tallGrass.length,contacts:contacts.length,pebbles:pebbles.length}}
 }

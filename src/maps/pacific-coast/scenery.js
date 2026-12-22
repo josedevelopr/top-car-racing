@@ -87,6 +87,13 @@ export default {
   // Caminos de servicio y explanada del paddock, como en la vista aérea.
   roads:ROADS,
   paths:ROADS.map(road=>road.points),
+  // Senderos de tierra de servicio en laderas abiertas (solo peso de grava
+  // en el terreno y claro de flora; no tocan trazado ni física).
+  dirtPaths:[
+    [[-668,-211],[-645,-232],[-618,-248],[-590,-255]],
+    [[70,-360],[105,-382],[145,-402]],
+    [[-520,80],[-555,102],[-595,96],[-625,70]]
+  ],
   // Coches aparcados en la explanada: [x, z, giro].
   parked:[[-96,-53,0],[-92,-53,0],[-84,-53,0],[-80,-53,0],[-68,-53,0],[-52,-53,0],
     [-48,-53,0],[-30,-53,0],[-18,-53,0],[-14,-53,0],[6,-53,0],[22,-53,0],[26,-53,0],[44,-53,0]],

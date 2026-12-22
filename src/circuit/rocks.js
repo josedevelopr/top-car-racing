@@ -5,7 +5,7 @@ import * as T from 'three'
 import {mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {branches,lap,wrap,at,rail,right} from './frame.js'
 import {instances} from './geometry.js'
-import {clamp,lerp,smooth,fbm3,noise3} from './noise.js'
+import {clamp,lerp,smooth,fbm,fbm3,noise3} from './noise.js'
 
 const hash=seed=>{let n=seed;return ()=>((n=(n*16807)%2147483647)-1)/2147483646}
 
@@ -165,6 +165,31 @@ export function buildRocks(material,terrain,scenery,pass){
         sx:big,sy:big*(1+rand()*.5),sz:big*.85,color:tint(rand),roll:(rand()-.5)*.25})
     }
     if(up.y>.6&&rand()<.13)tops.push({x:jx,y:h+size*.45,z:jz,r:size*.5})
+  }
+  // Afloramientos en ladera abierta/moderada: roca asomando entre mata seca
+  // donde la selva no cierra. Semilla propia para no desplazar la roca ya
+  // aprobada; siempre fuera del corredor y embebida en el talud.
+  const orand=hash(91827)
+  for(let z=-530;z<440;z+=7.4)for(let x=-785;x<330;x+=7.4){
+    const jx=x+(orand()-.5)*5.6,jz=z+(orand()-.5)*5.6
+    const h=terrain.heightAt(jx,jz),edge=terrain.edgeAt(jx,jz)
+    if(h<2.3||edge<3.8||edge>112||terrain.cleared(jx,jz)>.55||terrain.pathAt(jx,jz)<3.4)continue
+    terrain.normalAt(jx,jz,up)
+    if(up.y<.52||up.y>.92)continue
+    const patch=fbm(jx*.03-4,jz*.03+9)
+    const density=terrain.densityAt(jx,jz)
+    if(orand()>.16+Math.max(0,patch-.45)*.75+(1-density)*.22+(1-up.y)*.35)continue
+    const room=edge-1.5
+    const size=Math.min(.85+orand()*1.9+(1-up.y)*1.3,room)
+    if(size<.55)continue
+    slope.push({x:jx-up.x*.45,y:h-size*.34,z:jz-up.z*.45,yaw:orand()*7,
+      sx:size*(.85+orand()*.55),sy:size*(.62+orand()*.65),sz:size*(.85+orand()*.55),
+      color:tint(orand),tilt:(orand()-.5)*.4,roll:(orand()-.5)*.4})
+    if(orand()<.34){
+      const small=size*(.32+orand()*.3)
+      slope.push({x:jx+(orand()-.5)*3.2,y:h-small*.3,z:jz+(orand()-.5)*3.2,yaw:orand()*7,
+        sx:small*1.2,sy:small*.75,sz:small,color:tint(orand),tilt:(orand()-.5)*.5,roll:(orand()-.5)*.5})
+    }
   }
   for(let i=0;i<stones.length;i++){
     const list=slope.filter((_,n)=>n%stones.length===i)
