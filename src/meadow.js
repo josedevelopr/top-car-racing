@@ -76,6 +76,11 @@ export function meadowMaterial(u,{coastal=false}={}){
         vec3 root=instanceMatrix[3].xyz;
         float range=length(root.xz-playerPos.xz);
         float tall=1.-smoothstep(15.,29.,range/grassRange);
+        #ifdef COASTAL
+          // Mata alta/corta del circuito (instanceMatrix[0].w=1): crece
+          // entre 64 y 36 m en vez de aparecer a 29 m junto a la pista.
+          if(instanceMatrix[0].w>.5)tall=1.-smoothstep(36.,64.,range/grassRange);
+        #endif
         vec3 p=mat3(instanceMatrix)*position;
         float tide=sin(.617*root.z+.432*root.x+clock*2.85);
         float gust=sin(.781*root.x+.232*root.z-clock*1.67);

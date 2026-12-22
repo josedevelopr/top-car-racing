@@ -94,9 +94,9 @@ export function buildRoad(materials,scenery){
       }else{
         // Arcén normal trabajado: manchas secas de tierra/arena a escala de
         // decenas de metros, más junto al asfalto y al pie del muro.
-        const dry=smooth(.42,.78,patch)*.62+smooth(.55,.85,patch2)*.38
-        sand=dry*(col<=2?.72:col===6?.3:.48)
-        gravel=smooth(.58,.88,patch3)*.3*(col>=4?1:.55)
+        const dry=smooth(.38,.74,patch)*.68+smooth(.5,.82,patch2)*.42
+        sand=dry*(col<=2?.52:col===6?.3:.4)
+        gravel=smooth(.54,.86,patch3)*.27*(col>=4?1:.6)
       }
       const colonise=(col>=5?.34:col<=1?.16:.08)*smooth(.45,.85,patch2)
       const kind=escape?1:sandyVerge?2:3
@@ -111,7 +111,7 @@ export function buildRoad(materials,scenery){
         const q=points[i],x=dir*[w-.02,w+.8,w+1.7,w+2.7,w+3.4][col]
         const y=[-.015,-.02,-.028,-.04,-.6][col]
         const patch=noise2(q.s*.04,dir*2.3),patch2=noise2(q.s*.17+6,dir*5.1)
-        const sand=col===4?.28+.25*patch:.66+.3*patch2
+        const sand=col===4?.2+.2*patch:.4+.3*patch2
         return m.v(q.p.x+q.n.x*x,q.p.y+y,q.p.z+q.n.z*x,[2,col/4,patch],Math.abs(x),q.s,
           [sand,.1+.22*smooth(.55,.85,patch2),0,.05+.18*smooth(.5,.85,patch)*(col>=3?1:.4)])
       },i=>!b.overlap[i])

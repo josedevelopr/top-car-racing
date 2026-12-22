@@ -19,22 +19,34 @@ export function boulderGeometry(seed,detail=3,{wet=false,rough=.42}={}){
     v.fromBufferAttribute(p,i)
     const broad=fbm3(v.x*1.3+seed,v.y*1.3,v.z*1.3-seed)-.5
     const fine=noise3(v.x*4.6-seed,v.y*5.8,v.z*4.6)-.5
+    // Fractura por bloques (referencia de Jose): celdas con desplazamiento
+    // propio y bancos de estrato con escalón, para que la silueta se lea
+    // roca rota y no una superficie suave con textura encima.
+    const block=noise3(Math.floor((v.x+1.3)*2.3+seed),Math.floor((v.y+1.3)*3.2),Math.floor((v.z+1.3)*2.3-seed))-.5
+    const band=Math.floor((v.y+1.15)*4.4+seed*.7)
+    const step=noise3(band,seed*1.7,3.1)-.5
+    const ridge=1-Math.abs(2*fbm3(v.x*2.6-seed,v.y*3.4,v.z*2.6+seed)-1)
     // Grietas verticales y bancos horizontales.
     const crack=Math.abs(noise3(v.x*3.4+seed*3,v.y*.62,v.z*3.4)-.5)
+    const ledgeFrac=((v.y+1.15)*4.4+seed*.7)%1
     const ledge=Math.sin(v.y*13+broad*8+seed)
-    let r=1+broad*rough*2.15+fine*rough*.68-(crack<.075?(.075-crack)*3.1:0)+ledge*.052
+    let r=1+broad*rough*1.9+fine*rough*.55+block*rough*.85+step*.11
+      +(ridge-.72)*rough*.55-(crack<.09?(.09-crack)*3.4:0)+ledge*.04
+      -(ledgeFrac<.14?(.14-ledgeFrac)*.55:0)
     r*=1-.12*smooth(.55,1,v.y)
     const y=clamp(v.y*r,-1.02,1.15)
     p.setXYZ(i,v.x*r,y,v.z*r)
     info[i*4]=3
-    info[i*4+1]=clamp(.36+.55*smooth(-.85,.65,v.y)+(r-1)*1.05-(crack<.075?.16:0),.14,1)
-    info[i*4+2]=.86+noise3(v.x*2.2,v.y*2.2+seed,v.z*2.2)*.3
+    // AO horneado: grietas, bajo repisa y celdas hundidas quedan en sombra.
+    info[i*4+1]=clamp(.3+.58*smooth(-.85,.65,v.y)+(r-1)*1.25+block*.34
+      -(crack<.09?.24:0)-(ledgeFrac<.16?.18:0),.1,1)
+    info[i*4+2]=.82+noise3(v.x*2.2,v.y*2.2+seed,v.z*2.2)*.42+step*.16
     info[i*4+3]=clamp((y+1)/2,0,1)
     uv[i*2]=wet?1-smooth(-.72,-.18,y):0
   }
   g.setAttribute('info',new T.BufferAttribute(info,4))
   g.setAttribute('uv',new T.BufferAttribute(uv,2))
-  soften(g,.5)
+  soften(g,.16) // caras casi planas: aristas vivas de fractura
   g.computeBoundingSphere()
   return g
 }
@@ -224,7 +236,7 @@ export function buildRocks(material,terrain,scenery,pass){
         if(level>.3&&rand()<.2)continue
         const across=(rand()-.5)*width*(1-level)*1.1
         const x=from[0]+dx*d-dz*across,z=from[1]+dz*d+dx*across
-        const room=terrain.edgeAt(x,z)-1.3
+        const room=terrain.edgeAt(x,z)-2.1
         const r=Math.min(width*size*swell*(.75+rand()*.5),room)
         if(r<1)continue
         const y=terrain.heightAt(x,z)+height*swell*level
@@ -237,15 +249,74 @@ export function buildRocks(material,terrain,scenery,pass){
     }
   }
 
+  // ----- Talud: bloques caídos al pie de pared, espinas, arco y costa -----
+  // En la referencia el acantilado no nace limpio del suelo: hay una franja
+  // de bloques desprendidos con tierra y plantas entre ellos.
+  const trand=hash(551177)
+  const talusSmall=boulderGeometry(8.9,1,{rough:.5})
+  const talusBig=boulderGeometry(13.7,2,{rough:.5})
+  const talus=[]
+  const drop=(x,z,y,size)=>{
+    if(terrain.edgeAt(x,z)<size*1.35+1.1)return
+    talus.push({x,y:y+size*.22,z,yaw:trand()*7,
+      sx:size*(.85+trand()*.6),sy:size*(.62+trand()*.55),sz:size*(.85+trand()*.6),
+      color:tint(trand),tilt:(trand()-.5)*.55,roll:(trand()-.5)*.55})
+  }
+  for(const wall of scenery.walls??[]){
+    const span=((wall.to-wall.from)%lap+lap)%lap
+    for(let d=2;d<span-2;d+=1.9+trand()*1.6){
+      const s=wrap(wall.from+d)
+      const lateral=rail(s,wall.side)+2.2+trand()*(wall.offset-3.4)
+      const p=at(s,wall.side*lateral,0)
+      drop(p.x,p.z,Math.max(p.y,terrain.heightAt(p.x,p.z))-.25,.45+trand()*1.35)
+      if(trand()<.4)drop(p.x+(trand()-.5)*3,p.z+(trand()-.5)*3,p.y-.3,.3+trand()*.7)
+    }
+  }
+  for(const spine of scenery.spines??[]){
+    const [ax,az]=spine.from,[bx,bz]=spine.to
+    const length=Math.hypot(bx-ax,bz-az),nx=-(bz-az)/length,nz=(bx-ax)/length
+    for(let d=0;d<length;d+=1.7+trand()*1.5)for(const side of [-1,1]){
+      if(trand()<.25)continue
+      const off=side*(spine.width*(.75+trand()*.85))
+      const x=ax+(bx-ax)*d/length+nx*off,z=az+(bz-az)*d/length+nz*off
+      drop(x,z,terrain.heightAt(x,z)-.2,.4+trand()*1.25)
+    }
+  }
+  if(branch){
+    const q=branch.points[Math.round((branch.points.length-1)*arch.at/branch.length)]
+    const w=branch.width/2
+    for(let i=0;i<46;i++){
+      const side=trand()<.5?-1:1
+      const lateral=side*(w+3.2+trand()*7.5),along=(trand()-.5)*15
+      const x=q.p.x+q.n.x*lateral+q.t.x*along,z=q.p.z+q.n.z*lateral+q.t.z*along
+      drop(x,z,Math.max(-.6,terrain.heightAt(x,z))-.25,.5+trand()*1.7)
+    }
+  }
+  for(const range of scenery.cliffs??[]){
+    for(let i=range.from;i<range.to;i++){
+      const a=coast[i%coast.length],b=coast[(i+1)%coast.length]
+      const length=Math.hypot(b[0]-a[0],b[1]-a[1])
+      for(let d=trand()*6;d<length;d+=4.5+trand()*4){
+        const x=a[0]+(b[0]-a[0])*d/length+(trand()-.5)*5
+        const z=a[1]+(b[1]-a[1])*d/length+(trand()-.5)*5
+        if(terrain.heightAt(x,z)>7)continue
+        drop(x,z,Math.max(-.7,terrain.heightAt(x,z))-.2,.45+trand()*1.5)
+      }
+    }
+  }
+  const talusLists=[talus.filter((_,n)=>n%3),talus.filter((_,n)=>!(n%3))]
+  for(const mesh of tiled(talusSmall,material,talusLists[0],170))group.add(mesh)
+  for(const mesh of tiled(talusBig,material,talusLists[1],170))group.add(mesh)
+
   for(const [geometry,list] of lists)for(const mesh of tiled(geometry,material,list,260))group.add(mesh)
-  return {group,tops}
+  return {group,tops,talus:talus.length}
 }
 
 // Acantilado continuo a lo largo de la pista: cara quebrada en bancos, que se
 // echa hacia atrás al subir, y una cornisa arriba donde arraiga la vegetación.
 function wallMesh({from,to,side,offset,height},material,tops){
   const span=((to-from)%lap+lap)%lap
-  const columns=Math.ceil(span/1.7),rows=13
+  const columns=Math.ceil(span/1.35),rows=19
   const position=[],info=[],uv=[],index=[]
   for(let i=0;i<=columns;i++){
     const s=wrap(from+span*i/columns)
@@ -259,13 +330,20 @@ function wallMesh({from,to,side,offset,height},material,tops){
       const x=foot.x+r.x*side*(v*v*3.6+back*3.2),z=foot.z+r.z*side*(v*v*3.6+back*3.2)
       const y=foot.y-2+v*(crest+2)-back*back*.7
       const big=fbm3(x*.11,y*.09,z*.11)-.5,fine=noise3(x*.62,y*.8,z*.62)-.5
+      // Bloques y bancos con escalón: la pared se fractura en la silueta.
+      const block=noise3(Math.floor(x*.24),Math.floor(y*.34),Math.floor(z*.24))-.5
+      const band=Math.floor(y*.34+big*2.6)
+      const step=noise3(band,offset*1.3,7.7)-.5
+      const ledgeFrac=((y*.34+big*2.6)%1+1)%1
       const ledge=Math.sin(y*1.9+big*10)
-      const relief=big*5.6+fine*1.8+ledge*.58
+      const relief=big*5.2+fine*1.5+block*3.3+step*.7+ledge*.35
+        -(ledgeFrac<.15?(.15-ledgeFrac)*1.7:0)
       const amount=back?.25:smooth(0,.12,v)
       position.push(x+r.x*side*relief*amount,y+fine*.5,z+r.z*side*relief*amount)
-      const hollow=clamp(.55-relief*.16,0,1)
-      info.push(3,clamp(.9-hollow*.42+fine*.3-(1-smooth(0,.25,v))*.2,.22,1),
-        .9+noise3(x*.21,y*.6,z*.21)*.26,clamp(v,0,1))
+      const hollow=clamp(.6-relief*.17,0,1)
+      info.push(3,clamp(.92-hollow*.55+fine*.3+block*.22-(ledgeFrac<.17?.16:0)
+          -(1-smooth(0,.25,v))*.22,.16,1),
+        .86+noise3(x*.21,y*.6,z*.21)*.38+step*.18,clamp(v,0,1))
       uv.push(0,0)
     }
     if(i%5===2&&taper>.6)tops.push({x:foot.x+r.x*side*8.2,y:foot.y+crest-.9,z:foot.z+r.z*side*8.2,r:i%15===2?3.4:2.4})
@@ -282,9 +360,9 @@ function wallMesh({from,to,side,offset,height},material,tops){
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setIndex(index)
   const faceted=g.toNonIndexed()
-  soften(faceted,.44)
+  soften(faceted,.14)
   g.dispose()
-  return instances(faceted,material,[{x:0,y:0,z:0,color:[1.03,.97,.86]}],0)
+  return instances(faceted,material,[{x:0,y:0,z:0,color:[1.06,.99,.86]}],0)
 }
 
 // Arco: un tubo rocoso que nace junto al cerro, pasa sobre la calzada (gálibo
@@ -298,7 +376,7 @@ function archMesh(branch,at,material){
     node(-(w+6.5),h-4),node(-(w+5),h+7),node(-(w-1),h+12.6),node(1,h+14),
     node(w+2,h+12.4),node(w+6.5,h+7),node(w+8.5,h-5),node(w+9.5,-3)
   ],false,'centripetal')
-  const rings=72,sides=36
+  const rings=84,sides=40
   const position=[],info=[],uv=[],index=[]
   const depth=new T.Vector3(q.t.x,0,q.t.z),normal=new T.Vector3(),centre=node(0,h+2)
   for(let i=0;i<=rings;i++){
@@ -312,13 +390,19 @@ function archMesh(branch,at,material){
       const p=c.clone().addScaledVector(normal,cos*across).addScaledVector(depth,sin*along)
       const n=fbm3(p.x*.19,p.y*.19,p.z*.19)-.5
       const fine=noise3(p.x*.71,p.y*.93,p.z*.71)-.5
-      const ledge=Math.sin(p.y*2.05+n*7)*.26
+      const block=noise3(Math.floor(p.x*.26),Math.floor(p.y*.36),Math.floor(p.z*.26))-.5
+      const band=Math.floor(p.y*.38+n*2.8)
+      const step=noise3(band,4.9,2.3)-.5
+      const ledgeFrac=((p.y*.38+n*2.8)%1+1)%1
+      const ledge=Math.sin(p.y*2.05+n*7)*.2
       // Hacia dentro se esculpe poco para no invadir el gálibo.
-      const relief=(n*4.8+fine*1.6+ledge)*(cos<-.25?.34:1)
+      const relief=(n*4.4+fine*1.35+block*2.9+step*.65+ledge
+        -(ledgeFrac<.15?(.15-ledgeFrac)*1.5:0))*(cos<-.25?.3:1)
       p.addScaledVector(normal,cos*relief).addScaledVector(depth,sin*relief*.8)
       position.push(p.x,p.y,p.z)
       const under=smooth(.1,-.9,cos)
-      info.push(3,clamp(.86+n*.7-under*.42,.2,1),.9+noise3(p.x*.3,p.y*.3,p.z*.3)*.22,clamp((p.y+2)/(h+18),0,1))
+      info.push(3,clamp(.88+n*.75+block*.24-under*.48-(ledgeFrac<.17?.15:0),.14,1),
+        .86+noise3(p.x*.3,p.y*.3,p.z*.3)*.36+step*.16,clamp((p.y+2)/(h+18),0,1))
       uv.push(1-smooth(.2,4.2,p.y),0)
     }
   }
@@ -331,10 +415,10 @@ function archMesh(branch,at,material){
   g.setAttribute('info',new T.Float32BufferAttribute(info,4))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setIndex(index)
-  // Fractura caliza: aristas suavizadas a medias.
+  // Fractura caliza: caras casi planas, aristas vivas.
   const faceted=g.toNonIndexed()
-  soften(faceted,.44)
+  soften(faceted,.14)
   g.dispose()
-  const mesh=instances(faceted,material,[{x:0,y:0,z:0,color:[1.02,.96,.85]}],0)
+  const mesh=instances(faceted,material,[{x:0,y:0,z:0,color:[1.06,.99,.86]}],0)
   return mesh
 }

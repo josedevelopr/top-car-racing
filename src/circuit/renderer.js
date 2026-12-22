@@ -54,8 +54,8 @@ function target(width,height,depth=false){
 // El sol del mapa fija rumbo y altura; el tema, el color de la luz y la bruma:
 // tarde clara en la costa o sol bajo y polvo cálido en el cañón.
 const canyon=map.theme==='canyon'
-const keyLight=canyon?[1.52,1.19,.84]:[1.4,1.2,.9]
-const bounce=canyon?[.6,.57,.57]:[.56,.61,.69]
+const keyLight=canyon?[1.52,1.19,.84]:[1.52,1.34,.99]
+const bounce=canyon?[.6,.57,.57]:[.5,.56,.64]
 const mist=canyon?[.84,.72,.6]:[.72,.83,.91]
 
 export class CircuitRenderer{
@@ -351,7 +351,10 @@ export class CircuitRenderer{
     this.crashes.update(s,this.car,this.trafficLookup)
     this.lampGlass.update(this.car,s,!this.cockpit.root.visible&&!this.crashes.player?.damaged)
     collectLamps(this.u.lampOutput.value,this.car,this.localCars)
-    this.flora.update(orbit?this.camera.position:this.car.position,this.view.verge/1.07)
+    const headingA=roadOf(s).heading(d)
+    this.flora.update(orbit?this.camera.position:this.car.position,this.view.verge/1.07,
+      orbit?null:{vx:Math.sin(headingA)*(s.vel??0)+Math.cos(headingA)*(s.sideVel??0),
+        vz:-Math.cos(headingA)*(s.vel??0)+Math.sin(headingA)*(s.sideVel??0)})
     this.scene.updateMatrixWorld()
     this.shadowRoad=roadOf(s)
     const request=this.sunCache.begin(d,this.lightMark,this.scale,this.u.clock.value,this.force,still||!!orbit)

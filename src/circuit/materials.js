@@ -210,6 +210,7 @@ void main(){
   float jitter=(mid.r-.5)*.9+(big.g-.5)*.5;
   // Ladera abierta: la pendiente y la cara al sol secan el césped y dejan
   // aflorar roca/tierra en manchas legibles desde altura, no solo de cerca.
+  float vergeKind=C.x,across=C.y;
   float slope=1.-n.y;
   vec2 aspect=n.xz/max(.001,length(n.xz));
   float sunFace=.5+.5*dot(aspect,normalize(sun.xz));
@@ -226,24 +227,35 @@ void main(){
   float hillside=big.a;
   float vigour=sat(.18+tuft*.72+meadow*.48+hillside*.34+(big.r-.5)*.42+(mid.a-.5)*.3
     +(patchField.r-.5)*.34-(sunFace-.5)*.16-slope*.22);
-  vec3 lawn=mix(vec3(.042,.078,.026),vec3(.11,.175,.052),vigour);
-  lawn=mix(lawn,vec3(.19,.24,.075),smoothstep(.58,.92,vigour+(fine.g-.5)*.24)*.5);
+  vec3 lawn=mix(vec3(.05,.092,.03),vec3(.135,.205,.06),vigour);
+  lawn=mix(lawn,vec3(.235,.285,.09),smoothstep(.58,.92,vigour+(fine.g-.5)*.24)*.55);
   // Parches secos a dos escalas: manchas de ladera de decenas de metros y
   // mata amarillenta chica. La cara soleada y el talud secan antes.
-  float dryField=patchField.g*.46+big.b*.3+mid.b*.24+(fine.b-.5)*.18+(sunFace-.5)*.16+slope*.52+open*.12;
-  float dry=smoothstep(.44,.78,dryField);
-  lawn=mix(lawn,vec3(.34,.29,.13),dry*.66);
-  lawn=mix(lawn,vec3(.42,.36,.19),smoothstep(.72,.94,dryField+(fine.g-.5)*.16)*.42);
+  // Escala macro primero (patchField/big: decenas de metros, legible desde
+  // la cámara de persecución), detalle fino después.
+  float dryField=patchField.g*.52+big.b*.34+mid.b*.2+(fine.b-.5)*.14+(sunFace-.5)*.16+slope*.52+open*.12;
+  float dry=smoothstep(.4,.74,dryField);
+  lawn=mix(lawn,vec3(.36,.305,.135),dry*.66);
+  lawn=mix(lawn,vec3(.45,.385,.2),smoothstep(.68,.92,dryField+(fine.g-.5)*.16)*.5);
   // Tierra asomando y cárcavas: ruido estirado en una dirección, reforzado
   // por pendiente, para que la ladera no sea una alfombra continua.
   float gully=texture2D(fields,vec2((P.x+P.z)*.026,(P.x-P.z)*.007)+.43).a;
-  float soil=smoothstep(.54,.88,fine.a*.38+mid.r*.3+gully*.32+slope*.55)*(.35+.65*open);
-  lawn=mix(lawn,vec3(.25,.175,.095),soil*.62);
+  float soil=smoothstep(.5,.84,fine.a*.36+mid.r*.3+gully*.34+slope*.55)*(.4+.6*open);
+  lawn=mix(lawn,vec3(.27,.19,.1),soil*.6);
   lawn*=1.-.13*smoothstep(.62,.92,gully)*smoothstep(.12,.4,slope);
   lawn*=.62+.78*tuft+.38*fine.g+.18*fine.r;
   // Hojarasca bajo selva: oliva oscuro y marrón, nunca verde plano.
   vec3 leaf=mix(vec3(.055,.075,.028),vec3(.16,.145,.055),sat(meadow*1.25+(fine.r-.5)*.4));
   leaf=mix(leaf,vec3(.23,.16,.075),smoothstep(.62,.9,fine.b)*.45);
+  if(vergeKind>1.5){
+    // Borde gastado irregular: tierra e hierba pisada junto al piano y al
+    // pie del guardarraíl, roto por parche; nunca línea limpia pista-césped.
+    float wornEdge=smoothstep(.3,.03,across+(mid.r-.5)*.14);
+    float wornWall=smoothstep(.78,1.,across+(mid.g-.5)*.1);
+    lawn=mix(lawn,vec3(.34,.26,.15),wornEdge*smoothstep(.32,.72,patchField.a*.55+mid.a*.45)*.48);
+    lawn=mix(lawn,vec3(.3,.24,.12),wornWall*smoothstep(.38,.78,mid.b*.55+fine.g*.45)*.55);
+    lawn=mix(lawn,vec3(.42,.36,.18),max(wornEdge,wornWall)*smoothstep(.55,.9,fine.b)*.4);
+  }
   vec3 col=mix(lawn,leaf,sat(W.w));
   vec3 bend=vec3(0.);
   if(rock<.92&&dist<90.){
@@ -254,7 +266,6 @@ void main(){
   // colonizando los bordes en vez de una alfombra crema uniforme. En los
   // arcenes tone=(tipo, posición a través, parche) y coord=(lateral, s):
   // eso orienta rastrillado y rodadas con la curva, como en la referencia.
-  float vergeKind=C.x,across=C.y;
   vec4 worked=texture2D(fields,P.xz*.045+.73);
   vec3 stones=texture2D(gravel,P.xz*.34).rgb;
   vec3 stonesFar=texture2D(gravel,P.xz*.075+.41).rgb;
@@ -327,10 +338,10 @@ void main(){
     float seam=1.-smoothstep(.015,.075,min(bed,1.-bed));
     float crack=1.-smoothstep(.02,.11,abs(texture2D(fields,vec2((P.x-P.z)*.16,P.y*.035)).r-.5));
     float stoneLum=dot(stone,vec3(.33)),fractureLum=dot(fracture,vec3(.33));
-    vec3 face=mix(vec3(.27,.25,.21),vec3(.53,.49,.41),sat(stoneLum*1.5-.16+(big.a-.5)*.34));
+    vec3 face=mix(vec3(.3,.275,.225),vec3(.61,.565,.465),sat(stoneLum*1.55-.18+(big.a-.5)*.38));
     face=mix(face,fracture*vec3(.99,.96,.9),.34);
     face*= .78+.42*fractureLum+.18*flint.b;
-    face*=1.04-.17*strata-.24*seam-.22*crack;
+    face*=1.05-.22*strata-.36*seam-.32*crack;
     face=mix(face,vec3(.43,.35,.26),smoothstep(.62,.92,mid.a)*.2); // vetas ocres
     float ledge=smoothstep(.48,.9,n.y+(mid.b-.5)*.55+(fine.g-.5)*.25);
     float moss=ledge*smoothstep(.42,.78,mid.g*.6+fine.r*.4)*(1.-W.z*.35);
@@ -342,7 +353,7 @@ void main(){
     vec3 b1=texture2D(cliffN,(w.y>.5?P.xz:(w.x>w.z?P.zy:P.xy))*.062).xyz*2.-1.;
     vec3 b2=texture2D(rockFaceN,faceUV).xyz*2.-1.;
     vec3 b=mix(b1,b2,.48);
-    bend+=vec3(b.x,b.y*.55,b.x)*.9*rock;
+    bend+=vec3(b.x,b.y*.55,b.x)*1.2*rock;
   }
   // Arena mojada y rompiente donde la playa toca el agua.
   float surge=.16+.13*sin(clock*1.35+P.x*.055+P.z*.047+big.r*7.);
