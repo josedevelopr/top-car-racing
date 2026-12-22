@@ -74,6 +74,12 @@ Crédito exigido por el autor, con modificaciones indicadas:
 
 - Avatar Male_Adult_01 sentado (animación m_sit_chair_idle_neutral_01)
   junto a los boxes, diezmado, como prueba de estilo realista.
+- Personas cercanas (ronda 3, 2026-12-22, commit oficial
+  0943055db6ec570bcef9f2c8b41c9e5467c808f9): Construction_Male_01/02/03 y
+  Construction_Female_01 como mecánicos y comisarios; Female_Adult_01/03/05
+  y Male_Adult_03/04/05 como espectadores cercanos. Poses horneadas desde
+  animaciones oficiales Rocketbox (crouch/work/idle/presentation/sit/cheer/
+  wave), diezmados a presupuesto cercano y fusionados en el atlas M01.
   https://github.com/microsoft/Microsoft-Rocketbox
 
   MIT License — Copyright (c) 2020 Microsoft. Permission is hereby granted,

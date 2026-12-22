@@ -29,7 +29,7 @@ ilusión; **P1** = se ve al pasar cerca; **P2** = atmósfera y remate.
 | 1 | Contacto/AO al pie de estructuras y props | Boxes, tribunas, camiones, bidones y postes flotan: sin sombra de contacto ni salpicadura | Manchas de contacto (material `skid`) bajo garajes, carpas, camiones, coches, tribunas, miradores, comisarios, bidones, farolas, pérgola y postes de señal; zócalo salpicado en garajes y bloques | ~40 manchas, 1 draw call por sección | **Hecho (ronda 1)** |
 | 2 | Contacto al pie de barreras | Guardarraíl, bloques, muros y neumáticos sin oscurecimiento en la base | Franja de contacto continua bajo cada cierre + banda de salpicadura en bloques/muros | 1 draw call por sección | **Hecho (ronda 1)** |
 | 3 | Modelos «cubo»: aristas vivas de 90° | Toda pieza grande es una caja con cantos perfectos; ningún objeto real los tiene | Sustituir por modelos gratuitos validados (ver sección propia); no generar por código | Pack 1,84 MB + atlas 0,31 MB | **Hecho (ronda 2)** |
-| 4 | Personas de cajas | Público de cajas con cabeza icosaédrica, estático y uniforme | Modelos gratuitos de personas con poses sentado/de pie, instanciados; no generar por código | 340–500 tris/persona instanciada | **Hecho (ronda 2)** |
+| 4 | Personas de cajas | Público de cajas con cabeza icosaédrica, estático y uniforme | Modelos gratuitos de personas con poses sentado/de pie, instanciados; no generar por código | Masa 340–500 y cercanas 1,6–1,8k tris/persona instanciada | **Hecho (rondas 2–3):** kkyqr masa lejana, Rocketbox primer plano |
 | 5 | Bordes asfalto–piano–arcén | Corte limpio entre calzada y arcén | Gravilla/arena arrastrada, línea oscura de contacto y hierba asomando en el shader de calzada | Solo shader | **Hecho (ronda 1)** |
 | 6 | Superficies planas perfectas | Hormigón y chapa sin relieve ni suciedad (el comentario de salpicaduras no se aplicaba) | Normal de hormigón perturbando el sólido, churretones verticales y polvo en caras horizontales | Solo shader | **Hecho (ronda 1)** |
 
@@ -52,7 +52,7 @@ ilusión; **P1** = se ve al pasar cerca; **P2** = atmósfera y remate.
 | 19 | Señales | Retrorreflectancia sutil al pasar, tipografía de marca propia | Bajo (shader/atlas) | Pendiente |
 | 20 | Mallas de protección | Revisar umbral alfa a distancia (riesgo de «velo») con capturas | Bajo | Pendiente |
 | 21 | Público | Banderas en mano, sombrillas en grada, niños (escala), parejas con pose compartida | Medio | Pendiente (poses sentado/de pie/animando ya en ronda 2) |
-| 22 | Comisarios | Chaleco con bandas reflectantes y bandera en mano | Bajo | Parcial (ronda 2): comisario kkyqr con chaleco naranja; sin bandera en mano |
+| 22 | Comisarios | Chaleco con bandas reflectantes y bandera en mano | Bajo | Parcial (ronda 3): comisarios Rocketbox con chaleco de obra; sin bandera en mano |
 | 23 | Vegetación | Especies tropicales: hoy 3 árboles templados teñidos; palmeras solo 3 variantes | Alto: pipeline de flora | Pendiente |
 | 24 | Vegetación | Transición LOD sin popping (dither/crossfade) y densidad por perfil gráfico | Medio | Pendiente |
 | 25 | Terreno | Microdetalle cercano: piedras, raíces, hojarasca, arena compactada; celda de 3,2 m se lee «inflada» en taludes | Medio-alto | Pendiente |
@@ -185,14 +185,27 @@ del stream, y registrar fecha/fuente de descarga.
   total +14 %; hay descarte por tesela/sección, así que no todo se dibuja
   a la vez). Tests 411/411 con clearance sobre el pack real y build en
   verde; sin captura en navegador real en esta pasada (las pide Jose).
-- **Ronda 3 (2026-12-22, en curso):** Jose eligió pasar las personas
+- **Ronda 3 (2026-12-22, esta rama):** Jose eligió pasar las personas
   cercanas a Rocketbox y subir la ocupación de la tribuna. Ocupación de la
   tribuna principal: de ~18 % a ~52 % objetivo, con densidad por sector
   (43–64 %) y fila, grupos y huecos por ruido, pasillo central libre y ~7 %
   de pie animando entre los sentados; la masa lejana sigue kkyqr instanciada
-  (340 tris/persona, sin draw calls nuevos por tesela). Personas cercanas a
-  Rocketbox: pendiente de descargar avatares adicionales de la fuente
-  oficial (los originales de la ronda 2 no se versionan y ya no están en
-  disco); el avatar de prueba sentado junto a boxes sigue en el pack.
+  (340 tris/persona). Personas cercanas Rocketbox MIT (fuente oficial
+  Microsoft, commit `0943055`, solo FBX/TGA de avatar y animación, sin
+  scripts del repo): 11 variantes horneadas en Blender
+  (`tools/m01-models/rocketbox.py` + `append_rocketbox.py`) —
+  Construction_Male_01/02 y Construction_Female_01 como mecánicos
+  (crouch/work), Construction_Male_03 y Construction_Female_01 como
+  comisarios (idle/presentation, chaleco de obra), Female_Adult_01/03 y
+  Male_Adult_03 sentados en primera fila, Female_Adult_05 y
+  Male_Adult_04/05 de pie animando/saludando en miradores, vallas y pit
+  lane. Instancias cercanas medidas sobre el mundo montado: 198 (21
+  mecánicos, 9 comisarios, 29 primera fila sentada, 139 de pie cercanas
+  entre miradores/vallas/pit lane/primera fila), 1.596–1.797 tris por
+  variante, 336k tris si todas entraran en cuadro (hay descarte por
+  tesela) y 48 mallas instanciadas por variante/tesela. Pack
+  1,84→2,33 MB y atlas 2048²→2048×4096 (0,31→0,88 MB) al compartir atlas
+  con las 33 texturas de los 10 avatares. kkyqr queda solo como masa
+  lejana. Tests 411/411 con clearance sobre el pack real y build en verde.
 - **Ronda 4 recomendada:** vegetación tropical y LOD (23, 24) con presupuesto
   medido, y microdetalle de terreno cercano (25).

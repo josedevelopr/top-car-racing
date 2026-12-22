@@ -73,6 +73,8 @@ export function buildStructures(materials,terrain,scenery,models=null){
   const flags=new Mesher()
   const board=new Board()
   const standing=[],seated=[],stacks=[],mechanics=[],marshalPeople=[]
+  // Personas que la cámara ve de cerca: Rocketbox realista; kkyqr solo masa lejana.
+  const nearStanding=[],nearSeated=[]
   const contact=new Sections(lap,200,()=>new Mesher())
   const shade=(s,x,y,z,rx,rz,yaw=0,alpha=.5)=>contact.at(wrap(s)).contact(x,y,z,rx,rz,yaw,alpha)
   const M=s=>solid.at(wrap(s))
@@ -177,7 +179,7 @@ export function buildStructures(materials,terrain,scenery,models=null){
         const p=at(s,-(rail(s,-1)+1.6),0)
         stacks.push({x:p.x,y:p.y,z:p.z,sy:rand()<.6?.5:.75,color:[.042,.041,.042]})
       }
-      if(rand()<.12)person(at(s,-(pit.depth-1.2-rand()*3),0),rand()*7)
+      if(rand()<.12)person(at(s,-(pit.depth-1.2-rand()*3),0),rand()*7,nearStanding)
     }
     // Carpas junto a los boxes: Pop-Up Canopy de vinish.dev recoloreada por
     // equipo, o la carpa procedural sin pack.
@@ -310,8 +312,9 @@ export function buildStructures(materials,terrain,scenery,models=null){
           const item={x:p.x,y:g.origin.y-.5+seatY-.45,z:p.z,
             yaw:facing+(rand()-.5)*.35,scale:.92+rand()*.14,
             color:SHIRTS[Math.floor(rand()*SHIRTS.length)]}
-          if(rand()<.07)standing.push({...item,y:item.y-.42})
-          else seated.push(item)
+          // Primera fila Rocketbox; el resto de la masa sigue kkyqr.
+          if(rand()<.07)(row===0?nearStanding:standing).push({...item,y:item.y-.42})
+          else (row===0?nearSeated:seated).push(item)
         }
       }
       const m=M(s)
@@ -371,7 +374,8 @@ export function buildStructures(materials,terrain,scenery,models=null){
       const l=side*(rail(s,side)+crowd.back+rand()*(crowd.depth??2.5))
       const p=at(s,l,0),r=right(s)
       const y=crowd.ground?terrain.heightAt(p.x,p.z):p.y-(crowd.back>1.1?.4:.04)
-      person({x:p.x,y,z:p.z},Math.atan2(-side*r.x,-side*r.z)+(rand()-.5)*.9)
+      person({x:p.x,y,z:p.z},Math.atan2(-side*r.x,-side*r.z)+(rand()-.5)*.9,
+        i%4===0?nearStanding:standing)
     }
   }
 
@@ -396,7 +400,7 @@ export function buildStructures(materials,terrain,scenery,models=null){
     shade(view.s??0,x,y-3.15,z,radius+.9,radius+.9,0,.4)
     for(let i=0;i<view.people;i++){
       const a=rand()*Math.PI*2,r=radius*(.45+rand()*.48)
-      person({x:x+Math.cos(a)*r,y,z:z+Math.sin(a)*r},Math.atan2(Math.cos(a),Math.sin(a))+(rand()-.5))
+      person({x:x+Math.cos(a)*r,y,z:z+Math.sin(a)*r},Math.atan2(Math.cos(a),Math.sin(a))+(rand()-.5),nearStanding)
     }
   }
 
@@ -500,9 +504,9 @@ export function buildStructures(materials,terrain,scenery,models=null){
     for(const items of tiles.values())group.add(instances(geometry,material,items,layer))
   }
   if(geo){
-    // Público kkyqr CC0 con poses horneadas, instanciado por variante y
-    // tesela: sentado en gradas, de pie/animando tras las vallas, comisarios
-    // con chaleco y mecánicos en boxes.
+    // Personas instanciadas por variante y tesela: masa lejana kkyqr CC0 y
+    // primer plano Rocketbox MIT (mecánicos, comisarios, primera fila,
+    // miradores y parte del público tras la valla).
     const variants=(list,names)=>{
       const lists=new Map(names.map(name=>[name,[]]))
       list.forEach((item,i)=>lists.get(names[i%names.length]).push(item))
@@ -510,8 +514,10 @@ export function buildStructures(materials,terrain,scenery,models=null){
     }
     variants(seated,['sit-a','sit-b','sit-c'])
     variants(standing,['stand-a','stand-b','cheer','stand-a'])
-    variants(marshalPeople,['marshal'])
-    variants(mechanics,['mechanic','stand-a'])
+    variants(nearSeated,['rb-fan-sit-a','rb-fan-sit-b','rb-fan-sit-c'])
+    variants(nearStanding,['rb-fan-stand-a','rb-fan-stand-b','rb-fan-stand-c'])
+    variants(marshalPeople,['rb-marshal-a','rb-marshal-b'])
+    variants(mechanics,['rb-mechanic-a','rb-mechanic-b','rb-mechanic-c'])
     // Pilas de neumáticos Old Tyre CC0 instanciadas (antes toros procedurales).
     const tyres=[]
     for(const stack of stacks){
@@ -531,8 +537,8 @@ export function buildStructures(materials,terrain,scenery,models=null){
       group.add(mesh)
     }
   }else{
-    byPlace(personGeometry(false),materials.tinted,[...standing,...marshalPeople,...mechanics],1)
-    byPlace(personGeometry(true),materials.tinted,seated,1)
+    byPlace(personGeometry(false),materials.tinted,[...standing,...nearStanding,...marshalPeople,...mechanics],1)
+    byPlace(personGeometry(true),materials.tinted,[...seated,...nearSeated],1)
     byPlace(tyreStack(),materials.tinted,stacks,0)
   }
   for(const mesh of contact.meshes(materials.skid,4)){mesh.renderOrder=2;group.add(mesh)}
