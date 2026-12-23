@@ -393,6 +393,20 @@ export class AcousticCues{
       case 'start':
         this.contact('engage',.131,.003,-.092,.94)
         break
+      // Potenciadores y rocas de circuito.
+      case 'pickup':this.menu('confirm',track);break
+      case 'nitro':
+        this.play(180,640,.72,.17,0,0,.72,.04)
+        this.play(92,230,.9,.12,.02,0,.35,.06)
+        break
+      case 'rock':
+        if(data?.blocked)this.play(900,1500,.22,.11,0,0,.3,.004)
+        else{
+          const pan=clamp(-(data?.side??0)*.45,-.6,.6)
+          this.contact('fold',.3,0,pan,.78)
+          this.contact('chips',.16,.04,pan,.9)
+        }
+        break
       default:this.menu(action,track)
     }
   }

@@ -13,7 +13,7 @@ import {climate} from './climate.js'
 import {MAPS,activeMap,circuit,recordKey} from './maps/registry.js'
 import {Drive,TICK} from './drive.js'
 import {lineup,colours,paint} from './motor.js'
-import {clamp,tunnelShade,sections} from './route.js'
+import {clamp,sections,roadOf} from './route.js'
 import {Input} from './input.js'
 import {HUD} from './hud.js'
 import {Menu} from './menu.js'
@@ -159,10 +159,10 @@ export class Strada {
   installStudio(){
     const g=this.game,s=this.state
     g.scale=1;if(g.nature)g.nature.density=1;g.resize()
-    window.show=(d=0,style='afternoon',view=0,orb=null,l=1.38)=>{
+    window.show=(d=0,style='afternoon',view=0,orb=null,l=1.38,alt=0)=>{
       s.select(s.carId)
       s.weather=g.rig.weather
-      s.reset(d);s.l=l;s.lamps=tunnelShade(d)
+      s.reset(d);s.l=l;s.alt=alt;s.lamps=roadOf(s).shade(d)
       g.rig.style=style;g.camIndex=view
       this.hud.updatePrefs({...this.prefs,camera:view})
       g.force=true
@@ -364,6 +364,11 @@ export class Strada {
       hud.toast(data?.penalty?'Car repaired   +'+data.penalty+' s':'Car repaired',1.55)
     }
     if(type==='shiftLimit')hud.toast('Too fast for that gear',1.18)
+    if(type==='pickup')hud.toast(data==='shield'?'Shield up':'Nitro ready   Shift',1.5)
+    if(type==='rock'){
+      hud.toast(data.blocked?'Shield blocked the rocks':'Rocks',1.3)
+      if(!data.blocked)this.input.feedback.impact({deltaV:data.speed*.4})
+    }
     if(type==='pilot')this.audio.cue(data?'confirm':'back')
     if(type==='split')hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)
     if(type==='finish'){

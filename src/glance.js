@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {bank,clamp,grade,heading,mix,smooth} from './route.js'
+import {clamp,mix,smooth,roadOf} from './route.js'
 
 const {abs,atan,cos,exp,PI,sin,sqrt,tan}=Math
 
@@ -28,12 +28,13 @@ export class Glance{
   }
   position(cam,s,center,index){
     const {d,l}=s
-    const a=heading(d),g=grade(d),b=bank(d)
+    const road=roadOf(s)
+    const a=road.heading(d),g=road.grade(d),b=road.bank(d)
     const t=smooth(0,.94,abs(this.angle))
     const speed=smooth(2,70,abs(s.vel))
     const wide=index===1
     const rel=clamp(1.57/cam.aspect,1,2.4)-1
-    const lead=heading(d+12+speed*8)-a
+    const lead=road.heading(d+12+speed*8)-a
     const z=(wide?7.8:5.39)+rel*1.13+speed*.28
     const y=(wide?3.34:2.067)+rel*.52
     const rot=(s.camYaw??s.yaw??0)*.42

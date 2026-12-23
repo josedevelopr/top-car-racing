@@ -3,7 +3,9 @@ import {stepCoat} from './patina.js'
 import {RailHistory} from './rails.js'
 import {resetRide} from './ride.js'
 import {lineup} from './motor.js'
-import {clamp,heading,stageAt,STAGE,LENGTH,LINE} from './route.js'
+import {clamp,stageAt,STAGE,LENGTH,LINE,roadOf} from './route.js'
+import {steerRoute} from './branch.js'
+import {resetHazards,stepHazards} from './hazards.js'
 import {setup,resetChassis,setRatio,stepChassis,suspension} from './chassis.js'
 import {barrierContact,vehicleContact,mechanicalDamage,WRECK_DELTA_V} from './contact.js'
 import {resetTraffic,updateTraffic,cruiseControls} from './traffic.js'
@@ -70,11 +72,12 @@ export class Drive {
     const d=mode==='race'?gridPosition(raceGrid.length).d:clamp(distance,0,LENGTH)
     this.hitHistory.clear()
     this.rails=new RailHistory()
-    Object.assign(this,{mode,d,l:1.38,time:0,idle:0,penalty:0,runTime:0,peak:0,
+    Object.assign(this,{mode,d,l:1.38,alt:0,time:0,idle:0,penalty:0,runTime:0,peak:0,
       started:false,finished:false,sector:stageAt(d),entry:d,passes:0,
-      sectorTimes:[],sectorPeaks:[],legPeak:0,lastGate:0,autopilot:false,valid:mode==='race'||d===0,prevHeading:heading(d)})
+      sectorTimes:[],sectorPeaks:[],legPeak:0,lastGate:0,autopilot:false,valid:mode==='race'||d===0,prevHeading:roadOf(this).heading(d)})
     if(this.weather!=null)climate(this,this.weather,d)
     resetChassis(this)
+    resetHazards(this)
     resetTraffic(this,d)
     this.select(this.carId)
     this.updateTraffic(0)
@@ -112,7 +115,7 @@ export class Drive {
     resetChassis(this)
     this.vel=speed
     this.rpm=clamp(this.setRatio(true),955,this.maxRPM)
-    this.prevHeading=heading(d)
+    this.prevHeading=roadOf(this).heading(d)
     this.passing=null
     this.nextPlan=0
     this.cruiseLane=l
@@ -237,6 +240,8 @@ export class Drive {
     for(let i=0;i<count;i++){
       const before=this.d
       stepChassis(this,control,h)
+      steerRoute(this)
+      stepHazards(this,control,h)
       this.updateTraffic(h)
       for(const other of this.nearby){
         if(abs(other.d-this.d)>5.49)break
@@ -254,7 +259,7 @@ export class Drive {
     stepCoat(this,dt)
     this.peak=max(this.peak,this.kmh)
     this.legPeak=max(this.legPeak,this.kmh)
-    this.prevHeading=heading(this.d)
+    this.prevHeading=roadOf(this).heading(this.d)
     if(!this.wrecked&&this.d>=min(LENGTH,(this.sector+1)*STAGE+LINE)){
       const split=this.timing-this.lastGate
       this.sectorTimes.push(split)

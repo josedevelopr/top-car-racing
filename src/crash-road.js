@@ -1,5 +1,5 @@
 import {Vector3} from 'three'
-import {bank,bridges,clamp,curve,grade,heading,ranges,roadPoint,smooth,terrainHeight,tunnels,crown,walls} from './route.js'
+import {bridges,clamp,ranges,smooth,terrainHeight,tunnels,crown,walls,mainRoad} from './route.js'
 import {railKind} from './rails.js'
 
 const {abs,cos,sin,sqrt,min,max,sign,round}=Math
@@ -20,24 +20,26 @@ export class Ground {
   }
   locate(pos,d,lastL=0){
     let s,c,l,k,slope
+    // Los restos de un auto en el ramal se apoyan en el ramal.
+    const way=this.route??mainRoad
     for(let i=0;i<3;i++){
-      roadPoint(d,0,0,center)
-      const theta=heading(d),x=pos.x-center.x,z=pos.z-center.z
+      way.roadPoint(d,0,0,center)
+      const theta=way.heading(d),x=pos.x-center.x,z=pos.z-center.z
       c=cos(theta);s=sin(theta)
       l=c*x+s*z
       const error=s*x-c*z
-      slope=grade(d)
-      k=max(.72,sqrt(1-slope*slope)-l*curve(d))
+      slope=way.grade(d)
+      k=max(.72,sqrt(1-slope*slope)-l*way.curve(d))
       if(abs(error)<.00015||i===2)break
       d+=error/k
     }
-    const tilt=bank(d),y=center.y+tilt*l,x=abs(l)
+    const tilt=way.bank(d),y=center.y+tilt*l,x=abs(l)
     this.y=pos.y-y // height above the banked datum used in the artist files
     this.l=l;this.d=d
     this.wall.set(c,0,s)
     let top=y-crown*l*l
     let across=tilt-2*crown*l
-    let along=slope+l*(bank(d+.5)-bank(d-.5))
+    let along=slope+l*(way.bank(d+.5)-way.bank(d-.5))
     this.road=true
     this.drop=false
     this.kerb=0
@@ -77,10 +79,10 @@ export class Ground {
         }
       }else if(x>4.585){
         this.road=false
-        top=terrainHeight(d,l)
+        top=way.alt?y-.038:terrainHeight(d,l)
         // Sloped rock, gravel, forest floor and snow beyond the kerb.
         // Query their gradient only for low, outboard fragments.
-        if(pos.y-top<.41){
+        if(!way.alt&&pos.y-top<.41){
           across=(terrainHeight(d,l+.1)-terrainHeight(d,l-.1))*5
           along=(terrainHeight(d+.12,l)-terrainHeight(d-.12,l))/.24
         }

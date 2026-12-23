@@ -1,0 +1,58 @@
+// Cambio de camino en las narices de un ramal. El auto conserva su posición y su
+// rumbo en el mundo: solo cambian las coordenadas en las que se le mide.
+import {Vector3} from 'three'
+import {forkRoad,mainRoad,STAGE,clamp} from './route.js'
+
+const p=new Vector3(),q=new Vector3()
+
+function shift(s,delta){
+  s.yaw+=delta
+  if(s.camYaw!=null)s.camYaw+=delta
+}
+// Deja el auto dentro del corredor de destino, por si estaba rozando un muro.
+function settle(s,road){
+  s.l=clamp(s.l,1-road.walls(s.d,-1),road.walls(s.d,1)-1)
+}
+function toFork(s,u){
+  const f=forkRoad,a=mainRoad.heading(s.d)
+  mainRoad.roadPoint(s.d,s.l,0,p)
+  const d=s.d-u+f.split+f.back(f.nearestMetre(p)),b=f.heading(d)
+  f.roadPoint(d,0,0,q)
+  s.d=d
+  s.l=(p.x-q.x)*Math.cos(b)+(p.z-q.z)*Math.sin(b)
+  shift(s,a-b)
+  s.alt=1
+  settle(s,f)
+}
+function toMain(s){
+  const a=forkRoad.heading(s.d)
+  forkRoad.roadPoint(s.d,s.l,0,p)
+  let d=s.d
+  for(let i=0;i<3;i++){
+    const h=mainRoad.heading(d)
+    mainRoad.roadPoint(d,0,0,q)
+    d+=(p.x-q.x)*Math.sin(h)-(p.z-q.z)*Math.cos(h)
+  }
+  const b=mainRoad.heading(d)
+  mainRoad.roadPoint(d,0,0,q)
+  s.d=d
+  s.l=(p.x-q.x)*Math.cos(b)+(p.z-q.z)*Math.sin(b)
+  shift(s,a-b)
+  s.alt=0
+  settle(s,mainRoad)
+}
+
+/** Se llama tras mover un auto: toma el ramal o vuelve a la vía principal. */
+export function steerRoute(s){
+  const f=forkRoad
+  if(!f)return
+  const u=((s.d%STAGE)+STAGE)%STAGE
+  // En las bocas los dos caminos son uno: el auto es del eje más cercano.
+  const half=()=>Math.abs(f.offset(u))*.5+.6
+  if(!s.alt){
+    if(u>f.split&&u<f.noseOut+9&&Math.abs(f.offset(u))>5&&s.l*f.side>half())toFork(s,u)
+  }else{
+    if(u<f.split||u>=f.merge-8)toMain(s)
+    else if((u<f.noseOut||u>f.noseIn)&&s.l*f.side<-half())toMain(s)
+  }
+}

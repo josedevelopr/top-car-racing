@@ -29,7 +29,7 @@ import {chaseCamera} from '../chase-camera.js'
 import {syncTraffic} from '../car-views.js'
 import {profiles,renderPixelCap,screenScale,effectPlan} from '../fidelity.js'
 import {handheld} from '../surface-images.js'
-import {roadPoint,heading,grade,bank,crown} from '../route.js'
+import {roadPoint,crown,roadOf,mainRoad} from '../route.js'
 import {map} from './frame.js'
 import {circuitTextures} from './textures.js'
 import {circuitMaterials} from './materials.js'
@@ -38,6 +38,12 @@ import {wireTexture} from './barriers.js'
 import {signAtlas} from './signs.js'
 import {buildCircuitWorld} from './world.js'
 import {loadCircuitModels} from './models.js'
+import {canyonMaterials} from './canyon/materials.js'
+import {buildCanyonWorld} from './canyon/world.js'
+import {canyonSky} from './canyon/sky.js'
+import {canyonAtlas} from './canyon/signs.js'
+import {canyonDust} from './canyon/dust.js'
+import {insideTunnel} from './canyon/tunnel.js'
 
 function target(width,height,depth=false){
   return new T.WebGLRenderTarget(width,height,{
@@ -45,8 +51,12 @@ function target(width,height,depth=false){
     depthTexture:depth?new T.DepthTexture(width,height,T.UnsignedIntType):null
   })
 }
-// Tarde clara en la costa: el sol del mapa fija rumbo y altura.
-const keyLight=[1.52,1.34,.99],bounce=[.5,.56,.64],mist=[.72,.83,.91]
+// El sol del mapa fija rumbo y altura; el tema, el color de la luz y la bruma:
+// tarde clara en la costa o sol bajo y polvo cálido en el cañón.
+const canyon=map.theme==='canyon'
+const keyLight=canyon?[1.52,1.19,.84]:[1.52,1.34,.99]
+const bounce=canyon?[.6,.57,.57]:[.5,.56,.64]
+const mist=canyon?[.84,.72,.6]:[.72,.83,.91]
 
 export class CircuitRenderer{
   constructor(canvas,report){
@@ -54,7 +64,7 @@ export class CircuitRenderer{
     this.report=report
     this.r=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false,stencil:false})
     this.r.info.autoReset=false
-    this.r.setClearColor(0x8fb4cc)
+    this.r.setClearColor(canyon?0xc9a78a:0x8fb4cc)
     this.scene=new T.Scene()
     this.scene.matrixWorldAutoUpdate=false
     this.camera=new T.PerspectiveCamera(51,1.77,.222,6600)
@@ -88,7 +98,7 @@ export class CircuitRenderer{
     ])
     this.circuitModels=models
     Object.assign(maps,photos,{bosco:{value:loam},onda:{value:windTable},
-      wire:{value:wireTexture()},atlas:{value:signAtlas()}})
+      wire:{value:wireTexture()},atlas:{value:canyon?canyonAtlas():signAtlas()}})
     this.data[0]=data
     this.trafficData=lite
     this.trafficPool=new Map()
@@ -103,6 +113,7 @@ export class CircuitRenderer{
     this.light()
     this.materials=circuitMaterials(this.u,models?{modelAtlas:{value:models.atlas}}:{})
     this.materials.hard=surfaceMaterials(this.u).hard
+    if(canyon)this.canyon=canyonMaterials(this.u,{})
     this.plants=plantMaterials(this.u,{coastal:true})
 
     this.buildWorld(habitat)
@@ -111,6 +122,7 @@ export class CircuitRenderer{
     this.rival=new Rival(this.scene,lite)
     this.trails=new ContactTrails(this.scene,this.u)
     this.crashes=new CrashFX(this.scene,this.u)
+    if(canyon)this.dust=canyonDust(this.scene,this.u)
     this.u.crashLight={value:this.crashes.heat}
     const [cockpit,lampGlass]=await Promise.all([loadCockpit(this.u).then(then),loadLampGlass(this.u).then(then)])
     this.cockpit=cockpit
@@ -135,10 +147,14 @@ export class CircuitRenderer{
   }
 
   buildWorld(habitat){
-    const {world,terrain,flora}=buildCircuitWorld({materials:this.materials,plants:this.plants,habitat,u:this.u,models:this.circuitModels})
+    const models=this.circuitModels
+    const {world,terrain,flora,props}=canyon?
+      buildCanyonWorld({materials:this.materials,canyon:this.canyon,models}):
+      buildCircuitWorld({materials:this.materials,plants:this.plants,habitat,u:this.u,models})
     this.terrain=terrain
     this.flora=flora
-    this.sky=circuitSky(this.u,terrain.shore,map.scenery.headlands??[])
+    this.props=props
+    this.sky=canyon?canyonSky(this.u):circuitSky(this.u,terrain.shore,map.scenery.headlands??[])
     world.updateMatrixWorld(true)
     world.traverse(o=>{o.matrixAutoUpdate=false;o.matrixWorldAutoUpdate=false})
     this.world=world
@@ -172,6 +188,7 @@ export class CircuitRenderer{
     car.setPaint(tint)
     this.scene.add(car)
     this.trails?.reset()
+    this.dust?.reset()
     this.force=true
   }
 
@@ -215,10 +232,10 @@ export class CircuitRenderer{
   }
 
   updateCar(s,shutter=false){
-    const {d,l}=s,car=this.car
-    const a=heading(d)+(s.yaw||0)
-    car.position.copy(roadPoint(d,l,-crown*l*l+.009))
-    car.rotation.set(Math.atan(grade(d)),-a,Math.atan(bank(d)),'YXZ')
+    const {d,l}=s,car=this.car,road=roadOf(s)
+    const a=road.heading(d)+(s.yaw||0)
+    car.position.copy(road.roadPoint(d,l,-crown*l*l+.009))
+    car.rotation.set(Math.atan(road.grade(d)),-a,Math.atan(road.bank(d)),'YXZ')
     const brake=s.brakeLight??s.brake??0,light=s.lamps||0
     car.pose(s.rearWheel??s.wheel??0,s.steer||0,s.pitch||0,s.roll||0,s.heave||0,brake,light,s.reverseLight,s.frontWheel,s.ride,shutter?s:null)
     setCoat(car.params,s)
@@ -234,7 +251,7 @@ export class CircuitRenderer{
     const u=this.u,c=this.shadowCamera
     this.shadowTex=plan.target
     if(plan.first){
-      const center=roadPoint(plan.anchor+28,0,3.8)
+      const center=(this.shadowRoad??mainRoad).roadPoint(plan.anchor+28,0,3.8)
       c.position.copy(center).addScaledVector(u.sun.value,116)
       c.lookAt(center);c.updateMatrixWorld()
       snapShadow(c,this.shadowTex.width,this.shadowTex.height)
@@ -317,6 +334,8 @@ export class CircuitRenderer{
     const d=s.d
     this.rig.update(d,time)
     this.light()
+    // Dentro de la galería la luz del cielo apenas llega.
+    if(canyon)this.u.under.value=.5*insideTunnel(s)
     this.u.timedRun.value=Number(!!(s.racing||s.competing))
     const shutter=this.motion&&!still&&!orbit
     this.updateCar(s,shutter)
@@ -327,14 +346,17 @@ export class CircuitRenderer{
     syncTraffic(this,s,orbit,shutter)
     this.rival.update(s,orbit,this.look.rear)
     this.trails.update(s,this.car,this.trafficPool)
+    this.dust?.update(s)
+    this.props?.update(s)
     this.crashes.update(s,this.car,this.trafficLookup)
     this.lampGlass.update(this.car,s,!this.cockpit.root.visible&&!this.crashes.player?.damaged)
     collectLamps(this.u.lampOutput.value,this.car,this.localCars)
-    const headingA=heading(d)
+    const headingA=roadOf(s).heading(d)
     this.flora.update(orbit?this.camera.position:this.car.position,this.view.verge/1.07,
       orbit?null:{vx:Math.sin(headingA)*(s.vel??0)+Math.cos(headingA)*(s.sideVel??0),
         vz:-Math.cos(headingA)*(s.vel??0)+Math.sin(headingA)*(s.sideVel??0)})
     this.scene.updateMatrixWorld()
+    this.shadowRoad=roadOf(s)
     const request=this.sunCache.begin(d,this.lightMark,this.scale,this.u.clock.value,this.force,still||!!orbit)
     this.sunCache.advance(this.u,d,this.u.clock.value,!!request)
     if(request)this.shadow(request)

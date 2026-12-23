@@ -3,7 +3,7 @@ import {nearestJoint} from './bays.js'
 import {newCasing,stepCasing} from './casing.js'
 import {shoulderContact} from './road-detail.js'
 import {resetRotors,resetWing} from './thermals.js'
-import {bridges,clamp,mix,noise,ranges,smooth,pave,walls,PAVE} from './route.js'
+import {bridges,clamp,mix,noise,ranges,smooth,walls,roadOf,PAVE} from './route.js'
 
 const {abs,exp,max,min}=Math
 // Nominal speed at which a *deep* film starts to lift an unloaded tread.
@@ -107,6 +107,7 @@ export function sampleRide(s,cfg,dt,speed,cy,sy,weightF,g){
   weightF=clamp(weightF+ride.frontShock,.172,.84)
   const bridge=ranges(s.d,bridges,5)
   const wet=s.wetness*(1-.64*s.lamps)
+  const road=roadOf(s)
   const sampler=wet>0&&typeof s.sampleWater==='function'?s.sampleWater:null
   const loss=.016+.073*smooth(7,47,speed)+.012*s.rain
   const filmDrag=min(.51,.000138*speed*speed)
@@ -124,7 +125,7 @@ export function sampleRide(s,cfg,dt,speed,cy,sy,weightF,g){
     const previous=abs(w.d-d)<1.5?w.d:d
     w.d=d
     w.l=l
-    const lane=abs(l),wide=pave(d)-PAVE
+    const lane=abs(l),wide=road.pave(d,Math.sign(l))-PAVE
     w.shoulder=smooth(3.71+wide,4.36+wide,lane)
     edge=max(edge,w.shoulder)
     // Continuous white edge and the short centre dashes. A 150 mm tread
@@ -146,6 +147,9 @@ export function sampleRide(s,cfg,dt,speed,cy,sy,weightF,g){
     }else w.skim=0
     w.grip=1-.238*w.shoulder-.042*wet*w.paint-loss*w.film-.036*w.stud*wet-.202*w.skim
     w.drag=filmDrag*w.film+.076*speed*w.shoulder+.176*w.skim
+    // Superficies de circuito: la tierra agarra menos y frena un poco.
+    const surface=road.surface?road.surface(d,l):null
+    if(surface){w.grip*=surface.grip;w.drag+=surface.drag}
 
     // A repeatable, spatial profile. Long settlement undulations are
     // shared by both tracks. Shorter roughness and gutter texture differ

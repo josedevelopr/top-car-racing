@@ -1,7 +1,7 @@
 import {lineup} from './motor.js'
 import {setup} from './chassis.js'
 import {impactRide} from './ride.js'
-import {LENGTH,RAIL,PAVE,walls,heading,curve,roadPoint,blend,bridges,tunnels,clamp,smooth} from './route.js'
+import {LENGTH,RAIL,PAVE,walls,blend,bridges,tunnels,clamp,smooth,roadOf,mainRoad} from './route.js'
 
 const {sin,cos,hypot,abs,max,min,sign,PI}=Math
 export const WRECK_DELTA_V=15
@@ -16,21 +16,21 @@ const hulls=setup.map((cfg,i)=>{
 })
 
 function proxy(s,isPlayer){
-  const pos=roadPoint(s.d,s.l)
+  const road=roadOf(s),pos=road.roadPoint(s.d,s.l)
   const id=isPlayer?s.carId:s.id
-  const angle=heading(s.d)+s.yaw+(!isPlayer&&s.sign<0?PI:0)
+  const angle=road.heading(s.d)+s.yaw+(!isPlayer&&s.sign<0?PI:0)
   const c=cos(angle),r=sin(angle),u=isPlayer?s.vel:s.speed,v=s.sideVel
   const mass=lineup[id].weight
   return {s,id,isPlayer,x:-pos.z,y:pos.x,c,r,im:1/mass,ii:1/(mass*setup[id].inertia),
     vx:c*u-r*v,vy:r*u+c*v,omega:s.rot}
 }
 function move(a,x,y){
-  const s=a.s,theta=heading(s.d),cs=cos(theta),sn=sin(theta)
-  const d=(cs*x+sn*y)/max(.8,1-s.l*curve(s.d))
+  const s=a.s,road=roadOf(s),theta=road.heading(s.d),cs=cos(theta),sn=sin(theta)
+  const d=(cs*x+sn*y)/max(.8,1-s.l*road.curve(s.d))/road.stretch(s.d)
   s.l+=-sn*x+cs*y
   const entrant=a.isPlayer||s.ride
   s.d=clamp(s.d+d,entrant?0:-96,entrant?LENGTH:LENGTH+42)
-  s.yaw+=theta-heading(s.d)
+  s.yaw+=theta-road.heading(s.d)
 }
 function faceContact(a,b){
   const shapeA=hulls[a.id].map(([x,y])=>[a.c*x-a.r*y,a.r*x+a.c*y])
@@ -195,7 +195,7 @@ function solve(a,b,{nx,ny,depth,x,y},railSide,rails,station){
     }
     if(otherDeltaV>=WRECK_DELTA_V)b.s.wrecked=true
   }
-  if(rails&&railSide)rails.strike(station,railSide,deltaV,speed,scrape,a.s.railPaint)
+  if(rails&&railSide&&!a.s.alt)rails.strike(station,railSide,deltaV,speed,scrape,a.s.railPaint)
   if(!a.isPlayer){
     if(a.s.ride)a.s.delay=max(a.s.delay,1.14*smooth(2.65,13.2,deltaV))
     else if(b||deltaV>.58)a.s.delay=max(a.s.delay,.29)
@@ -255,14 +255,16 @@ export function receiveReaction(s,t,hit){
 }
 
 export function vehicleContact(player,traffic,isPlayer=true){
+  // Quien va por el ramal está al otro lado de la roca de quien va por la principal.
+  if((player.alt|0)!==(traffic.alt|0))return
   if(abs(player.d-traffic.d)>5.49||abs(player.l-traffic.l)>5.07)return
   const a=proxy(player,isPlayer),b=proxy(traffic,false)
   const hit=faceContact(a,b)
   if(hit)solve(a,b,hit,0)
 }
 
-export function roadWidth(d,side,rails){
-  if(walls)return walls(d,side)
+export function roadWidth(d,side,rails,road=mainRoad){
+  if(walls)return road.walls(d,side)
   const deck=blend(d,bridges,6)
   const tunnel=blend(d,tunnels,7)
   const ordinary=side<0?RAIL-.033:PAVE+.135
@@ -271,18 +273,18 @@ export function roadWidth(d,side,rails){
 export function barrierContact(s,isPlayer=true,rails=s.rails){
   const side=s.l<0?-1:1
   if(abs(s.l)<1.747)return
-  const width=roadWidth(s.d,side,rails)
+  const road=roadOf(s),width=roadWidth(s.d,side,rails,road)
   const id=isPlayer?s.carId:s.id
   const v=s.yaw+(!isPlayer&&s.sign<0?PI:0),c=cos(v),r=sin(v)
   const upright=lineup[id].edge*abs(c)
   if(abs(s.l)+upright+2.42*abs(r)+.071<min(PAVE+.057,width))return
   // Arc curvature makes the rail stand closer to the front and rear
   // corners on the outside of a bend. Test each chamfer against that arc.
-  const k=curve(s.d),scale=1/max(.8,1-k*s.l),arc=k*scale
+  const k=road.curve(s.d),bend=1/max(.8,1-k*s.l),scale=bend/road.stretch(s.d),arc=k*bend
   let extent=-Infinity,px=0,py=0,count=0
   for(const [x,y] of hulls[id]){
     const f=c*x-r*y,l=r*x+c*y
-    const gap=side*(l-.5*arc*f*f)+width-roadWidth(s.d+f*scale,side,rails)
+    const gap=side*(l-.5*arc*f*f)+width-roadWidth(s.d+f*scale,side,rails,road)
     if(gap>extent+.019)count=px=py=0
     if(gap>=extent-.019){
       px+=f;py+=l;count++
@@ -293,12 +295,12 @@ export function barrierContact(s,isPlayer=true,rails=s.rails){
   if(depth<=0||!count)return
   const a=proxy(s,isPlayer)
   const f=px/count,l=py/count
-  const angle=heading(s.d),dx=cos(angle),dy=sin(angle)
+  const angle=road.heading(s.d),dx=cos(angle),dy=sin(angle)
   // At a bridge approach the curb tapers into the lane. Include its
   // slope in the contact normal, so the nose meets the taper first.
   const along=s.d+f*scale
-  const slope=(roadWidth(along+.5,side,rails)-roadWidth(along-.5,side,rails))*scale
-  const at=heading(along)+side*Math.atan(slope)
+  const slope=(roadWidth(along+.5,side,rails,road)-roadWidth(along-.5,side,rails,road))*scale
+  const at=road.heading(along)+side*Math.atan(slope)
   const nx=-sin(at)*side,ny=cos(at)*side
   solve(a,null,{nx,ny,depth:depth/hypot(1,slope),x:dx*f-dy*l,y:dy*f+dx*l},side,rails,along)
 }

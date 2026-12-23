@@ -123,8 +123,10 @@ export class Board{
   face=new Mesher()
   frame=new Mesher()
   contact=new Mesher()
+  /** `rects` es el atlas propio de cada mapa. */
+  constructor(rects=RECTS){this.rects=rects}
   place(name,center,facing,width,height,{glow=0,back=true}={}){
-    const [x,y,w,h]=RECTS[name]
+    const [x,y,w,h]=this.rects[name]
     const u0=x/SIZE,u1=(x+w)/SIZE,v0=1-(y+h)/(SIZE/2),v1=1-y/(SIZE/2)
     const n=new T.Vector3(facing.x,0,facing.z).normalize()
     const across=new T.Vector3(n.z,0,-n.x) // derecha de quien mira el panel

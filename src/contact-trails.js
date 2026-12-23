@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {quad,preserveTags} from './weather.js'
-import {heading,roadPoint,random,smooth,tunnelShade,clamp,crown} from './route.js'
+import {random,smooth,clamp,crown,roadOf} from './route.js'
 
 const {sin,cos,min,max,abs}=Math
 const count=1056, capacity=1040
@@ -186,10 +186,11 @@ export class ContactTrails{
     const a=cos(s.yaw),b=sin(s.yaw)
     const d=s.d-side*(z*a+x*b)
     const l=s.l+side*(x*a-z*b)
-    const p=roadPoint(d,l,.015-crown*l*l,this.p)
-    const h=heading(d)+s.yaw
+    const road=roadOf(s)
+    const p=road.roadPoint(d,l,.015-crown*l*l,this.p)
+    const h=road.heading(d)+s.yaw
     const c=cos(h)*side,v=sin(h)*side
-    const wet=(traffic?this.u.damp.value:s.wetness)*(1-.64*tunnelShade(d))
+    const wet=(traffic?this.u.damp.value:s.wetness)*(1-.64*road.shade(d))
     const puddle=wet*(this.sample?.(l,d)??.28)
     const slip=player?max(s.hand*(rear?1:0),smooth(.084,.278,abs(rear?s.rearSlip:s.frontSlip)),s.scrape*.56):min(1,abs(s.sideVel)*.4)
     const rolling=smooth(2,15,speed)

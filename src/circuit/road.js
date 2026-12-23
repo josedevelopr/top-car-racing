@@ -14,7 +14,7 @@ export const INK={
 export const within=(s,from,to)=>from<=to?s>=from&&s<=to:s>=from||s<=to
 
 // Une filas de vértices consecutivas. `keep(i)` abre huecos.
-function ribbon(sections,count,sAt,cols,vertex,keep=()=>true){
+export function ribbon(sections,count,sAt,cols,vertex,keep=()=>true){
   let last=null,row=null
   for(let i=0;i<count;i++){
     if(!keep(i)||!keep(i+1)){last=null;continue}
@@ -300,7 +300,7 @@ export function buildRoad(materials,scenery){
 
 // Huellas de goma: frenadas antes de las curvas, derrapes en la horquilla y
 // salidas quemadas en la parrilla.
-function skidMarks(material,scenery){
+export function skidMarks(material,scenery){
   let seed=93187
   const rand=()=>((seed=(seed*16807)%2147483647)-1)/2147483646
   const sections=new Sections(lap,200,()=>new Mesher())

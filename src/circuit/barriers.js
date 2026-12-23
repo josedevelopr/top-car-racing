@@ -44,7 +44,7 @@ function branchPath(b,side){
   }
 }
 
-function beam(m,P,a,b,alongA,alongB,lift){
+export function beam(m,P,a,b,alongA,alongB,lift){
   for(let i=1;i<beamProfile.length;i++){
     const [l0,h0]=beamProfile[i-1],[l1,h1]=beamProfile[i]
     const tone=i===6?RIDGE:i===11?LIP:ZINC

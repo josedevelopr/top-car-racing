@@ -6,7 +6,7 @@ import {Motor} from './motor.js'
 import {shellOf} from './cars/registry.js'
 import {fleetKey} from './fleet.js'
 import {setCoat} from './patina.js'
-import {roadPoint,heading,grade,bank,crown} from './route.js'
+import {crown,roadOf} from './route.js'
 
 const V=T.Vector3
 
@@ -59,9 +59,9 @@ export function syncTraffic(view,s,orbit,shutter=false){
       view.scene.add(car)
       cars.set(t,car)
     }
-    const a=heading(t.d)+(t.sign<0?Math.PI:0)+t.yaw
-    roadPoint(t.d,t.l,-crown*t.l*t.l+.009,car.position)
-    car.rotation.set(Math.atan(grade(t.d))*t.sign,-a,Math.atan(bank(t.d))*t.sign,'YXZ')
+    const road=roadOf(t),a=road.heading(t.d)+(t.sign<0?Math.PI:0)+t.yaw
+    road.roadPoint(t.d,t.l,-crown*t.l*t.l+.009,car.position)
+    car.rotation.set(Math.atan(road.grade(t.d))*t.sign,-a,Math.atan(road.bank(t.d))*t.sign,'YXZ')
     if(!car.data.lite){
       car.params.playerPos.value.copy(car.position)
       car.params.playerDir.value.set(Math.sin(a),0,-Math.cos(a))

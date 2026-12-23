@@ -7,7 +7,7 @@ import {common} from '../light.js'
 
 // Vértice común. `tone` es el color (o datos del material); en instancias,
 // `tint` marca qué vértices toman el color de la instancia.
-const vertex=/*glsl*/`
+export const vertex=/*glsl*/`
 attribute vec3 tone;
 #ifdef TINT
   attribute float tint;
@@ -59,14 +59,14 @@ void main(){
   gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(P-cameraPosition),1.);
 }`
 
-const head=common+/*glsl*/`
+export const head=common+/*glsl*/`
 varying vec3 P,N,C;
 varying vec2 coord;
 `
 
 // Sombra de contacto de los autos sobre el piso (misma idea que la carretera
 // de STRADA): una mancha bajo cada carrocería, desplazada según el sol.
-const carShade=/*glsl*/`
+export const carShade=/*glsl*/`
 uniform vec4 cars[6];
 uniform vec3 axes[6];
 uniform float brakePower,lampsOn;

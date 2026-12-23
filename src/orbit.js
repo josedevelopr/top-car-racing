@@ -1,6 +1,6 @@
 import {Vector3} from 'three'
 import {limitView} from './photo-views.js'
-import {roadPoint,ranges,tunnels,smooth,clamp} from './route.js'
+import {ranges,tunnels,smooth,clamp,roadOf} from './route.js'
 const aim=new Vector3()
 const {abs,atan,cos,max,min,sin,sqrt,tan,PI}=Math
 
@@ -15,7 +15,8 @@ export function orbitCamera(cam,s,carPosition,orbit){
   const lift=orbit.radius*sin(orbit.pitch)
   const above=sqrt(max(0,3.8*3.8-length*length))
   const station=d-length*cos(a),offset=l-length*cross
-  const roof=ranges(station,tunnels,14)?4.69:9.25
+  // En la galería de un ramal el techo baja la cámara como en un túnel.
+  const road=roadOf(s),roof=ranges(station,tunnels,14)?4.69:s.alt&&road.shade(station)>0?5.6:9.25
   let height=.61+max(lift,above)
   if(s.nearby)for(const t of s.nearby){
     const dx=t.l-offset,dz=t.d-station
@@ -24,7 +25,7 @@ export function orbitCamera(cam,s,carPosition,orbit){
     const blend=1.-smooth(2.42,3.36,sqrt(dx*dx+dz*dz))
     height=max(height,2.284*blend)
   }
-  roadPoint(station,offset,min(roof,height),cam.position)
+  road.roadPoint(station,offset,min(roof,height),cam.position)
   aim.copy(carPosition)
   aim.y+=orbit.height??.71
   cam.lookAt(aim)

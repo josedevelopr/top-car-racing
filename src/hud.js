@@ -62,6 +62,7 @@ export class HUD{
         <div id="fps" hidden></div>
       </div>
       <div class="navigator"><canvas id="map" width="448" height="448" aria-label="Route ahead"></canvas></div>
+      <div class="boosts" id="boosts" role="status" hidden><span id="nitroCharges"></span><span id="shieldTime"></span></div>
       <div class="instruments">
         `+dial()+`
         <span id="gear">1</span>
@@ -128,6 +129,13 @@ export class HUD{
     }
     this.root.classList.toggle('rolling',s.started)
     this.expire(now)
+    // Potenciadores de circuito: cargas de nitro (Shift) y tiempo de escudo.
+    const boosted=s.nitro>0||s.boost>0||s.shield>0
+    if($('boosts').hidden===boosted)$('boosts').hidden=!boosted
+    if(boosted){
+      text($('nitroCharges'),s.boost>0?'NITRO ●':s.nitro?'NITRO '+'▮'.repeat(s.nitro)+'  Shift':'')
+      text($('shieldTime'),s.shield>0?'SHIELD '+Math.ceil(s.shield):'')
+    }
     if(now>=this.nextMap){
       // The Corsa and Falco show the route on their passenger-side
       // display. Keep the HUD map on the classic car and on narrow views

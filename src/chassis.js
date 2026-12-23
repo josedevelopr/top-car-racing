@@ -2,7 +2,7 @@ import {CARS} from './cars/registry.js'
 import {lineup} from './motor.js'
 import {resetRide,sampleRide} from './ride.js'
 import {stepAero,stepBrakes} from './thermals.js'
-import {bank,clamp,curve,grade,heading,mix,smooth,tunnelShade,crown,LENGTH} from './route.js'
+import {clamp,mix,smooth,crown,LENGTH,roadOf} from './route.js'
 
 const {abs,atan,atan2,cos,exp,max,min,sign,sin,sqrt,tanh}=Math
 export const damp=(a,b,g,t)=>mix(a,b,1-exp(-g*t))
@@ -64,6 +64,8 @@ function powertrain(s,cfg,dt){
   const back=s.gear<0
   const rev=cfg.redline
   const throttle=back?(s.reverseHold>.39?s.brake:0):s.throttle
+  // El nitro de circuito empuja más y sube un poco la punta mientras dura.
+  const push=s.boost>0?1:0,top=s.car.speed*(1+.09*push)
   const brake=s.wrecked ? .845:back?(s.reverseHold<.39?max(.22,s.throttle):0):s.brake
   s.brakeLight=s.wrecked?1:back?(s.throttle>.18?s.throttle:0):s.brake
   s.reverseLight=back&&!s.wrecked?1:0
@@ -86,7 +88,7 @@ function powertrain(s,cfg,dt){
   const power=hp*745.7*.893/s.car.weight
   const coupledSpeed=cfg.gears[max(0,s.gear-1)]/3.6
   const demand=back?-s.driveLoad*5.31*smooth(11.9,10.43,speed):
-    s.driveLoad*power*torque/coupledSpeed*(1-.83*shiftCut)*smooth(s.car.speed+2,s.car.speed-5,s.kmh)
+    s.driveLoad*power*torque/coupledSpeed*(1-.83*shiftCut)*(1+.45*push)*smooth(top+2,top-5,s.kmh)
   const drag=power/(s.car.speed/3.6)**3*speed*speed*.89+s.ride.wingDragN/s.car.weight
   const rolling=.129+.005*speed+s.ride.drag
   // A loaded steel rail or rubbed sidewall consumes power while contact
@@ -166,15 +168,16 @@ export function stepChassis(s,input,dt){
   s.brake=damp(s.brake,stop,26,dt)
   s.angle=damp(s.angle,turn,auto?19:turn===0?13.4:turn*s.angle<0?11.2:7.8,dt)
   const u=s.vel,v=s.sideVel,r=s.rot,speed=abs(u)
-  const slope=grade(s.d)
-  const incline=bank(s.d)-2*crown*s.l
-  const k=curve(s.d)
-  const rRoad=heading(s.d)
+  const road=roadOf(s)
+  const slope=road.grade(s.d)
+  const incline=road.bank(s.d)-2*crown*s.l
+  const k=road.curve(s.d)
+  const rRoad=road.heading(s.d)
   const cy=cos(s.yaw),sy=sin(s.yaw)
-  const pitchGrade=(grade(s.d+2)-grade(s.d-2))*.25
+  const pitchGrade=(road.grade(s.d+2)-road.grade(s.d-2))*.25
   const vertical=clamp(1+speed*speed*pitchGrade/GRAVITY,.69,1.251)
   s.normalG=damp(s.normalG,vertical,8,dt)
-  s.lamps=tunnelShade(s.d)
+  s.lamps=road.shade(s.d)
   const wet=s.wetness*(1-.54*s.lamps)
   const coefficient=car.grip*(1.274-.221*wet)*(pilot?1.065:1)
   stepAero(s,dt)
@@ -197,7 +200,7 @@ export function stepChassis(s,input,dt){
   const course=s.yaw+dir*beta
   const reverse=dir<0
   const inputMax=min(speed*.887*cfg.lock/cfg.wb,grip*(pilot?1.06:1.2)/max(3,speed))
-  const preview=curve(s.d+u*(auto ? .138:.103))
+  const preview=road.curve(s.d+u*(auto ? .138:.103))
   // Timed sectors deliberately leave most of each turn to the driver.
   const feed=auto?1:s.racing?(tour ? .281:.143):(tour ? .889:.436)
   const rFeed=preview*u*feed/max(.82,1-s.l*preview)
@@ -260,7 +263,9 @@ export function stepChassis(s,input,dt){
   const imbalance=clamp(split,-splitLimit,splitLimit)
   const roadMoment=(dir*ride.pull+imbalance*ride.track*.5)*(pilot ? .283:.555)*smooth(2,9,speed)
   const yawMoment=(a*fy-b*fy1+roadMoment)/cfg.inertia
-  const stability=((pilot?3.83:2.47)+4.78*brake)*(1-.878*s.hand)*smooth(3,13,speed)
+  // En tierra el control de estabilidad suelta más la zaga.
+  const loose=road.surface?1-(road.surface(s.d,s.l)?.grip??1):0
+  const stability=((pilot?3.83:2.47)+4.78*brake)*(1-.878*s.hand)*smooth(3,13,speed)*(1-1.1*loose)
   const yawSafe=clamp(grip/max(6,speed),.138,2.1)
   const counter=beta*stability*(1.62+smooth(.07,.184,abs(beta))*2.21)
   const corrective=clamp((target-r)*stability+counter,-3.83,3.83)
@@ -297,16 +302,16 @@ export function stepChassis(s,input,dt){
   // wheel. A real lateral impact still moves the body out of this state.
   if(nextU===0&&abs(v)<.07&&abs(r)<.065)nextR=nextV=0
   nextV*=exp(-(arrest*7.3+(s.wrecked ? .14:0))*dt)
-  s.vel=clamp(nextU,min(-12.1,u),max(u,car.speed/3.6))
+  s.vel=clamp(nextU,min(-12.1,u),max(u,car.speed*(s.boost>0?1.09:1)/3.6))
   s.sideVel=clamp(nextV,-39,39)
   s.rot=nextR
   const forward=s.vel*c-s.sideVel*sn,right=s.vel*sn+s.sideVel*c
   s.lat=forward*sy+right*cy
-  const progress=(forward*cy-right*sy)/(1-s.l*k)
+  const progress=(forward*cy-right*sy)/(1-s.l*k)/road.stretch(s.d)
   s.d=clamp(s.d+progress*dt,0,LENGTH)
   s.l+=s.lat*dt
   if(s.d===0&&s.vel<0)s.vel=0
-  s.yaw+=.5*(r+s.rot)*dt-(heading(s.d)-rRoad)
+  s.yaw+=.5*(r+s.rot)*dt-(road.heading(s.d)-rRoad)
   // Net acceleration loads the suspension. A parked car stays level.
   s.ax=damp(s.ax,clamp((forward-u)/dt,-17,13),13,dt)
   s.ay=damp(s.ay,clamp((right-v)/dt,-23,23),11,dt)
