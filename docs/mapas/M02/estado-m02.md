@@ -17,7 +17,8 @@ El nitro se dispara con **Shift**.
   (`npm run gen:m02`; `node tools/m02/preview.js salida.svg` la dibuja).
   Parrilla 3×4; la carrera usa 6 autos.
 - **Rutas:** A por el cañón (tierra, con rocas y potenciadores) y B de 873 m
-  con túnel minero de 169 m. Las dos se conducen y la IA usa ambas.
+  con túnel minero de 169 m que empieza a unos 125 m de la separación. Las dos
+  se conducen y la IA usa ambas.
 - **Superficies:** asfalto 1,00 · túnel 0,95 · tierra 0,78. Fuera de la calzada
   rigen las reglas de arcén del juego; los pianos no tienen agarre propio.
 - **Potenciadores:** 2 nitros y 1 escudo en la Ruta A, 1 nitro tras el puente.
@@ -30,7 +31,7 @@ El nitro se dispara con **Shift**.
 | Punto | Qué se hizo | Motivo |
 |---|---|---|
 | Lado del túnel | A la derecha, carteles invertidos | El plano lo pone a la derecha; la imagen del sector 2, a la izquierda |
-| Boca del túnel | Lejos de la separación; no se ve desde ella | Posición del plano. La imagen y la sección 8 la piden a la vista |
+| Boca del túnel | A unos 125 m de la separación, a la vista | Adelantada respecto al plano, como piden la imagen y la sección 8 |
 | Potenciadores | 3 nitros y 1 escudo | Sección 7 (la sección 3 solo cita 2 puntos) |
 | Checkpoints | En orden de vuelta | CP5 y CP6 vienen invertidos en la especificación |
 

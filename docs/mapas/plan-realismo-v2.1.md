@@ -163,6 +163,41 @@ Láminas de antes, después y referencia: [M01](realismo/fase1-m01.jpg) y
 ### Lo que sigue lejos de la referencia
 
 Roca, vegetación, construcciones, vehículos, mar y composición: son las fases
-2 a 4. Para la fase 5 quedan las nubes de polvo, que se ven como cuadros
-borrosos, y el coste por cuadro. En el M02 hay rocas de pared que parecen
-flotar (fase 3).
+2 a 4. Para la fase 5 queda el coste por cuadro.
+
+## 7. Mejoras del M02 sin descargas (2026-12-22)
+
+Lámina de antes y ahora: [bifurcación y horquilla](realismo/fase1b-m02.jpg).
+
+- **Túnel a la vista:** la boca pasa de unos 450 m a unos 125 m de la
+  bifurcación, con su loma de roca y matorral. El trazado no cambia; el tramo
+  estrecho y el agarre de la galería se mueven con ella.
+- **Roca:** las piezas apoyan en la malla que se dibuja (antes había hasta 3,8 m
+  de diferencia), sin bloques en las paredes casi verticales y con derrubio al
+  pie.
+- **Arcenes:** más paja en corros y un arbusto seco.
+- **Neumáticos:** pilas con banda de rodadura, juntas y hueco, con las mismas
+  caras que antes.
+- **Polvo:** nubes más claras y con textura, que se apartan junto a la cámara.
+
+Frente a la fase 1, en las 4 vistas del M02: 13 a 16 llamadas de dibujo más por
+cuadro, triángulos ±2 % y el mismo tiempo por cuadro dentro del ruido.
+
+## 8. Lote propuesto para la fase 2 (sin descargar)
+
+Muestra del M02 sector 2. Todo CC0, de `dl.polyhaven.org`, con tamaños según su
+API el 2026-12-22: **34 archivos, 29,5 MB**.
+
+| Asset | Formato | Archivos | MB | Uso | Autores |
+|---|---|---|---|---|---|
+| `namaqualand_cliff_02` | glTF 1k | 5 | 8,38 | Pared de la boca del túnel | Dario Barresi, Rico Cilliers |
+| `namaqualand_boulder_03` | glTF 1k | 5 | 3,78 | Bloques | Jenelle van Heerden, Dario Barresi |
+| `namaqualand_boulder_04` | glTF 1k | 5 | 3,72 | Bloques | Jenelle van Heerden |
+| `namaqualand_rocks_01` | glTF 1k | 5 | 4,80 | Piedra suelta | Greg Zaal, Jenelle van Heerden |
+| `wild_rooibos_bush` | glTF 1k | 5 | 2,46 | Matorral seco | James Ray Cock, Jenelle van Heerden |
+| `red_laterite_soil_stones` | JPG 1k | 3 | 3,46 | Suelo rojo con piedras | Amal Kumar |
+| `weathered_planks` | JPG 1k | 3 | 1,81 | Portal de madera | Dario Barresi, Dimitrios Savva |
+| `rusty_metal_02` | JPG 1k | 3 | 1,12 | Chapas y herrajes | Rob Tuytel |
+
+La reducción de las mallas se hace con Blender, ya instalado: esta muestra no
+necesita instalar herramientas.
