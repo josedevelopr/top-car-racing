@@ -14,8 +14,10 @@ import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
 import {MAPS,activeMap,circuit,recordKey} from './maps/registry.js'
 import {tracks} from './audio.js'
+import {asset} from './asset.js'
+import {cleanName} from './player.js'
 import {brandLogo,carSpecMeta,renderStatBars,mapMeta,drawStageTelemetryMap,sparkGlyph} from './ui/identity.js'
-import {facePages,inked,dressing,news,homeMarkup,playMarkup,messageMarkup,carThumb} from './ui/home.js'
+import {facePages,inked,dressing,news,homeMarkup,playMarkup,messageMarkup,nameMarkup,carThumb,pad} from './ui/home.js'
 const $=id=>document.getElementById(id)
 const row=(id,label,pic,right='')=>'<button class="row" data-action="'+id+'">'+(pic?.startsWith('#')?'<span class="ordinal">'+pic.slice(1)+'</span>':pic?icon(pic):'')+'<span>'+label+'</span>'+(right?'<span class="end">'+right+'</span>':'')+'</button>'
 const adjust=(id,label,right,pic)=>row(id,label,pic,icon('left',14)+right+icon('arrow',14))
@@ -96,6 +98,13 @@ export class Menu {
     this.root.addEventListener('change',e=>adjustVolume(this,e.target,true))
     this.root.addEventListener('keydown',e=>{
       // The global bindings ignore inputs so arrow keys operate the slider.
+      if(e.target.id==='driverName'&&(e.key==='Enter'||e.key==='Escape')&&!e.isComposing){
+        e.preventDefault()
+        e.stopPropagation()
+        if(e.key==='Enter')this.act('saveName')
+        else if(this.app.prefs.name)this.act('back')
+        return
+      }
       if(e.target.type==='range'&&e.key==='Escape'){
         e.preventDefault()
         e.stopPropagation()
@@ -124,7 +133,7 @@ export class Menu {
     this.gesture=new OrbitGesture()
     const canDrag=()=>['photo','garage','workshop'].includes(this.page)&&!this.app.saving
     this.root.addEventListener('pointerdown',e=>{
-      if(!canDrag()||e.target.closest('button,.panel,.hints'))return
+      if(!canDrag()||e.target.closest('button,.panel,.hints,.slab,.reel'))return
       if(!this.gesture.start(e.pointerId,e.clientX,e.clientY))return
       this.root.setPointerCapture(e.pointerId)
       this.root.classList.add('dragging')
@@ -137,7 +146,7 @@ export class Menu {
     }
     for(const ev of ['pointerup','pointercancel','lostpointercapture'])this.root.addEventListener(ev,release)
     this.root.addEventListener('wheel',e=>{
-      if(!canDrag()||e.target.closest('.panel,.hints'))return
+      if(!canDrag()||e.target.closest('.panel,.hints,.slab,.reel'))return
       e.preventDefault()
       this.zoom(e.deltaY*.034)
     },{passive:false})
@@ -154,14 +163,19 @@ export class Menu {
       page=sessionStorage.getItem(resumeKey)
       sessionStorage.removeItem(resumeKey)
     }catch{}
-    this.show('home')
+    // Lo primero de todo es saber quién conduce.
+    this.show(this.app.prefs.name?'home':'name')
+    if(this.page==='name')return
     if(page==='play')this.go('play')
     if(page==='lobby')this.act('multiplayer')
   }
   // The photograph hides the 3D view, so the renderer can rest.
   get covered(){return !!this.front&&!!dressing(this.page,false,true)?.includes('front')}
+  // El garaje se ve en su propio escenario, no en la pista.
+  get staged(){return this.page==='garage'||this.page==='workshop'}
+  get floorNote(){return 'STAGE '+String(Math.max(0,MAPS.indexOf(activeMap))+1).padStart(2,'0')}
   dress(page,racing){
-    if(page==='home')this.front=true
+    if(page==='home'||page==='name'&&!this.app.prefs.name)this.front=true
     if(!page||page==='pause'||page==='finish'||page==='duoFinish')this.front=false
     const backdrop=$('backdrop')
     if(!backdrop)return
@@ -180,15 +194,15 @@ export class Menu {
     const narrow=['home','pause','photo'].includes(page)
     const finishRace=page==='finish'&&this.app.state.competing
     this.dress(page,finishRace)
-    this.root.className=page+(narrow?'':' wide')+(finishRace?' raceResults':'')+
-      (inked(page,finishRace)?' ink '+(facePages.has(page)?'face':'sheet')+(this.front?' fromHome':''):'')
+    this.root.className=(page==='garage'?'depot':page)+(narrow?'':' wide')+(finishRace?' raceResults':'')+
+      (page!=='garage'&&inked(page,finishRace)?' ink '+(facePages.has(page)?'face':'sheet')+(this.front?' fromHome':''):'')
     if(page==='photo'){
       this.photoIndex=this.app.prefs.camera===4?interiorFirst:0
       this.orbit=photoView(this.photoIndex,shellOf(this.app.state.carId))
     }else if(page==='home'){
       this.orbit={azimuth:-.56,pitch:.19,radius:5.55,height:.88,fov:40,shift:-.22}
     }else if(page==='garage'||page==='workshop'){
-      if(!this.orbit?.garage)this.orbit={azimuth:.759,pitch:.365,radius:7.45,height:.62,fov:36,shift:.15,garage:true}
+      if(!this.orbit?.garage)this.orbit={azimuth:0,pitch:.80,radius:7.45,height:.62,fov:30,shift:.155,garage:true}
     }else if(page==='race'){
       this.orbit={azimuth:-.28,pitch:.21,radius:5.9,height:.98,fov:44,shift:-.16}
     }else if(page==='finish'){
@@ -251,6 +265,10 @@ export class Menu {
         [['race','Road race','flags'],['trial','Time trial','stopwatch'],['resume','Free drive','wheel'],
           ...(mark?[['bookmark','Saved drive','pin',km(mark/1000)]]:[]),...(circuit?[]:[['route','Route map','pin']])]
       body=playMarkup([...rows,['back','Back','tyre']],MAPS.map(m=>({id:m.id,name:m.name,note:km(m.length/1000),active:m===activeMap})))
+      customFrame=true
+    }
+    if(this.page==='name'){
+      body=nameMarkup(p.name,!p.name)
       customFrame=true
     }
     if(this.page==='shop'){
@@ -321,27 +339,24 @@ export class Menu {
     if(this.page==='garage'){
       const paint=p.paints[s.carId]
       const spec=carSpecMeta(s.carId)
-      const topSpeed=Math.round(car.speed*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')
-      const topBar='<div class="frameTop">'+brandLogo()+'<h1 class="titleStroke">Select car <b>//</b> Garage</h1></div>'
-      const card='<div class="garageMain"><div class="garageCard inkFrame">'+
-        '<div class="garageTitleRow"><div class="garageCarName">'+car.name+'</div><span class="garageDorsal">'+spec.dorsal+'</span></div>'+
-        '<div class="garageSub">'+spec.subtitle+'</div>'+
-        '<div class="garageSpecsLine">'+car.power+' HP · '+car.weight.toLocaleString('en-US')+' KG · '+topSpeed+'</div>'+
-        renderStatBars(s.carId,p.imperial)+
-        '<div class="garageLiveryBox"><div class="garageLiveryHead"><span>LIVERY</span><b>'+colours[paint][0]+'</b></div>'+
-        '<div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div></div>'+
-        '</div></div>'
-      const strip='<div class="garageBottom"><div class="carStrip">'+
-        garage.map((i,n)=>{
-          const item=lineup[i],hex=colours[p.paints[i]]?.[1]??'#c81d25',on=s.carId===i
-          return '<button class="row carCard'+(on?' activeCar':'')+'" data-action="car-'+i+'">'+
-            (on?'<span class="carSelectedTag">SELECTED // '+item.name+'</span>':'')+
-            carThumb(i,hex)+
-            '<div class="carCardMeta"><span>'+item.name+'</span><small>#0'+(n+1)+'</small></div></button>'
-        }).join('')+
-        '</div><button class="row workshopBtn" data-action="workshop">'+icon('tune',16)+'<span>Customise</span></button></div>'
-      footer=hints(['decrease','Paint','←'],['increase','Paint','→'],['front','Rotate','C'],['back','Done','Esc'])
-      body='<div class="panel">'+topBar+card+strip+'</div>'+footer
+      const key=(id,label,letter)=>'<button data-action="'+id+'"><span>'+pad(letter)+label+'</span></button>'
+      const strip=garage.map(i=>{
+        const item=lineup[i],hex=colours[p.paints[i]]?.[1]??'#c81d25',on=s.carId===i
+        return '<button class="row carCard'+(on?' activeCar':'')+'" data-action="car-'+i+'" aria-label="'+item.name+'">'+
+          (on?'<span class="carTag">Selected <b>//</b> <em>'+item.name+'</em></span>':'')+carThumb(i,hex)+'</button>'
+      }).join('')
+      body='<div class="stageLogo"><img src="'+asset('./brand/logo-clean.png')+'" alt="TopCar Racing" draggable="false"></div>'+
+        '<h1 class="slab stageTitle"><span>Select car <b>//</b> Garage</span></h1>'+
+        '<section class="slab carPlate"><i class="treadLine"></i><h2>'+car.name+'</h2><span class="dorsal">'+spec.dorsal+'</span>'+
+          '<p>'+[spec.drivetrain,spec.aspiration].join(' <b>//</b> ')+' <b>//</b> '+spec.carClass.replace(/ (\w)$/,' <b>$1</b>')+'</p><i class="treadLine low"></i></section>'+
+        '<section class="slab carStats">'+renderStatBars(s.carId,p.imperial)+'</section>'+
+        '<section class="slab liveryBar"><span>Livery</span><button class="step" data-action="prevPaint" aria-label="Previous paint">◀</button><div class="swatches">'+
+          colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+
+          '</div><button class="step" data-action="nextPaint" aria-label="Next paint">▶</button></section>'+
+        '<div class="reel"><i class="treadLine"></i><button class="step" data-action="prevCar" aria-label="Previous car">'+icon('left',22)+'</button><div class="reelCars">'+strip+'</div>'+
+          '<button class="step" data-action="nextCar" aria-label="Next car">'+icon('arrow',22)+'</button></div>'+
+        '<button class="slab driverTag" data-action="rename" title="Change name (N)"><span>Driver <b>//</b> '+(p.name||'Player 1')+' '+pad('N')+'</span></button>'+
+        '<div class="hints stageKeys">'+key('confirmCar',this.entry?'Race':'Select','A')+key('nextPaint','Livery','Y')+key('workshop','Design','X')+key('back','Back','B')+'</div>'
       customFrame=true
     }
     if(this.page==='workshop'){
@@ -454,6 +469,7 @@ export class Menu {
       const meta=car.name+'<i></i><span class="dim">'+km(s.d/1000)+'</span>'
       this.root.innerHTML='<div class="panel">'+brand+'<h1>'+labelsMap[this.page]+'</h1>'+body+'</div><div class="breadcrumb">'+meta+'</div>'+footer
     }
+    if(this.page==='name'&&entering&&!matchMedia('(pointer:coarse)').matches)$('driverName').select?.()
     if(this.page==='lobby')this.app.duo.bind()
     if(this.page==='route')drawRoute(s,p.imperial,mark)
     if(this.page==='race')drawStageTelemetryMap($('stageTelemetryMap'),activeMap)
@@ -510,6 +526,7 @@ export class Menu {
     }else this.highlight(this.index+step)
   }
   key(code){
+    if(this.page==='name'&&!this.app.prefs.name&&code==='Escape')return
     if(this.page==='settings'&&(code==='KeyQ'||code==='KeyE')){
       this.act('tab-'+((this.group+groups.length+(code==='KeyQ'?-1:1))%groups.length))
       return
@@ -533,7 +550,15 @@ export class Menu {
       if(code==='KeyA'){this.act('select');return}
     }
     if(code==='KeyC'&&this.page==='settings'){this.act('controls');return}
-    if(code==='KeyC'&&['photo','garage','workshop'].includes(this.page)){this.act('front');return}
+    // En el garaje los autos van en fila: izquierda y derecha cambian de auto,
+    // arriba y abajo de pintura. El mando manda X, Y y B como KeyR, KeyC y Escape.
+    if(this.page==='garage'){
+      const name={ArrowLeft:'prevCar',KeyA:'prevCar',ArrowRight:'nextCar',KeyD:'nextCar',ArrowUp:'prevPaint',KeyW:'prevPaint',ArrowDown:'nextPaint',KeyS:'nextPaint',
+        KeyY:'nextPaint',KeyC:'nextPaint',KeyX:'workshop',KeyR:'workshop',KeyN:'rename',KeyB:'back',Enter:'confirmCar',Space:'confirmCar',KeyQ:'turnLeft',KeyE:'turnRight'}[code]
+      if(name)this.act(name)
+      return
+    }
+    if(code==='KeyC'&&['photo','workshop'].includes(this.page)){this.act('front');return}
     if(code==='KeyW'&&this.page==='pause'){this.act('resume');return}
     if(code==='ArrowDown'||code==='KeyS')this.move(1)
     if(code==='ArrowUp'||code==='KeyW')this.move(-1)
@@ -573,9 +598,50 @@ export class Menu {
     }
     if(name==='privateDrive'){changeMap(MAPS[0].id,'lobby');return}
     if(name==='lobby'&&(event||s.pair||circuit||!app.duo.online))return
+    if(name==='rename'||name==='set-name'){this.go('name');return}
+    if(name==='saveName'){
+      if(this.page!=='name')return
+      const first=!p.name
+      p.name=cleanName($('driverName').value)||p.name||'Player 1'
+      app.save()
+      app.audio.cue('confirm')
+      if(first)this.show('home')
+      else this.back()
+      return
+    }
+    if(this.page==='garage'){
+      if(name==='prevCar'||name==='nextCar'){
+        const at=garage.indexOf(s.carId),n=garage.length
+        app.audio.cue('tap')
+        await this.act('car-'+garage[(at+(name==='nextCar'?1:-1)+n)%n])
+        return
+      }
+      if(name==='prevPaint'||name==='nextPaint'){
+        await this.act('paint-'+((p.paints[s.carId]+colours.length+(name==='nextPaint'?1:-1))%colours.length))
+        return
+      }
+      if(name==='turnLeft'||name==='turnRight'){
+        this.orbit.azimuth+=name==='turnLeft'?-.26:.26
+        app.invalidate()
+        return
+      }
+      // Con una carrera en espera, elegir el auto lleva a la parrilla.
+      if(name==='confirmCar'){
+        app.audio.cue('confirm')
+        if(this.entry)this.go(this.entry)
+        else this.back()
+        return
+      }
+    }
+    if((name==='race'||name==='trial'&&!s.racing)&&!event&&!s.pair){
+      app.audio.cue('confirm')
+      this.entry=name
+      this.go('garage',s.carId)
+      return
+    }
     if(name==='customize'){
       if(s.pair||event&&s.started)this.tell('Customize','The car is locked while an event is running. Finish or leave it to open the garage.',[['play','Back to the race','flags'],['back','Back','tyre']])
-      else this.act('garage')
+      else{this.entry='';this.act('garage')}
       return
     }
     if(name==='news'){
@@ -632,9 +698,8 @@ export class Menu {
     if(name==='increase'||name==='decrease'){
       const right=name==='increase'
       if(facePages.has(this.page))this.roam(right?1:-1,0)
-      else if(this.page==='garage'){
-        this.act('paint-'+((p.paints[s.carId]+colours.length+(right?1:-1))%colours.length))
-      }else if(this.page==='photo'){
+      else if(this.page==='garage')this.act(right?'nextCar':'prevCar')
+      else if(this.page==='photo'){
         this.orbit.azimuth+=right?.139:-.139;limitView(this.orbit);app.invalidate()
       }else if(this.page==='lobby'&&['duo-car','duo-sector'].includes(this.items[this.index]?.dataset.action))this.act('select',right?1:-1)
       else if(this.page==='settings'||this.page==='workshop'&&this.items[this.index]?.dataset.action!=='factory')this.act('select',right?1:-1)
@@ -665,7 +730,7 @@ export class Menu {
         this.photoIndex=(this.photoIndex+1)%photoCount
         this.orbit=photoView(this.photoIndex,shellOf(s.carId),this.orbit)
         this.build()
-      }else this.orbit.azimuth=Math.cos(this.orbit.azimuth)>0?2.385:.759
+      }else this.orbit.azimuth+=Math.PI
       app.invalidate();return
     }
     if(name==='download'){
@@ -743,7 +808,7 @@ export class Menu {
       return
     }
     if(name==='travelNow'){app.restart(this.choice*STAGE,'drive');return}
-    if(name==='garage')this.go(name,s.carId)
+    if(name==='garage'){this.entry='';this.go(name,s.carId)}
     else if(name==='trial'&&s.racing)this.go('endTrial')
     else this.go(name)
   }

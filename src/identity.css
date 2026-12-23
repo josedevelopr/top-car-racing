@@ -67,14 +67,14 @@
 #overlay .brand{height:clamp(48px,7.2vh,96px);width:auto}
 #overlay .brand img{height:100%;width:auto}
 
-/* ---------- Marcos: garaje, parrilla y resultados ----------
+/* ---------- Marcos: parrilla y resultados ----------
    La misma tinta, el mismo rojo y la misma letra que menu.css, que declara
    --u, --print y las texturas --m-*. El rojo de fondo lo pone #backdrop. */
-#overlay:is(.garage,.race,.raceResults){--panel:100vw;font-family:var(--print);color:#fff;background:linear-gradient(0deg,#0b0606b8,#0b060600 34%)}
-#overlay:is(.garage,.race,.raceResults):before,
-#overlay:is(.garage,.race,.raceResults):after,
-#overlay:is(.garage,.race,.raceResults) .breadcrumb{display:none}
-#overlay:is(.garage,.race,.raceResults) .panel{
+#overlay:is(.race,.raceResults){--panel:100vw;font-family:var(--print);color:#fff;background:linear-gradient(0deg,#0b0606b8,#0b060600 34%)}
+#overlay:is(.race,.raceResults):before,
+#overlay:is(.race,.raceResults):after,
+#overlay:is(.race,.raceResults) .breadcrumb{display:none}
+#overlay:is(.race,.raceResults) .panel{
   width:100%;
   height:100%;
   padding:calc(34*var(--u) + env(safe-area-inset-top,0px)) max(calc(64*var(--u)),env(safe-area-inset-right,0px)) calc(30*var(--u) + env(safe-area-inset-bottom,0px)) max(calc(64*var(--u)),env(safe-area-inset-left,0px));
@@ -89,7 +89,7 @@
 .titleStroke b{color:var(--tc-red-bright);margin:0 .15em}
 
 /* Botones de brochazo sueltos, fuera de una lista. */
-#overlay :is(.workshopBtn,.briefingControls .row,.resultsActions .row){
+#overlay :is(.briefingControls .row,.resultsActions .row){
   position:relative;
   width:auto;
   min-height:clamp(38px,calc(62*var(--u)),82px);
@@ -107,117 +107,11 @@
   color:#fff;
   background:var(--m-brush-1) 0 0/100% 100% no-repeat;
 }
-#overlay :is(.workshopBtn,.briefingControls .row,.resultsActions .row):before,
-#overlay :is(.workshopBtn,.briefingControls .row,.resultsActions .row):after{display:none}
-#overlay :is(.workshopBtn,.briefingControls .row,.resultsActions .row).selected{background-image:var(--m-brush-red)}
-#overlay :is(.workshopBtn,.briefingControls .row,.resultsActions .row)>svg{color:#ff5a52;stroke-width:1.9}
-#overlay :is(.workshopBtn,.briefingControls .row,.resultsActions .row).selected>svg{color:#fff}
-
-/* ---------- Garaje ---------- */
-#overlay.garage .panel{
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
-  grid-template-rows:auto minmax(0,1fr) auto auto;
-  align-items:stretch;
-  pointer-events:none;
-}
-#overlay.garage .panel :is(button,.garageCard,.carStrip){pointer-events:auto}
-.garageMain{display:flex;align-items:center;min-height:0}
-/* El botón va detrás de la tira en el orden del teclado y encima en la pantalla. */
-.garageBottom{display:contents}
-#overlay.garage .row.workshopBtn{grid-row:3;justify-self:start;padding-right:3.4em}
-.garageCard{
-  width:clamp(290px,calc(540*var(--u)),640px);
-  padding:calc(24*var(--u)) calc(28*var(--u)) calc(26*var(--u));
-}
-.garageTitleRow{display:flex;align-items:center;justify-content:space-between;gap:.8em}
-.garageCarName{font:italic 800 clamp(22px,calc(46*var(--u)),60px)/1.05 var(--print);text-transform:uppercase}
-.garageDorsal{
-  flex-shrink:0;
-  padding:.16em .55em;
-  background:var(--tc-red);
-  font:italic 800 clamp(13px,calc(24*var(--u)),32px)/1.2 var(--print);
-  transform:skewX(-10deg);
-}
-.garageSub{margin-top:.4em;font-size:clamp(11px,calc(19*var(--u)),25px);font-weight:700;letter-spacing:.03em;text-transform:uppercase}
-.garageSpecsLine{
-  margin-top:.45em;
-  padding-bottom:.9em;
-  border-bottom:1px solid #ffffff2b;
-  font-size:clamp(11px,calc(17.5*var(--u)),23px);
-  color:#ffffffc4;
-  text-transform:uppercase;
-}
-.statBars{display:flex;flex-direction:column;gap:clamp(6px,calc(15*var(--u)),20px);margin:clamp(9px,calc(22*var(--u)),30px) 0}
-.statRow{display:grid;grid-template-columns:5.4em 1fr;align-items:center;font-size:clamp(11px,calc(18.5*var(--u)),25px)}
-.statLabel{font-weight:800;font-style:italic;text-transform:uppercase}
-.statSegs{display:grid;grid-template-columns:repeat(14,1fr);gap:clamp(2px,calc(5*var(--u)),6px);align-items:center}
-.statSegs i{display:block;height:clamp(11px,calc(22*var(--u)),28px);transform:skewX(-14deg);background:linear-gradient(180deg,#ff3b3a,#c5191c)}
-.statSegs i.dim{background:#ffffff1f}
-.garageLiveryBox{padding-top:.8em;border-top:1px solid #ffffff2b;font-size:clamp(11px,calc(17.5*var(--u)),23px)}
-.garageLiveryHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:.55em;font-weight:700;text-transform:uppercase}
-#overlay.garage .swatches{margin:0;padding:3px 2px;gap:clamp(5px,calc(9*var(--u)),12px);flex-wrap:wrap}
-#overlay.garage .swatch{
-  width:clamp(24px,calc(46*var(--u)),60px);
-  height:clamp(18px,calc(36*var(--u)),46px);
-  aspect-ratio:auto;
-  transform:skewX(-12deg);
-  border:2px solid #ffffff45;
-}
-#overlay.garage .swatch.on{border-color:#fff;outline:2px solid var(--tc-red-bright);outline-offset:2px}
-
-.carStrip{
-  grid-row:4;
-  display:flex;
-  align-items:flex-end;
-  gap:calc(14*var(--u));
-  max-width:100%;
-  padding:clamp(24px,calc(46*var(--u)),58px) 8px 8px;
-  margin-left:-8px;
-  overflow-x:auto;
-  scrollbar-width:none;
-}
-.carStrip::-webkit-scrollbar{display:none}
-#overlay.garage .row.carCard{
-  position:relative;
-  flex:0 0 auto;
-  display:flex;
-  flex-direction:column;
-  align-items:stretch;
-  justify-content:space-between;
-  gap:0;
-  width:clamp(140px,calc(272*var(--u)),340px);
-  min-height:0;
-  padding:clamp(6px,calc(10*var(--u)),13px) clamp(9px,calc(17*var(--u)),22px) clamp(6px,calc(10*var(--u)),13px);
-  border:0;
-  transition:transform .16s var(--ease),filter .16s ease;
-  background:var(--m-card) 0 0/100% 100% no-repeat,radial-gradient(ellipse at 50% 42%,#4a3a34,#171214 78%);
-}
-#overlay.garage .row.carCard:before,
-#overlay.garage .row.carCard:after{display:none}
-#overlay.garage .row.carCard:not(.activeCar):not(.selected){filter:brightness(.74)}
-#overlay.garage .row.carCard.selected{filter:brightness(1.1) drop-shadow(0 0 calc(12*var(--u)) #ff2a26cc);transform:translateY(-3px)}
-.carSelectedTag{
-  position:absolute;
-  inset:auto 0 calc(100% - 3px);
-  padding:.28em 1em .34em;
-  background:var(--m-brush-red) 0 0/100% 100% no-repeat;
-  font:italic 800 clamp(10px,calc(15.5*var(--u)),20px)/1.2 var(--print);
-  letter-spacing:.01em;
-  text-transform:uppercase;
-  white-space:nowrap;
-}
-#overlay.garage .carThumb{height:clamp(46px,calc(100*var(--u)),130px)}
-.carCardMeta{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  font:italic 800 clamp(11px,calc(18*var(--u)),24px)/1.2 var(--print);
-  letter-spacing:0;
-  text-transform:uppercase;
-  text-shadow:0 1px 3px #000;
-}
-.carCardMeta small{font-size:.86em;color:#ff5a52}
+#overlay :is(.briefingControls .row,.resultsActions .row):before,
+#overlay :is(.briefingControls .row,.resultsActions .row):after{display:none}
+#overlay :is(.briefingControls .row,.resultsActions .row).selected{background-image:var(--m-brush-red)}
+#overlay :is(.briefingControls .row,.resultsActions .row)>svg{color:#ff5a52;stroke-width:1.9}
+#overlay :is(.briefingControls .row,.resultsActions .row).selected>svg{color:#fff}
 
 /* ---------- Parrilla de salida ---------- */
 #overlay.race .panel{
@@ -336,7 +230,6 @@
 }
 @media (max-width:720px){
   .frameTop .titleStroke{font-size:16px}
-  .garageCard{width:100%}
   .podiumBoard .carPosCell{width:auto}
   .podiumBoard .topCar{width:76px}
   .podiumBoard .metaCell{display:none}

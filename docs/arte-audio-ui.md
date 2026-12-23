@@ -108,9 +108,15 @@ derecha. La fila elegida pasa a rojo. Letra: Noto Sans, cursiva y muy gruesa.
 - **Portada:** Race, Multiplayer, Customize, Settings y Quit. Con las letras del
   mando: Ⓐ elegir, Ⓑ noticias, Ⓨ amigos y Ⓧ tienda.
 - **Carrera, avisos y pantalla de carga:** la misma foto y el mismo panel.
-- **Pausa, garaje, parrilla y resultados:** el panel rojo tiñe la escena 3D, sin foto.
+- **Pausa, parrilla y resultados:** el panel rojo tiñe la escena 3D, sin foto.
 - **Medidas:** la composición es de 2000 × 1125 y `--u` es uno de sus píxeles
   (`src/menu.css`). Hay variantes para vertical y para teléfono apaisado.
+- **Garaje:** escena 3D propia (`src/showroom.js`), igual en todas las pistas: asfalto rojo
+  con el nombre pintado, el auto elegido y un piloto cuyo mono cambia al azar en cada arranque.
+  Al arrastrar giran auto y piloto; el nombre se queda. Carrera y contrarreloj pasan antes por aquí.
+  [Comparación con la referencia](menu/garaje-referencia-y-ahora.jpg).
+- **Nombre del jugador:** se pide antes del menú la primera vez (14 caracteres), se guarda con
+  los ajustes y se cambia desde el garaje (tecla N) o en Settings → Driving.
 - **Arte:** se genera con [tools/menu-art](../tools/menu-art/README.md).
 
 ### Resultados

@@ -2,29 +2,32 @@
 // La composición y los tamaños están en src/menu.css; las imágenes se generan
 // con tools/menu-art. Este módulo solo escribe el marcado.
 import {asset} from '../asset.js'
+import {NAME_LENGTH} from '../player.js'
 import {shellOf} from '../cars/registry.js'
 
 const picture=name=>asset('./menu/'+name+'.webp')
 // Las direcciones que usa el CSS van completas: así valen igual en la web y en la edición portátil.
 const link=name=>'url("'+new URL(picture(name),document.baseURI).href+'")'
 
-const textures=['hero','panel','splash','feed','flecks','grain','plate','card','brush-1','brush-2','brush-3','brush-red']
+const textures=['hero','panel','splash','feed','flecks','grain','plate','card','brush-1','brush-2','brush-3','brush-red','tread','dusk']
 // Solo se descarga si la pantalla está en vertical.
 const upright='panel-tall'
 const shells=['corsa','falco','strale']
 const thumbs=shells.flatMap(name=>['car-'+name+'-base','car-'+name+'-tint'])
 
 // Páginas a pantalla completa con el logotipo grande.
-export const facePages=new Set(['home','play','shop','notice','quit','bye'])
+export const facePages=new Set(['home','play','shop','notice','name','quit','bye'])
 // Garaje, parrilla y resultados tienen su propio marco (src/identity.css).
 const framed=new Set(['garage','photo','race'])
 export const inked=(page,racing)=>!!page&&!framed.has(page)&&!(page==='finish'&&racing)
+// El garaje tiene su propio escenario y su tinta morada.
 // El auto se elige y se pinta viéndolo: aquí la foto de portada no tapa la escena.
 const showroom=new Set(['garage','workshop','photo','race'])
 // Clases del fondo: `front` pone la foto; las demás dicen cuánto ocupa el rojo.
 export function dressing(page,racing,front){
   if(!page||page==='photo')return null
-  const size=facePages.has(page)||page==='workshop'?'':page==='finish'&&racing?'board':page==='garage'||page==='race'?'slim':'aside'
+  if(page==='garage')return ['dusk']
+  const size=facePages.has(page)||page==='workshop'?'':page==='finish'&&racing?'board':page==='race'?'slim':'aside'
   return [front&&!showroom.has(page)?'front':'',size].filter(Boolean)
 }
 
@@ -98,6 +101,13 @@ export function playMarkup(rows,tracks){
 export function messageMarkup(title,text,rows,back=true){
   return emblem+'<div class="message"><h1>'+title+'</h1><p>'+text+'</p></div>'+strokes(rows)+
     footer(['select','Select','A'],...(back?[['back','Back','B']]:[]))
+}
+
+// El nombre se pide antes de la primera partida y se cambia desde el garaje o los ajustes.
+export function nameMarkup(name,first){
+  return emblem+'<div class="message"><h1>Driver name</h1><p>'+(first?'Who is driving? Your name is painted on the garage floor and shown in the results.':'Change the name painted on the garage floor and shown in the results.')+'</p>'+
+    '<input id="driverName" type="text" value="'+name+'" maxlength="'+NAME_LENGTH+'" placeholder="Player 1" aria-label="Driver name" autocomplete="nickname" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></div>'+
+    strokes([['saveName',first?'Continue':'Save name','flags'],...(first?[]:[['back','Back','tyre']])])
 }
 
 // Dos fotos por carrocería: `base` con pintura negra y `tint`, lo que suma la

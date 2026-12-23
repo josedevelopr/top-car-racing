@@ -22,7 +22,7 @@ export function raceTable(s,p,variant='default'){
     return '<table class="lapChart places"><thead><tr><th>Pos</th><th>Driver</th><th>Car</th><th>Slot</th></tr></thead><tbody>'+
       rows.map((r,i)=>{
         const accent=SLOT_ACCENTS[i%SLOT_ACCENTS.length]
-        const label=r.player?'You // '+lineup[r.carId].name.toUpperCase():r.name
+        const label=r.player?(p.name||'You')+' // '+lineup[r.carId].name.toUpperCase():r.name
         return '<tr'+(r.player?' class="playerRow"':'')+' style="--slot-badge:'+accent.badge+'">'+
           '<td>'+(i+1)+'</td><th scope="row">'+label+'</th>'+
           '<td>'+(r.player?'':lineup[r.carId].name)+'</td>'+
@@ -37,7 +37,7 @@ export function raceTable(s,p,variant='default'){
         const accent=SLOT_ACCENTS[i%SLOT_ACCENTS.length]
         const posCode=String(i+1).padStart(2,'0')+' · P'+(i+1)
         const pClass=i===0?' p1':i===1?' p2':i===2?' p3':''
-        const driverName=r.player?'You':r.name
+        const driverName=r.player?p.name||'You':r.name
         return '<tr'+(r.player?' class="playerRow"':'')+' style="--row-a:'+accent.rowA+';--row-b:'+accent.rowB+'">'+
           '<td class="carPosCell"><div class="carPosInner">'+carTopDownSvg(r.carId,hex)+'<span class="podiumPos'+pClass+'">'+posCode+'</span></div></td>'+
           '<th scope="row" class="driverCell"><span class="driverLine">'+(i===0?trophyGlyph():'')+driverName+'</span></th>'+
@@ -49,7 +49,7 @@ export function raceTable(s,p,variant='default'){
     (grid?'':'<th>'+(first.finishTime==null?'Gap':'Result')+'</th>')+'</tr></thead><tbody>'+
     rows.map((r,i)=>{
       const tint=r.player?p.paints[s.carId]:r.tint
-      return '<tr'+(r.player?' class="playerRow"':'')+'><td>'+(i+1)+'</td><th scope="row">'+r.name+'</th>'+
+      return '<tr'+(r.player?' class="playerRow"':'')+'><td>'+(i+1)+'</td><th scope="row">'+(r.player?p.name||'You':r.name)+'</th>'+
         '<td><i style="--paint:'+colours[tint][1]+'"></i>'+lineup[r.carId].name+'</td>'+
         (grid?'':'<td>'+gap(r)+'</td>')+'</tr>'
     }).join('')+'</tbody></table>'

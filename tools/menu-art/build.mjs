@@ -32,7 +32,7 @@ if(wants('web')){
   mkdirSync(out,{recursive:true})
   const webp=(from,to,quality,...more)=>run('cwebp',['-quiet','-m','6','-q',String(quality),'-alpha_q','88',...more,join(raw,from),'-o',join(out,to+'.webp')])
   webp('hero.png','hero',82)
-  for(const f of readdirSync(join(raw,'ink')).filter(f=>f.endsWith('.png')))webp('ink/'+f,f.slice(0,-4),f.startsWith('panel')?70:82)
+  for(const f of readdirSync(join(raw,'ink')).filter(f=>f.endsWith('.png')))webp('ink/'+f,f.slice(0,-4),f.startsWith('panel')||f==='dusk.png'?70:82,...f==='dusk.png'?['-resize','2000','0']:[])
   for(const f of readdirSync(join(raw,'icons')).filter(f=>f.endsWith('.png')))webp('icons/'+f,'icon-'+f.slice(0,-4),86,'-resize','256','0')
   for(const f of readdirSync(join(raw,'cards')).filter(f=>f.endsWith('.png')))webp('cards/'+f,f.slice(0,-4),84)
   // Las vistas de los circuitos son capturas del juego guardadas en temp/menu/tracks.

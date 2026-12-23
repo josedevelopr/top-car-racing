@@ -86,6 +86,8 @@ export class Input {
           this.controller=true
           const code=app.menu.page==='settings'&&i===4?'KeyQ':
             app.menu.page==='settings'&&i===5?'KeyE':
+            app.menu.page==='garage'&&i===4?'KeyQ':
+            app.menu.page==='garage'&&i===5?'KeyE':
             app.menu.page==='photo'&&i===4?'KeyF':
             app.menu.page==='photo'&&i===5?'KeyG':
             app.prefs.gearbox&&!app.menu.page&&i===4?'KeyZ':

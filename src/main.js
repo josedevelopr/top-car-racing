@@ -17,6 +17,7 @@ import {clamp,sections,roadOf} from './route.js'
 import {Input} from './input.js'
 import {HUD} from './hud.js'
 import {Menu} from './menu.js'
+import {cleanName} from './player.js'
 import {prepareMenu} from './ui/home.js'
 import {Duo} from './duo.js'
 import {AudioDirector,tracks} from './audio.js'
@@ -36,7 +37,7 @@ function settings(){
   const p={
     sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
     steering:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
-    muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,...Object.fromEntries(MAPS.map(map=>[recordKey(map.id),0])),paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
+    muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,...Object.fromEntries(MAPS.map(map=>[recordKey(map.id),0])),name:'',paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
   }
   if(staging)return p
   let data
@@ -51,6 +52,7 @@ function settings(){
       else p[key]=clamp(value,0,key.startsWith('best')?1e6:1)
     }
   }
+  p.name=cleanName(data.name)
   p.paints=p.paints.map((col,i)=>normalizedPaint(colours,col,data.paints?.[i]))
   p.designs=lineup.map((_,i)=>designFor(data.designs?.[i]))
   return p
@@ -122,6 +124,7 @@ export class Strada {
       loader.classList.add('done')
       setTimeout(()=>loader.hidden=true,470)
       this.menu.open()
+      this.openShowroom()
     }
     this.ready=true
     this.duo.ready()
@@ -154,12 +157,29 @@ export class Strada {
     })
     canvas.addEventListener('webglcontextrestored',()=>{
       game.force=true
+      this.showroom=null;this.openShowroom()
       this.workTimer=new WorkTimer(game.r.getContext())
       this.lost=false;this.last=0
       this.audio.sleep(false)
       loader.hidden=true
       this.invalidate()
     })
+  }
+  // El escenario del garaje se prepara mientras se ve la portada. Si falla,
+  // el garaje enseña el auto en la pista, como antes.
+  async openShowroom(){
+    try{
+      const {Showroom}=await import('./showroom.js')
+      const room=await Showroom.open(this.game)
+      await document.fonts?.load?.('900 80px TopCar').catch(()=>{})
+      this.showroom=room
+      this.stageCar()
+    }catch(error){console.warn('Garage stage unavailable',error)}
+    this.invalidate()
+  }
+  stageCar(){
+    const id=this.state.carId,p=this.prefs
+    this.showroom?.show({carId:id,tint:p.paints[id],design:p.designs[id]},!this.reducedMotion.matches)
   }
   installStudio(){
     const g=this.game,s=this.state
@@ -218,6 +238,7 @@ export class Strada {
     this.game.car.setPaint(this.prefs.paints[id])
     this.state.railPaint=paint(this.prefs.paints[id]).toArray()
     this.game.car.setDesign(this.prefs.designs[id])
+    this.stageCar()
   }
   setPaint(){
     this.applyDesign()
@@ -462,6 +483,21 @@ export class Strada {
       }
       this.hud.expire(now)
       if(this.menu.covered)return
+      const room=this.menu.staged&&this.showroom
+      if(room){
+        if(this.dirty||room.moving){
+          this.dirty=false
+          room.write(this.prefs.name,this.menu.floorNote)
+          room.draw(this.menu.orbit,seconds)
+        }
+        this.onStage=true
+        return
+      }
+      if(this.onStage){
+        this.onStage=false
+        this.showroom?.rest()
+        this.dirty=g.force=true
+      }
       if(!this.dirty){
         if(this.samples<stillSamples(this.menu.page==='photo'?this.menu.orbit:null))g.refine(s,this.samples++)
         return

@@ -22,6 +22,8 @@ import {MAPS} from '../src/maps/registry.js'
 import {carIndex} from '../src/cars/registry.js'
 import {news,dressing} from '../src/ui/home.js'
 
+import {nameRows,parseDriver} from '../src/showroom.js'
+import {cleanName} from '../src/player.js'
 const by=id=>document.getElementById(id)
 const {window,document}=parseHTML(await readFile(new URL('../index.html',import.meta.url),'utf8'))
 const saved=new Map(), listeners=new Map()
@@ -153,8 +155,8 @@ test('Menus restore selection and keep controller settings, paint, units and vie
   await m.act('paint-6')
   assert.equal(a.prefs.paints[1],6)
   assert.equal(document.querySelectorAll('.swatch').length,colours.length)
-  key('KeyC')
-  assert(m.orbit.azimuth>1.6)
+  key('KeyE')
+  assert(m.orbit.azimuth>.2,'the turntable follows Q and E')
   key('Escape')
   assert.equal(m.page,'pause')
   assert.equal(m.index,1)
@@ -516,6 +518,10 @@ test('The race grid, event locks, standings and transition to free drive work wi
   const rows=()=>[...document.querySelectorAll('.places tbody tr')]
   assert(m.root.querySelector('[data-action="race"]'))
   await m.act('race')
+  assert.equal(m.page,'garage','the car comes before the grid')
+  await m.act('nextCar');await m.act('prevCar')
+  key('Enter')
+  assert.equal(m.page,'race')
   assert.equal(rows().length,6)
   assert.match(rows()[5].textContent,/You/)
   key('ArrowRight')
@@ -662,8 +668,71 @@ test('The puncture indicator locates all four corners, separates the warning fro
 const chosen=()=>document.querySelector('#overlay .selected')?.dataset.action
 const listed=where=>[...document.querySelectorAll('#overlay '+where+' [data-action]')].map(b=>b.dataset.action)
 
-test('The main menu lists its entries in order and the letters on its badges open their pages',async()=>{
+const named=()=>{const a=app();a.prefs.name='Ada';return a}
+
+test('The first start asks for a driver name, keeps it and lets it be changed',async()=>{
   const a=app(),m=a.menu
+  m.open()
+  assert.equal(m.page,'name')
+  uniqueIds()
+  key('Escape')
+  assert.equal(m.page,'name','the name comes before anything else')
+  by('driverName').value='  <b>Zoë</b>  Núñez  de la Vega '
+  await m.act('saveName')
+  assert.equal(m.page,'home')
+  assert.equal(a.prefs.name,'bZoëb Núñez de')
+  assert.equal(JSON.parse(saved.get('strada-passo-sera-1')).name,a.prefs.name)
+  await m.act('race')
+  assert.equal(m.page,'garage')
+  await m.act('rename')
+  by('driverName').value='Ada'
+  await m.act('saveName')
+  assert.equal(m.page,'garage','renaming returns to the car')
+  assert.equal(a.prefs.name,'Ada')
+  await m.act('rename')
+  by('driverName').value='   '
+  await m.act('saveName')
+  assert.equal(a.prefs.name,'Ada','an empty box keeps the old name')
+  key('Enter')
+  assert.equal(m.page,'race')
+  assert.match(document.querySelector('.playerRow').textContent,/Ada/)
+  key('Escape');assert.equal(m.page,'garage')
+  key('Escape');assert.equal(m.page,'home')
+})
+test('The garage steps through cars and paints, and Select outside a race goes back',async()=>{
+  const a=named(),m=a.menu
+  m.open()
+  await m.act('customize')
+  const first=a.state.carId
+  key('ArrowRight')
+  await new Promise(done=>setTimeout(done))
+  assert.notEqual(a.state.carId,first)
+  const tint=a.prefs.paints[a.state.carId]
+  key('KeyY')
+  assert.equal(a.prefs.paints[a.state.carId],(tint+1)%colours.length)
+  key('Enter')
+  assert.equal(m.page,'home')
+})
+test('The floor lettering splits long names and tolerates empty ones',()=>{
+  assert.deepEqual(nameRows('Ada'),['ADA','ADA'])
+  assert.deepEqual(nameRows('Ada Lovelace'),['ADA','LOVELACE'])
+  assert.deepEqual(nameRows(''),['PLAYER 1','PLAYER 1'])
+  assert.equal(cleanName({}),'')
+})
+test('The driver file holds one sound pose per body',async()=>{
+  const file=await readFile(new URL('../public/driver/driver.bin',import.meta.url))
+  const poses=parseDriver(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength))
+  assert.equal(poses.length,3)
+  for(const g of poses){
+    g.computeBoundingBox()
+    const {min,max}=g.boundingBox
+    assert(Math.abs(min.y)<.03&&max.y>1.7&&max.y<1.95,'feet on the floor, human height')
+    assert(g.index.array.every(i=>i<g.attributes.position.count))
+  }
+})
+
+test('The main menu lists its entries in order and the letters on its badges open their pages',async()=>{
+  const a=named(),m=a.menu
   m.open()
   assert.equal(m.page,'home')
   assert.deepEqual(listed('.strokes'),['play','multiplayer','customize','settings','quit'])
@@ -688,7 +757,7 @@ test('The main menu lists its entries in order and the letters on its badges ope
 })
 
 test('Arrow keys walk the main menu, step into the news and come back',()=>{
-  const a=app(),path=[]
+  const a=named(),path=[]
   a.menu.open()
   for(const code of ['Down','Up','Up','Down','Right','Right','Left','Left','Left','Up']){
     key('Arrow'+code)
@@ -701,7 +770,7 @@ test('Changing track reloads the page and comes back to the race menu only once'
   const trips=[],session=new Map()
   globalThis.sessionStorage={setItem:(k,v)=>session.set(k,v),getItem:k=>session.get(k)??null,removeItem:k=>session.delete(k)}
   location.assign=url=>trips.push(url)
-  const a=app()
+  const a=named()
   a.menu.open()
   await a.menu.act('play')
   assert.deepEqual(listed('.strokes'),['race','trial','resume','route','back'])
@@ -710,7 +779,7 @@ test('Changing track reloads the page and comes back to the race menu only once'
   assert.deepEqual(trips,[],'the track in use does not reload')
   await a.menu.act('map-'+MAPS[2].id)
   assert.deepEqual(trips,['?map='+MAPS[2].id])
-  const b=app()
+  const b=named()
   b.menu.open()
   assert.equal(b.menu.page,'play')
   b.menu.open()
@@ -722,7 +791,7 @@ test('Changing track reloads the page and comes back to the race menu only once'
 test('Every news card and track has its picture and leads somewhere real',async()=>{
   const file=src=>access(new URL('../public/'+src.replace(/^\.\//,''),import.meta.url))
   for(const item of news)assert(item.map?MAPS.some(map=>map.id===item.map):carIndex(item.car)>=0,item.lead)
-  const a=app(),m=a.menu
+  const a=named(),m=a.menu
   m.open()
   for(const page of ['home','play','shop','quit','bye','garage']){
     m.show(page)
@@ -737,6 +806,7 @@ test('Every news card and track has its picture and leads somewhere real',async(
 
 test('Quitting saves, and a tab the browser keeps open says goodbye',async()=>{
   const a=app(),m=a.menu
+  a.prefs.name='Ada'
   let closed=0
   window.close=()=>{closed++}
   m.open()

@@ -81,6 +81,9 @@ Crédito exigido por el autor, con modificaciones indicadas:
   animaciones oficiales Rocketbox (crouch/work/idle/presentation/sit/cheer/
   wave), diezmados a presupuesto cercano y fusionados en el atlas M01.
   https://github.com/microsoft/Microsoft-Rocketbox
+- Piloto del garaje (2026-12-23): Construction_Male_05, con el mono, los
+  guantes y las botas repintados, casco propio y poses nuevas
+  (`tools/driver`, resultado en `public/driver/`).
 
   MIT License — Copyright (c) 2020 Microsoft. Permission is hereby granted,
   free of charge, to any person obtaining a copy of this software and

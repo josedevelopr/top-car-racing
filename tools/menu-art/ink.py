@@ -463,7 +463,64 @@ def grain():
     return np.dstack([v, v, v])
 
 
+def tread():
+    """Tira de rodadura en espiga que se repite; el CSS la usa de máscara."""
+    w, h = 460, 40
+    x, y = grid(w, h)
+    v = np.abs(y - h / 2) / (h / 2)
+    u = x / 23
+    block = np.abs(((u + v * .95) % 1) - .5) < .34
+    a = (block * (v < .93) * (v > .10)).astype(np.float32)
+    chip = smooth(fractal(x.shape, 701, 1.2), 1.35, 1.05)
+    a = smooth(blur(a, 1.0) + fractal(x.shape, 702, 1.0) * .07, .42, .58) * chip
+    return tint(a, (1, 1, 1))
+
+
+def dusk():
+    """Tinta morada del garaje: margen izquierdo, franja de arriba y tira de abajo."""
+    w, h = 2000, 1125
+    x, y = grid(w, h)
+    cloud, mott, fine = fractal(x.shape, 711, 2.3), fractal(x.shape, 712, 1.35), fractal(x.shape, 713, .8)
+    edge = 560 + 430 * smooth(y, 250, 30) + 420 * smooth(y, 800, 1010)
+    a = smooth(edge - x + cloud * 62 + mott * 38 + fine * 10, -150, 190)
+    a = np.maximum(a * .93, smooth(edge - 40 - x + mott * 60 + fine * 26, -6, 26) * .55)
+    # Esquina superior derecha, cortada en diagonal y con la huella de una rueda.
+    diag = (x - 1505) * .345 - y
+    corner = rough((diag > 0).astype(np.float32), 714, 1.0, 2.2, .9)
+    lug, groove = lugs(x, -diag, 46, 8, 715, .5, 16, 60)
+    corner = np.maximum(corner, lug * (diag > -20) * wear(x.shape, 716, .35))
+    cut = np.maximum(groove * (diag > 6) * (diag < 74), np.abs(diag - 84) < 3.5) * wear(x.shape, 717, .3)
+    a = np.maximum(a, corner * .96)
+    lum = 1 + cloud * .13 + mott * .08 + fine * .04
+    rgb = np.dstack([.150 * lum, .098 * lum, .235 * lum])
+    rgb = rgb * (1 - cut[..., None] * .0) + cut[..., None] * np.array((.62, .10, .13)) * .55
+    # Huellas oscuras dentro de la tinta.
+    for cx, cy, r, sd in ((-560, 610, 700, 1), (330, -520, 760, 2), (640, 1720, 860, 3)):
+        d = np.hypot(x - cx, y - cy) - r
+        t = np.arctan2(y - cy, x - cx) * r
+        rows = np.abs(d) / 46
+        print_ = (np.abs(((t / 30 + rows * .9) % 1) - .5) < .33) * (rows < 1) * (np.abs(rows - .5) > .05)
+        rgb *= 1 - (blur(print_.astype(np.float32), .8) * wear(x.shape, 720 + sd, .12))[..., None] * .42
+    # Rojo pulverizado y trama de puntos en las esquinas izquierdas.
+    heat = np.maximum(smooth(np.hypot((x - 10) / 215, (y - 10) / 260) + mott * .10, 1.0, .25),
+                      smooth(np.hypot((x + 10) / 330, (y - 905) / 215) + mott * .13, 1.0, .2))
+    p = 10.5
+    gx, gy = (x + y) / (p * 1.414), (x - y) / (p * 1.414)
+    dd = np.hypot(gx - np.round(gx), gy - np.round(gy))
+    tone = smooth(dd - .62 * heat, .06, -.06) * (heat > .05)
+    red = np.maximum(tone * .9, smooth(heat, .62, .95) * .85) * wear(x.shape, 731, .18)
+    speck = dots(x.shape, 732, 620, 1.5, lambda r: (abs(r.normal(0, 300)) * S, r.random() * h * S)) * .9
+    red = np.maximum(red, speck)
+    rgb = rgb * (1 - red[..., None]) + np.array((.86, .115, .15)) * red[..., None]
+    a = np.maximum(a, red * .9)
+    ink = dots(x.shape, 733, 420, 1.7, lambda r: ((1500 + r.random() * 500) * S, abs(r.normal(0, 190)) * S))
+    ink = np.maximum(ink, dots(x.shape, 734, 260, 1.8, lambda r: ((620 + abs(r.normal(0, 260))) * S, r.random() * h * S)))
+    rgb = rgb * (1 - ink[..., None]) + np.array((.11, .07, .16)) * ink[..., None]
+    return np.dstack([rgb, np.maximum(a, ink * .9)])
+
+
 PIECES = {
+    'tread': tread, 'dusk': dusk,
     'grain': grain,
     'panel': panel, 'panel-tall': lambda: panel(True), 'plate': plate, 'card': card, 'brush-red': brush_red, 'splash': splash, 'feed': feed, 'flecks': flecks,
     'brush-1': lambda: brush_dark(410), 'brush-2': lambda: brush_dark(460), 'brush-3': lambda: brush_dark(510),
