@@ -5,9 +5,13 @@ import * as T from 'three'
 import {vertex,head,carShade} from '../materials.js'
 
 // Terreno y roca: tierra roja, grava, patio apisonado de la mina y arenisca
-// estratificada (bancos por cota, juntas, grietas y barniz del desierto).
+// estratificada (bancos por cota, juntas, grietas y barniz del desierto). Con
+// WALL son los bancos de bloques de strata.js: la geometría ya dibuja las juntas.
+// Su derrubio (Rubble) es tierra y piedra suelta, sin roca.
 const groundFragment=head+carShade+/*glsl*/`
-#ifndef ROCK
+#ifdef WALL
+  varying float Rubble;
+#elif !defined(ROCK)
   varying vec4 W; // patio, grava, oscuro, —
 #endif
 uniform sampler2D sand,sandN,gravel,gravelN,cliff,cliffN,rockFace,rockFaceN;
@@ -18,7 +22,9 @@ void main(){
   vec4 big=texture2D(fields,P.xz*.0047);
   vec4 mid=texture2D(fields,P.xz*.031+.31);
   vec4 fine=texture2D(fields,P.xz*.21+.67);
-  #ifdef ROCK
+  #ifdef WALL
+    vec4 w4=vec4(0.,.62*Rubble,0.,0.);
+  #elif defined(ROCK)
     vec4 w4=vec4(0.);
   #else
     vec4 w4=W;
@@ -49,7 +55,9 @@ void main(){
   bend+=vec3(pebbles.x*2.-1.,0.,1.-pebbles.y*2.)*(.45+.55*gravelMix)*closeUp;
   bend+=vec3(grain.x*2.-1.,0.,1.-grain.y*2.)*.5*(1.-gravelMix)*closeUp;
   col*=mix(1.,mix(grain.a,pebbles.a,gravelMix)*2.,.8*closeUp);
-  #ifdef ROCK
+  #ifdef WALL
+    float rock=1.-step(.5,Rubble);
+  #elif defined(ROCK)
     float rock=1.;
   #else
     float rock=smoothstep(.16,.38,slope+(mid.r-.5)*.2)*(1.-w4.x);
@@ -71,12 +79,29 @@ void main(){
     vec3 strata=pick<.2?vec3(.46,.22,.15):pick<.46?vec3(.54,.27,.17):pick<.74?vec3(.6,.32,.21):pick<.9?vec3(.64,.39,.27):vec3(.69,.49,.36);
     float layer=fract(P.y*1.1+warp*3.);
     strata*=mix(.9+.2*smoothstep(.3,.7,layer),1.,far);
+    #ifdef WALL
+      // Las franjas cruzan de un bloque a otro y atan las capas.
+      strata=mix(vec3(.58,.31,.205),strata,mix(.8,1.,smoothstep(45.,150.,dist)));
+    #endif
     float seam=1.-smoothstep(.02,.09,min(band,1.-band));
     float crack=1.-smoothstep(.012,.085,abs(texture2D(fields,vec2((P.x-P.z)*.11,P.y*.019)).r-.5));
     float varnish=smoothstep(.6,.9,texture2D(fields,vec2((P.x+P.z)*.063,P.y*.0055)+.3).b)*(1.-abs(n.y));
+    #ifdef WALL
+      // Vetas y juntas pintadas pesan mucho sobre caras ya talladas.
+      crack*=.45;varnish*=.5;seam*=.4;
+    #endif
     float sl=dot(stone,vec3(.33)),fl=dot(fracture,vec3(.33));
     vec3 face=strata*(.55+.56*sl+.36*fl);
     face*=1.-.3*seam*(1.-.45*far)-.28*crack*(1.-.7*far)-.26*varnish;
+    #ifdef WALL
+      // Surcos entre lechos: sombra bajo cada labio y canto claro encima.
+      float course=fract(P.y*.66+warp*1.9+(fine.g-.5)*.22);
+      float groove=smoothstep(.8,.96,course),lip=smoothstep(.16,0.,course);
+      float upright=1.-smoothstep(.35,.7,abs(n.y));
+      face*=1.-(.34*groove-.13*lip)*upright*(1.-.55*far);
+      bend.y+=(lip-groove)*.5*upright*(1.-far);
+    #endif
+    #ifndef WALL
     // Bloques: juntas verticales desplazadas en cada banco, con chaflán hacia
     // la junta. Las juntas en x cortan las caras que miran en z y viceversa.
     float course=P.y*.27+warp*1.4;
@@ -94,6 +119,7 @@ void main(){
     face*=1.-(.45*joint+.26*shelf)*(1.-.75*far);
     vec2 lean=sign(fract(cell)-.5)*smoothstep(.5,.95,jf)*facing;
     bend+=vec3(lean.x,sign(fract(course)-.5)*smoothstep(.55,.95,cf),lean.y)*.6*rock*(1.-far);
+    #endif
     // Polvo y tierra acumulados en las repisas.
     face=mix(face,soil*.95,smoothstep(.7,.95,abs(n.y)+(fine.r-.5)*.3)*.7);
     col=mix(col,face,rock);
@@ -102,8 +128,24 @@ void main(){
     col*=mix(1.,b1.a+b2.a,.85*rock*(1.-far));
     bend+=vec3(b.x,b.y*.6,b.x)*1.25*rock*(1.-.8*far);
   }
-  #ifdef ROCK
+  #ifdef WALL
+    // Cantos sueltos y matas secas sobre el derrubio; las matas pintadas solo de
+    // lejos, que de cerca están las escaneadas.
+    vec2 down=vec2(P.x+P.y*.7,P.z-P.y*.5);
+    float speck=texture2D(fields,down*.14).r,scrub=texture2D(fields,down*.083+.29).g;
+    vec3 loose=col*(.8+.4*smoothstep(.34,.68,speck));
+    loose=mix(loose,vec3(.25,.23,.14),smoothstep(.68,.8,scrub)*.55*smoothstep(30.,90.,dist));
+    col=mix(col,loose,step(.5,Rubble));
+  #endif
+  #if defined(ROCK)||defined(WALL)
     col*=C;
+  #endif
+  #ifdef WALL
+    col*=1.-.34*Occ;
+    // Facetas: parte de la normal sale de la cara dibujada, no de la suavizada.
+    vec3 facet=safeNorm(cross(dFdx(P),dFdy(P)));
+    if(dot(facet,cameraPosition-P)<0.)facet=-facet;
+    n=normalize(mix(n,facet,.42));
   #endif
   n=normalize(n+bend*(1.-smoothstep(60.,220.,dist))*.55);
   float sh=surfaceLight(P,n);
@@ -349,6 +391,7 @@ export function canyonMaterials(u,maps){
   return {
     ground:make(groundFragment,{defines:{WEIGHTS:1},side:T.DoubleSide}),
     rock:make(groundFragment,{defines:{ROCK:1,TINT:1}}),
+    wall:make(groundFragment,{defines:{WALL:1},side:T.DoubleSide}),
     // La principal gana al ramal donde se solapan.
     road:make(roadFragment,offset(-2)),
     branch:make(roadFragment),

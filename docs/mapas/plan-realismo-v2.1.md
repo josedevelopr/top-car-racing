@@ -237,3 +237,44 @@ cambia. **No se probó en el equipo de referencia.**
   interior sigue siendo el de vigas.
 - Poca vegetación en las laderas.
 - Los autos y la composición (túnel a la derecha) no cambian.
+
+## 10. Rocas: pared de estratos (2026-12-23)
+
+![Antes y ahora](realismo/fase2b-m02-rocas.jpg)
+
+### Qué cambió
+
+- **Paredes:** `src/circuit/canyon/strata.js` sigue las curvas de nivel de las
+  laderas empinadas. Las capas de más de 4 m salen como bancos de bloques y las
+  demás como derrubio con cantos y matas escaneadas. Las capas son las mismas en
+  todo el cañón, así que quedan horizontales.
+- **Túnel:** las dos bocas tienen sillares a la cara de la roca y los bancos
+  pasan por encima de la galería. Se quitaron las dos tandas de escaneos en arco.
+- **Material:** vetas que cruzan de un bloque a otro, surcos entre lechos y menos
+  facetado. Es un solo material, también para el derrubio.
+- **Carga:** construir las paredes suma entre 0,3 y 0,5 s, medido en Node y no en
+  el navegador. Son unos 285 mil triángulos en 33 mallas.
+
+### Medición en el Mac de desarrollo (M4)
+
+Frente al commit `37ed934`, en las 4 vistas del M02 (`tools/realism/vistas.html`):
+
+| Vista | Llamadas de dibujo | Triángulos | Tiempo por cuadro |
+|---|---|---|---|
+| S1 salida | 257 → 280 | 2,69 → 2,85 M | igual |
+| S2 bifurcación | 346 → 388 | 3,21 → 3,58 M | igual |
+| S3 horquilla | 200 → 227 | 1,92 → 2,18 M | igual |
+| S4 puente | 315 → 357 | 3,11 → 3,45 M | igual |
+
+«Igual» es dentro del ruido (±1–2 ms) con el panel del navegador oculto. El M01
+carga sin errores; lo nuevo del material compartido solo se compila para la roca
+del cañón. **No se probó en el equipo de referencia.**
+
+### Lo que sigue lejos de la referencia
+
+- Los bloques aún se ven angulosos y parejos frente a la roca erosionada y
+  redondeada de las imágenes. Donde más se nota es en la salida del túnel, que
+  antes tenía un perfil más orgánico.
+- Poca vegetación en las repisas y el derrubio apenas se distingue.
+- De lejos, en el puente, las capas se leen algo regulares.
+

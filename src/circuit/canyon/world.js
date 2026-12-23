@@ -18,6 +18,7 @@ import {canyonRocks,rng} from './rocks.js'
 import {canyonFlora} from './flora.js'
 import {canyonProps} from './props.js'
 import {canyonScans,dressFork} from './scans.js'
+import {canyonStrata} from './strata.js'
 import {Tiles} from './common.js'
 import {bakeOcclusion} from '../occlusion.js'
 
@@ -89,6 +90,10 @@ export function buildCanyonWorld({materials,canyon,models=null,scans=null}){
   // Sin los escaneos, las paredes entre las rutas son bloques procedurales.
   const outcrops=scanner.ready?scenery.outcrops:[...scenery.bluffs,...scenery.outcrops]
   const rocks=canyonRocks(canyon.rock,shape,terrain,outcrops)
+  // Los bancos de bloques y el derrubio, con cantos y matas escaneadas. Sin el
+  // pack no hay piedra que repartir y todas las capas salen como bancos.
+  const strata=canyonStrata(canyon.wall,shape,terrain,{lid:tunnel?.userData.lid,
+    scatter:scanner.ready?(name,x,y,z,size)=>scanner.add(name,x,y,z,{size}):null})
   dressFork(scanner,shape,terrain,{...scenery.dressing,bluffs:scenery.bluffs})
   const scanned=scanner.build()
   const plants=canyonFlora(materials,shape,terrain,scenery.patches)
@@ -105,7 +110,7 @@ export function buildCanyonWorld({materials,canyon,models=null,scans=null}){
 
   const world=new T.Group()
   world.name=map.name
-  world.add(terrain.group,road,barriers,works,people.build(),bridge,rocks.group,flora.group,scanned.group,props.group)
+  world.add(terrain.group,strata.group,road,barriers,works,people.build(),bridge,rocks.group,flora.group,scanned.group,props.group)
   if(tunnel)world.add(tunnel)
   bakeOcclusion(world,terrain)
   return {world,terrain,flora,props,shape}

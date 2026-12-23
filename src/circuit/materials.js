@@ -25,6 +25,11 @@ attribute vec3 tone;
   attribute float flex;
   uniform float clock;
 #endif
+#ifdef WALL
+  // Derrubio (1) o roca (0) en los bancos del cañón.
+  attribute float rubble;
+  varying float Rubble;
+#endif
 // Oclusión horneada al armar el mundo (0 despejado). Las piezas sin el
 // atributo, como las instanciadas, reciben 0.
 attribute float occ;
@@ -40,6 +45,9 @@ void main(){
   #endif
   #ifdef MODEL
     G=gloss;
+  #endif
+  #ifdef WALL
+    Rubble=rubble;
   #endif
   #ifdef USE_INSTANCING
     mat3 m=mat3(instanceMatrix);

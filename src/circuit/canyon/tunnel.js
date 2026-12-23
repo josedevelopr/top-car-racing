@@ -7,6 +7,8 @@ import {Mesher} from '../geometry.js'
 import {noise2,fbm3,smooth,lerp} from '../noise.js'
 import {WOOD,DARK,IRON,YELLOW,BLACK} from './common.js'
 import {CLIFF,cliffFits} from './scans.js'
+import {courses} from './strata.js'
+import {rng} from './rocks.js'
 
 const AMBER=[1,.67,.27],ROCK=[.37,.245,.18],FLOOR=[.27,.18,.135]
 // Perfil de la bóveda: (lateral, altura). Los muros quedan fuera del límite de
@@ -112,7 +114,8 @@ export function canyonTunnel(materials,canyon,kit,shape,terrain){
 
   // ----- Bocaminas: paño de roca con su arco -----
   const face=new Mesher({weights:true})
-  const frame=new Mesher(),timber=new Mesher(),plates=new Mesher()
+  const frame=new Mesher(),timber=new Mesher(),plates=new Mesher(),ashlar=new Mesher()
+  const bands=courses(),rand=rng(911)
   const SOUND=[1,1,1],WORN=[.8,.77,.74],PLATE=[.62,.46,.36]
   for(const [m,dir] of [[from,-1],[to,1]]){
     const a=forkRoad.angle(m),out=new T.Vector3(Math.sin(a)*dir,0,-Math.cos(a)*dir)
@@ -178,7 +181,64 @@ export function canyonTunnel(materials,canyon,kit,shape,terrain){
       kit.board.place('warn',P(side*7.45,2.5,1.05),out,1.1,.98,{glow:.1})
       lamps.box(...P(side*5.9,6.2,.95).toArray(),.26,.4,.26,Math.atan2(out.x,out.z),AMBER,0,1,false)
     }
+    facing(m,out,topOf)
     if(kit.scanned)rockwork(m,dir,out)
+  }
+
+  // Los mismos bancos de las paredes cubren el paño de la boca, con una cornisa
+  // gruesa sobre el portal. El hueco del marco queda libre.
+  function facing(m,out,topOf){
+    const floor=point(m,0,0).y,lintel=floor+7.75,jamb=9.3
+    const place=(l,y,f)=>point(m,l,0).setY(y).addScaledVector(out,f)
+    // El relieve se recorta donde la pared pasa junto a la otra ruta.
+    const reach=(l,f)=>{
+      if(Math.abs(l)<jamb)return f
+      while(f>.1&&shape.clearance(place(l,0,f).x,place(l,0,f).z)<1)f-=.3
+      return f
+    }
+    function block(l0,l1,low,high,tone,depth){
+      const h=high-low,bulge=rand()*.5-.2,tilt=(rand()-.5)*.5
+      const at=[l0+.05,(l0+l1)/2+(rand()-.5)*(l1-l0)*.3,l1-.05]
+      const rows=[[low,-.4,.6],[low+h*.14,-.05,.88],[low+h*.6,bulge,1],[high-.28,-.08,1],[high,-.55,1.06]]
+      const grid=rows.map(([y,off,shade],r)=>at.map((l,j)=>{
+        const end=j!==1,rough=r?(rand()-.5)*.4:0
+        const f=Math.max(.38,reach(l,depth+off+rough-(end?.3:0)))
+        const k=tone*shade*(end?.9:1)
+        return ashlar.point(place(l,y+(r>1?tilt*(j-1):0),f),[k,k,k],0,0)
+      }))
+      // Repisa hacia el paño y costados que cierran la junta.
+      grid.push(at.map((l,j)=>ashlar.point(place(l,high-.1+tilt*(j-1),.05),[tone*.8,tone*.8,tone*.8],0,0)))
+      for(let r=1;r<grid.length;r++)for(let j=1;j<at.length;j++)ashlar.quad(grid[r-1][j-1],grid[r-1][j],grid[r][j],grid[r][j-1])
+      for(const j of [0,2]){
+        const back=rows.map(([y,,shade])=>ashlar.point(place(at[j],y,.05),[tone*shade*.6,tone*shade*.6,tone*shade*.6],0,0))
+        for(let r=1;r<rows.length;r++)ashlar.quad(grid[r-1][j],back[r-1],back[r],grid[r][j])
+      }
+    }
+    function row(from,to,low,high,tone,depth){
+      for(let l=from;l<to-.8;){
+        let next=l+2.4+rand()**2*5.5
+        if(to-next<2)next=to
+        const mid=(l+next)/2
+        const top=Math.min(high+(rand()-.3)*.8,Math.max(topOf(l),topOf(mid),topOf(next))+.7)
+        const near=Math.abs(mid)<11
+        if(top-low>1)block(l,next,low,top,tone*(.9+rand()*.2),near?depth:depth+rand()*1.1)
+        l=next
+      }
+    }
+    // Cornisa del dintel, por detrás del rótulo.
+    row(-jamb,jamb,lintel,lintel+2.7,1.02,.85)
+    for(const {y,h,tone} of bands){
+      if(y+h<floor+1||y>floor+32)continue
+      const low=y-.35,high=y+h
+      if(low<lintel+2.3){
+        row(-17.5,-jamb,low,Math.min(high,lintel+2.7),tone,.7)
+        row(jamb,17.5,low,Math.min(high,lintel+2.7),tone,.7)
+      }
+      if(high>lintel+3.4){
+        const base=Math.max(low,lintel+2.4)
+        row(-17.5,17.5,base,high,tone,y>floor+14?.5:.7)
+      }
+    }
   }
 
   // Pared de bloques escaneada en torno a la boca: flancos, dos bancos sobre el
@@ -204,19 +264,27 @@ export function canyonTunnel(materials,canyon,kit,shape,terrain){
     // A la derecha la loma llega hasta la boca: el flanco va más adelante y alto.
     if(entry){flank(-1,8.9,2.4,1.3);flank(1,8.4,9.5,1.05,-.4);flank(1,8.6,6.5,1.7,-.12);flank(1,15,1.5,1.9,-.3)}
     else flank(1,8.9,6,1.6,.12)
-    // Cargados hacia la derecha, donde la loma los sostiene.
-    cliff(.8,9.3,.5,.92,.9)
-    cliff(4.6,12.6,-3.2,.68,.95,.16)
     for(const side of entry?[-1,1]:[1]){
       boulder('boulder_a',side*10.6,side<0?3.8:8,1.6)
       boulder('boulder_b',side*13.8,side<0?5:10,1.05)
     }
   }
 
+  // La losa también es ladera para los bancos de strata.js: su cota y la del
+  // piso de la galería bajo (x,z), o null fuera de ella.
+  const TUNNEL=new Set(['tunnel'])
+  group.userData.lid=(x,z)=>{
+    if(shape.tunnelAt(x,z)===null)return null
+    const {l,y,hit}=shape.query(x,z,TUNNEL)
+    if(!hit||Math.abs(l)>11.4)return null
+    const m=hit.m+(x-hit.x)*hit.rz-(z-hit.z)*hit.rx
+    return m<from||m>to?null:{top:lidHeight(m,l),floor:y}
+  }
+
   // Bóveda y losa proyectan sombra: el auto se oscurece dentro.
   group.add(rock.mesh(canyon.mine,0),lamps.mesh(canyon.mine,1),lid.mesh(canyon.ground,0),
     face.mesh(canyon.ground,0),frame.mesh(materials.solid,0),timber.mesh(canyon.timber,0),
-    plates.mesh(canyon.iron,0))
+    plates.mesh(canyon.iron,0),ashlar.mesh(canyon.wall,0))
   return group
 }
 

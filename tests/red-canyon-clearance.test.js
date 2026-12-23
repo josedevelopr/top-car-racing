@@ -56,7 +56,7 @@ test('Nothing solid or leafy stands on the M02 track or inside its tunnel',()=>{
     }
   }
   // Si el mundo saliera vacío, la revisión no probaría nada.
-  for(const name of ['Terreno','Calzada','Cierres','Obras','Puente','Rocas','Vegetación','Escaneos','Galería'])
+  for(const name of ['Terreno','Estratos','Calzada','Cierres','Obras','Puente','Rocas','Vegetación','Escaneos','Galería'])
     assert(counted[name]>0,'sin mallas en '+name+': '+JSON.stringify(counted))
   assert.equal(road.worst().length,0,road.summary())
 })
