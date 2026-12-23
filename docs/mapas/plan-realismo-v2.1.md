@@ -1,0 +1,129 @@
+# Plan de pulido realista — M01 y M02
+
+Fecha: 2026-12-22. Base: `develop-integration/v2.1` (`15cb91f`, mismo código
+que `feat/m02-red-canyon`). **Estado: propuesta, sin cambios de código.**
+
+## 1. Meta y cómo se mide
+
+Acercar los mapas a las imágenes de `docs/mapas/referencia/` (M01) y
+`docs/mapas/M02/referencia/` (M02) en composición, materiales, luz y densidad,
+a 60 fps en el equipo de referencia (D-07: portátil de gama media con GPU
+integrada, 1080p). Las referencias tienen calidad fotográfica; un navegador a
+60 fps no las va a igualar píxel a píxel.
+
+Cada fase se acepta comparando 8 vistas fijas, lado a lado con su referencia
+(`?map=<id>&test=1`, `window.show(d, 'afternoon', 0, órbita)`):
+
+| Vista | d | Órbita (azimuth, pitch, radius) |
+|---|---|---|
+| M01 S1 salida | 30 | 0 · 0,22 · 11 |
+| M01 S2 bifurcación | 742 | 0 · 0,30 · 13 |
+| M01 S3 horquilla | 1668 | −0,5 · 0,75 · 34 |
+| M01 S4 curva final | 2090 (por afinar) | 0 · 0,30 · 13 |
+| M02 S1 salida | 30 | 0 · 0,20 · 11 |
+| M02 S2 bifurcación | 528 | 0 · 0,34 · 14 |
+| M02 S3 horquilla | 1466 | −0,45 · 0,42 · 18 |
+| M02 S4 puente | 2196 | 0 · 0,20 · 11 |
+
+## 2. Diagnóstico
+
+### Causas comunes (las de mayor impacto)
+
+1. **Materiales y luz planos.** El decorado usa color difuso y una luz ambiente
+   hemisférica simple. No hay rugosidad ni reflejo por material, ni oclusión
+   ambiental general (solo manchas de contacto y algo horneado en rocas del
+   M01). Los 11 mapas de oclusión/rugosidad (`_arm`) que descargamos no se
+   cargan.
+2. **Asfalto** con manchas de ruido, huellas que se cruzan y sin grietas.
+   **Pianos** nuevos y muy saturados.
+3. **Mallas** de protección que se ven como un velo blanco. **Neumáticos** que
+   parecen aros.
+
+### Por mapa
+
+| Mapa | Hoy | En la referencia |
+|---|---|---|
+| M01 | Rocas facetadas, como papel arrugado | Caliza fracturada con vegetación |
+| M01 | Mar plano, sin espuma | Rompiente contra las rocas |
+| M01 | Boxes como cajas oscuras | Portones abiertos con interior |
+| M01 | Mata en filas repetidas, palmeras oscuras | Selva densa y variada |
+| M01 | Desde la salida no se ve el mar; desde la curva final, apenas | Mar y playa visibles |
+| M02 | Paredes a franjas lisas | Arenisca en bloques, con repisas y sombras |
+| M02 | Mina y silos de color plano | Chapa corrugada oxidada |
+| M02 | Camiones que parecen de juguete | Maquinaria minera creíble |
+| M02 | Suelo liso y casi sin matorral | Grava, piedras y matas |
+| M02 | Silos a un lado; la boca del túnel no se ve desde la bifurcación | Silos al frente; túnel a la vista |
+
+### Fuera de este plan
+
+Los autos. Las referencias muestran un hatchback de rally; en el juego está el
+Verona de Strada. El Hot Hatch está en `feat/car-pipeline`, sin integrar.
+
+## 3. Qué necesitamos
+
+### Decisiones
+
+| # | Decisión | Recomendación |
+|---|---|---|
+| 1 | ¿Se puede cambiar la composición? | Mover decorado sí; trazado y física no |
+| 2 | Licencias | CC0 y CC BY 4.0 (como en el M01), sin compras, permiso por lote |
+| 3 | Rendimiento | 60 fps en el equipo de referencia con perfil Auto; High y Ultra añaden detalle |
+| 4 | Reparto (el anotado en el M01 dice que Mell, de Muse, pule los mapas) | Claude: luz y materiales comunes y M02. Mell: M01 tras la fase 1 |
+| 5 | La regla «modelos gratuitos, no cajas por código» (fijada para el M01) | Aplicarla también al M02 |
+
+El Mac de desarrollo (Apple M4) es más rápido que el equipo de referencia:
+alguien tiene que probar en uno así antes de dar una fase por cerrada.
+
+### Herramientas
+
+- **Blender 5.2.3:** ya instalado.
+- **Por instalar, con permiso:** `gltfpack` o `@gltf-transform/cli` (niveles de
+  detalle y compresión) y KTX-Software (texturas KTX2).
+- **Por crear:** un guion que genere las 8 vistas junto a su referencia.
+
+### Assets candidatos
+
+Poly Haven publica todo en CC0. Los nombres salen de su catálogo; peso y
+calidad se revisan antes de pedir cada descarga.
+
+| Para | Candidatos |
+|---|---|
+| Cañón | `namaqualand_cliff_01/02`, `namaqualand_boulder_02–06`, `namaqualand_rocks_01` |
+| Costa | `coastal_cliff_01/02/04`, `coast_rocks_01/02/03/05` |
+| Matorral | `wild_rooibos_bush`, `searsia_burchellii`, `shrub_01–04`, `grass_medium_01/02` |
+| Tropical | `island_tree_01–03`, `fern_02` |
+| Cierres | `concrete_road_barrier`, `modular_chainlink_fence` |
+| Mina (texturas) | `corrugated_iron_03`, `rusty_corrugated_iron`, `rusty_metal_02`, `metal_grate_rusty` |
+| Suelos (texturas) | `red_laterite_soil_stones`, `red_mud_stones`, `red_sand`, `sandstone_cracks`, asfaltos |
+
+Sin candidato CC0 a la vista: camiones mineros y excavadora (buscar en
+vinish.dev o Sketchfab con CC BY) y palmeras. El arco natural se ensambla con
+las rocas escaneadas. Los modelos de Poly Haven son escaneos pesados: hay que
+reducirlos en Blender.
+
+## 4. Fases
+
+| Fase | Contenido | Descargas | Tamaño | Se acepta cuando |
+|---|---|---|---|---|
+| 0 | Línea base: guion de vistas y medición de draw calls, triángulos y ms | No | Pequeño | Hay capturas y números de partida |
+| 1 | Luz y materiales en ambos mapas: `_arm` y normales, luz de cielo, oclusión horneada, sol por mapa, asfalto, pianos, paso tierra-asfalto, mallas | No | Medio-grande | Las 8 vistas mejoran sin perder fps |
+| 2 | Muestra: M02 sector 2 a calidad final (roca escaneada, portal, matorral, suelo) y cadena de reducción y compresión | Sí | Medio | Apruebas la vista y cumple fps |
+| 3 | Resto del M02: cañón, mina, vehículos, paddock | Sí | Grande | Vistas M02 aprobadas |
+| 4 | M01: roca costera, mar con rompiente, vegetación, neumáticos, boxes | Sí | Grande | Vistas M01 aprobadas |
+| 5 | Humo, llamas y polvo; niveles de detalle finales; prueba en el equipo de referencia | No | Medio | 60 fps allí |
+
+La fase 2 es la compuerta: si la muestra no convence o no cumple los fps, se
+ajusta el enfoque antes de escalar.
+
+## 5. Riesgos
+
+- **Rendimiento:** el M01 ya pasa el presupuesto de la arquitectura (300
+  llamadas de dibujo, 600 000 triángulos). Sin niveles de detalle, los modelos
+  escaneados no caben.
+- **Límite de 16 texturas por sombreador:** el suelo del M01 va en 15 y ya
+  falló una vez. Sumar mapas de rugosidad exige agruparlos en arreglos de
+  texturas.
+- **Peso del repositorio:** ya hay más de 100 MB de binarios. Conviene decidir
+  Git LFS antes de la fase 2.
+- **Dos agentes en `src/circuit/`:** la fase 1 toca archivos que Muse también
+  edita.
