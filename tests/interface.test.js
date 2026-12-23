@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs'
 // Logic-only interface tests. linkedom does not load the page scripts.
 // The drawing context is a numeric argument validator which stores no pixels.
 import {test} from 'node:test'
@@ -585,9 +586,32 @@ test('Finishing a race distinguishes times from distance left and cannot overwri
   assert.match(rows[2].textContent,/left/)
   assert.equal(a.prefs.best,719.83)
   assert(!a.record)
+  // Cada fila lleva su auto visto desde arriba, y la del jugador queda marcada.
+  assert.equal(m.root.querySelectorAll('.podiumBoard .carThumb img').length,6)
+  for(const img of m.root.querySelectorAll('.podiumBoard img'))
+    assert(existsSync(new URL('../public/'+img.getAttribute('src').replace(/^\.?\//,''),import.meta.url)),img.getAttribute('src'))
+  assert.equal(rows[1].className,'playerRow')
+  key('KeyY')
+  assert.equal(m.page,'splits')
+  key('Escape')
+  assert.equal(m.page,'finish')
   await m.act('restartNow')
   assert.equal(s.mode,'race')
   assert(!s.started&&!s.finished&&s.d===0&&s.race.place===6)
+})
+test('Leaving the results closes the race so the next one can be chosen',async()=>{
+  const a=app(),s=a.state,m=a.menu
+  for(const [code,page] of [['Enter','play'],['KeyB','home'],['Escape','home']]){
+    a.restart(0,'race')
+    s.d=LENGTH-.03;s.vel=32;s.started=true;s.sector=5;s.runTime=s.race.elapsed=711
+    s.tick({throttle:1,turn:0,hand:false,brake:0})
+    assert.equal(m.page,'finish')
+    key(code)
+    assert.equal(m.page,page,code)
+    assert(!s.race&&s.mode==='drive',code)
+  }
+  await m.act('play');await m.act('race')
+  assert.equal(m.page,'garage')
 })
 test('Minimal instruments and the accessible speed text survive camera changes and reloads',async()=>{
   const a=app(),s=a.state,m=a.menu,h=a.hud

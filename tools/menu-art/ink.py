@@ -519,7 +519,83 @@ def dusk():
     return np.dstack([rgb, np.maximum(a, ink * .9)])
 
 
+def track(u, v, pitch=30):
+    """Huella con dibujo: u a lo largo y v de -1 a 1 a lo ancho."""
+    a = np.abs(v)
+    block = np.abs(((u / pitch + a * .9) % 1) - .5) < .34
+    return (block & (a < .96) & (np.abs(a - .52) > .045) & (a > .06)).astype(np.float32)
+
+
+def halftone(x, y, heat, p=9.0):
+    gx, gy = (x + y) / (p * 1.414), (x - y) / (p * 1.414)
+    dd = np.hypot(gx - np.round(gx), gy - np.round(gy))
+    return smooth(dd - .62 * heat, .06, -.06) * (heat > .05)
+
+
+def podium():
+    """Fondo de los resultados: asfalto negro con rojo en las esquinas y huellas."""
+    w, h = 2000, 1125
+    x, y = grid(w, h)
+    cloud, mott, fine = fractal(x.shape, 801, 2.3), fractal(x.shape, 802, 1.35), fractal(x.shape, 803, .8)
+    lum = .052 * (1 + cloud * .16 + mott * .10 + fine * .07)
+    rgb = np.dstack([lum * 1.12, lum * .97, lum])
+    # Pasadas anchas de tinta roja oscura, en diagonal.
+    across = (x * .5 + y)
+    for at, wide, gain, sd in ((330, 170, .60, 1), (1640, 150, .42, 2), (1960, 210, .55, 3)):
+        dry = smooth(fractal(x.shape, 810 + sd, 1.1, (.45, 3.2)) + 1.5, -.3, .9)
+        band = smooth(np.abs(across - at + mott * 12), wide, wide * .72) * gain * dry
+        rgb = rgb * (1 - band[..., None]) + np.array((.235, .028, .036)) * band[..., None]
+    # Rojo vivo pulverizado en dos esquinas.
+    heat = np.maximum(smooth(np.hypot((x + 20) / 620, (y + 20) / 420) + mott * .08, 1.0, .12),
+                      smooth(np.hypot((x - 2030) / 560, (y - 1150) / 390) + mott * .08, 1.0, .15))
+    red = np.maximum(halftone(x, y, heat) * .85, smooth(heat, .45, .95) * .9) * wear(x.shape, 821, .15)
+    rgb = rgb * (1 - red[..., None]) + np.array((.80, .085, .095)) * red[..., None]
+    # Huellas de neumático que cruzan las esquinas.
+    for at, sd, dark in ((250, 1, 1), (430, 2, 0), (1755, 3, 0), (1905, 4, 1)):
+        v = (across - at) / 1.118 / 38
+        u = (x - y * .5) / 1.118
+        t = blur(track(u, v), .8) * wear(x.shape, 830 + sd, .30)
+        rgb = rgb * (1 - t[..., None] * (.72 if dark else .55)) + np.array((.30, .035, .045)) * (t * (0 if dark else .5))[..., None]
+    scr = smooth(fractal(x.shape, 841, 1.0, (.18, 5.5)), 2.6, 3.2) * .10
+    rgb = rgb + scr[..., None]
+    drop = dots(x.shape, 842, 330, 1.5, lambda r: (abs(r.normal(0, 330)) * S, r.random() * h * S))
+    drop = np.maximum(drop, dots(x.shape, 843, 330, 1.5, lambda r: ((w - abs(r.normal(0, 330))) * S, r.random() * h * S))) * .9
+    return rgb * (1 - drop[..., None]) + np.array((.83, .10, .11)) * drop[..., None]
+
+
+def band():
+    """Desgaste negro sobre la banda de color de cada piloto."""
+    w, h = 1200, 116
+    x, y = grid(w, h)
+    a = np.zeros(x.shape, np.float32)
+    for at, lean, sd in ((8, .16, 1), (104, -.10, 2)):
+        v = (y - at + (x - 60) * lean) / 21
+        a = np.maximum(a, track(x, v, 25) * smooth(x, 470, 160) * wear(x.shape, 850 + sd, .35) * .42)
+    heat = smooth(np.hypot((x - w - 20) / 330, (y - h - 10) / 130), 1.0, .1) * .8
+    a = np.maximum(a, halftone(x, y, heat, 6.5) * .22)
+    a = np.maximum(a, smooth(fractal(x.shape, 861, 1.0, (.25, 7)) + smooth(x, w * .66, w) * .9 + smooth(y, 40, 0) * .8, 2.5, 3.2) * .30)
+    a = np.maximum(a, smooth(x, 420, 0) * .30)
+    return tint(blur(a, .7), (.02, .01, .015))
+
+
+def lane():
+    """Rodada gris vertical que se repite por detrás de los autos."""
+    w, h = 64, 240
+    x, y = grid(w, h)
+    return tint(blur(track(y, (x - w / 2) / 29, 24), .7) * .9, (.23, .215, .22))
+
+
+def skid():
+    """Estela de frenada, más tenue hacia la izquierda."""
+    w, h = 380, 116
+    x, y = grid(w, h)
+    dry = smooth(fractal(x.shape, 871, 1.0, (.22, 9)) + smooth(x, 0, w * .8) * 2.4 - 1.0, -.3, .8)
+    rows = np.maximum(smooth(np.abs(y - 27), 15, 11), smooth(np.abs(y - 89), 15, 11))
+    return tint(rows * dry * smooth(x, 0, 90) * .75, (.30, .285, .29))
+
+
 PIECES = {
+    'podium': podium, 'band': band, 'lane': lane, 'skid': skid,
     'tread': tread, 'dusk': dusk,
     'grain': grain,
     'panel': panel, 'panel-tall': lambda: panel(True), 'plate': plate, 'card': card, 'brush-red': brush_red, 'splash': splash, 'feed': feed, 'flecks': flecks,

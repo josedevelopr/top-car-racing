@@ -136,20 +136,26 @@ def drift():
     render(scene, OUT / 'news-drift.png')
 
 
-def thumbs():
+def tops():
+    """Autos vistos desde arriba, con el morro a la derecha, para los resultados."""
+    thumbs(True)
+
+
+def thumbs(above=False):
     """Dos capas por carrocería: `-base` con pintura negra y `-tint`, lo que suma la pintura blanca.
 
     En CSS, color final = base + tint * color, así una sola foto sirve para todas las pinturas."""
+    kind = 'top' if above else 'car'
     for key in CARS:
         shots = []
         for paint in ((1, 1, 1), (0, 0, 0)):
-            scene, root, cam = stage(key, 640, 288)
+            scene, root, cam = stage(key, *((760, 360) if above else (640, 288)))
             scene.view_settings.view_transform = 'Standard'
             scene.view_settings.look = 'None'
             scene.render.film_transparent = True
             scene.render.image_settings.color_mode = 'RGBA'
-            root.rotation_euler = (0, 0, math.radians(180 + 58))
-            steer(root, 12)
+            root.rotation_euler = (0, 0, math.radians(-90 if above else 180 + 58))
+            steer(root, 0 if above else 12)
             repaint(root, tuple(c * .82 for c in paint), 0, .34)
             hdri(scene, .75, 70)
             lamp('AREA', 'Clave', 640, (1, .97, .92), (-3.5, -5, 6), (0, 0, .4), 3.5)
@@ -157,6 +163,11 @@ def thumbs():
             cam.data.lens = 85
             cam.location = (0, -13.4, 2.6)
             look(cam, (0, 0, .56))
+            if above:
+                cam.data.type = 'ORTHO'
+                cam.data.ortho_scale = 5.0
+                cam.location, cam.rotation_euler = (0, 0, 9), (0, 0, 0)
+                lamp('AREA', 'Techo', 300, (1, 1, 1), (-1.5, 2.6, 5), (0, 0, .6), 1.6)
             path = OUT / f'_{key}.png'
             render(scene, path)
             img = bpy.data.images.load(str(path), check_existing=False)
@@ -167,7 +178,7 @@ def thumbs():
         tint = np.clip(white - black, 0, 1)
         tint[..., :3] *= white[..., 3:]
         tint[..., 3] = 1
-        for name, px in ((f'car-{key}-base', black), (f'car-{key}-tint', tint)):
+        for name, px in ((f'{kind}-{key}-base', black), (f'{kind}-{key}-tint', tint)):
             img = bpy.data.images.new(name, px.shape[1], px.shape[0], alpha=True)
             img.pixels = px.ravel()
             img.filepath_raw = str(OUT / (name + '.png'))
@@ -176,5 +187,5 @@ def thumbs():
             print('RENDER', img.filepath_raw)
 
 
-for name in opt.get('only', 'falco,drift,thumbs').split(','):
+for name in opt.get('only', 'falco,drift,thumbs,tops').split(','):
     globals()[name]()

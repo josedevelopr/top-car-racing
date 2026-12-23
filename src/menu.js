@@ -226,7 +226,8 @@ export class Menu {
     if(this.history.length){
       const [p,i]=this.history.pop()
       this.show(p,i)
-    }else if(this.page==='finish')this.app.restart()
+    }else if(this.page==='finish'&&this.app.state.competing)this.act('home')
+    else if(this.page==='finish')this.app.restart()
     else this.close()
   }
   close(){
@@ -438,14 +439,11 @@ export class Menu {
     if(this.page==='finish'&&s.competing){
       const h=s.race.place===1?'Winner':s.race.place+' of '+s.race.total
       labelsMap.finish=h
-      const header='<div class="resultsHeader">'+
-        '<div class="resultsOver">RESULTADOS DE</div>'+
-        '<div class="resultsMain">CARRERA</div>'+
-        '<div class="resultsStrip">'+sparkGlyph()+'<span class="accentTxt">TOP '+s.race.total+' · STANDINGS</span><span>//</span><span>'+stageInfo.stageCode+': '+activeMap.name.toUpperCase()+'</span>'+sparkGlyph()+'</div>'+
-        '</div>'
-      const board='<div class="resultsBoardWrap">'+raceTable(s,p,'finish')+'</div>'
-      const actions='<div class="resultsActions">'+row('restartNow','Continuar','restart')+times+row('freeNow','Free drive','road')+row('photo','Photo mode','photo')+row('home','Main menu','flag')+'</div>'
-      body='<div class="panel">'+header+board+actions+'</div>'
+      const header='<header class="resultsHeader"><h1><span>Resultados de</span> <b>Carrera</b></h1>'+
+        '<p class="resultsStrip">'+sparkGlyph()+'<i class="treadMark"></i><span><b>Top '+s.race.total+' • Standings</b> <b>//</b> '+stageInfo.stageCode+': '+activeMap.name+'</span><i class="treadMark"></i>'+sparkGlyph()+'</p></header>'
+      const key=(id,label,letter)=>'<button class="row" data-action="'+id+'">'+pad(letter)+'<span>'+label+'</span></button>'
+      const actions='<div class="resultsActions"><i class="treadMark"></i>'+[key('nextRace','Continuar','A'),key('restartNow','Repetir','X'),times?key('splits','Detalles','Y'):'',key('photo','Foto','P'),key('home','Salir','B')].filter(Boolean).join('<i class="sep">//</i>')+'<i class="treadMark"></i></div>'
+      body='<div class="panel">'+header+'<div class="resultsBoardWrap">'+raceTable(s,p,'finish')+'</div>'+actions+'</div>'
       customFrame=true
     }else if(this.page==='finish'){
       body='<div class="stack"><div class="kicker">'+(s.racing?(this.app.record?'New personal best':'Time trial'):'Drive complete')+'</div><div class="subhead">'+finishName+'</div>'+
@@ -557,6 +555,11 @@ export class Menu {
         KeyY:'nextPaint',KeyC:'nextPaint',KeyX:'workshop',KeyR:'workshop',KeyN:'rename',KeyB:'back',Enter:'confirmCar',Space:'confirmCar',KeyQ:'turnLeft',KeyE:'turnRight'}[code]
       if(name)this.act(name)
       return
+    }
+    if(this.page==='finish'&&this.app.state.competing){
+      const name={KeyX:'restartNow',KeyR:'restartNow',KeyY:'splits',KeyC:'splits',KeyP:'photo',KeyB:'home',ArrowLeft:'left',ArrowRight:'right'}[code]
+      if(name==='left'||name==='right'){this.move(name==='left'?-1:1);return}
+      if(name){if(name!=='splits'||this.app.state.sectorTimes.length)this.act(name);return}
     }
     if(code==='KeyC'&&['photo','workshop'].includes(this.page)){this.act('front');return}
     if(code==='KeyW'&&this.page==='pause'){this.act('resume');return}
@@ -674,7 +677,18 @@ export class Menu {
     }
     if(name==='back'&&this.page==='home'){app.audio.cue('back');this.go('quit');return}
     if(name==='back'&&this.page==='bye')name='home'
+    // Una carrera terminada se cierra al salir: si no, el garaje y la parrilla seguirían bloqueados.
+    const over=s.competing&&s.finished
+    if(name==='nextRace'){
+      if(!over)return
+      app.audio.cue('confirm')
+      app.restart(0,'drive')
+      this.show('home')
+      this.go('play')
+      return
+    }
     if(name==='home'){
+      if(over)app.restart(0,'drive')
       this.history=[]
       this.show('home')
       return

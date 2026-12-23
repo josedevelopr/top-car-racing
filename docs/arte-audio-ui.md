@@ -108,7 +108,7 @@ derecha. La fila elegida pasa a rojo. Letra: Noto Sans, cursiva y muy gruesa.
 - **Portada:** Race, Multiplayer, Customize, Settings y Quit. Con las letras del
   mando: Ⓐ elegir, Ⓑ noticias, Ⓨ amigos y Ⓧ tienda.
 - **Carrera, avisos y pantalla de carga:** la misma foto y el mismo panel.
-- **Pausa, parrilla y resultados:** el panel rojo tiñe la escena 3D, sin foto.
+- **Pausa y parrilla:** el panel rojo tiñe la escena 3D, sin foto.
 - **Medidas:** la composición es de 2000 × 1125 y `--u` es uno de sus píxeles
   (`src/menu.css`). Hay variantes para vertical y para teléfono apaisado.
 - **Garaje:** escena 3D propia (`src/showroom.js`), igual en todas las pistas: asfalto rojo
@@ -121,7 +121,13 @@ derecha. La fila elegida pasa a rojo. Letra: Noto Sans, cursiva y muy gruesa.
 
 ### Resultados
 
-Tabla de posiciones, tiempos, créditos ganados con desglose y **las tres
+**Hecho (2026-12-23).** Fondo negro con rojo y huellas, y una banda por piloto del color de su
+auto: el auto visto desde arriba, la posición (oro, plata y bronce para el podio), nombre, auto
+y tiempo o distancia, y el escudo de un equipo ficticio. La fila del jugador lleva marco blanco.
+Ⓐ Continuar (elegir otra carrera), Ⓧ Repetir, Ⓨ Detalles (sectores), Ⓟ Foto y Ⓑ Salir.
+[Comparación con la referencia](menu/resultados-referencia-y-ahora.jpg).
+
+Previsto para la progresión: tabla de posiciones, tiempos, créditos ganados con desglose y **las tres
 metas siguientes** (sesión, varias sesiones, largo plazo; candidata
 16.7). Botones: Reintentar, Garaje, Siguiente ronda, Menú. «Reintentar»
 siempre a un clic.

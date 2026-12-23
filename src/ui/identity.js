@@ -101,90 +101,33 @@ export function mapMeta(map,index=0){
   return {stageCode:'STAGE '+stageNum,...info}
 }
 
-// Top-down race car SVG facing right, matching the post-race standings rows.
-export function carTopDownSvg(carId,colorHex='#c81d25'){
-  const shell=shellOf(carId)
-  const wing=shell===1?'<rect x="6" y="10" width="7" height="44" rx="2" fill="#12151e" stroke="#ffffff28" stroke-width="1"/>'
-    :'<rect x="7" y="12" width="6" height="40" rx="2" fill="#141720" stroke="#ffffff24" stroke-width="1"/>'
-  return '<svg class="topCar" viewBox="0 0 156 64" aria-hidden="true">'+
-    '<rect x="14" y="9" width="132" height="46" rx="18" fill="#00000055" transform="translate(0 3)"/>'+
-    // Wheels peeking slightly at fenders
-    '<rect x="28" y="6" width="24" height="6" rx="2.5" fill="#101218"/>'+
-    '<rect x="28" y="52" width="24" height="6" rx="2.5" fill="#101218"/>'+
-    '<rect x="102" y="6" width="24" height="6" rx="2.5" fill="#101218"/>'+
-    '<rect x="102" y="52" width="24" height="6" rx="2.5" fill="#101218"/>'+
-    // Main chassis body
-    '<path d="M16 14 C16 10 24 8 38 8 H118 C134 8 146 13 148 22 V42 C146 51 134 56 118 56 H38 C24 56 16 54 16 50 Z" fill="'+colorHex+'" stroke="#0a0c12" stroke-width="1.6"/>'+
-    // Subtle racing hood & roof stripes
-    '<rect x="18" y="25" width="128" height="5" fill="#00000033"/>'+
-    '<rect x="18" y="34" width="128" height="5" fill="#00000033"/>'+
-    // Hood vent / splitter detail
-    '<path d="M116 20 L132 22 V42 L116 44 Z" fill="#00000038"/>'+
-    // Cabin glass (windshield + rear glass)
-    '<path d="M40 16 H96 L112 20 V44 L96 48 H40 L32 42 V22 Z" fill="#121722" stroke="#ffffff2c" stroke-width="1"/>'+
-    // Roof panel tinted with car color
-    '<path d="M52 19 H88 L93 23 V41 L88 45 H52 L48 41 V23 Z" fill="'+colorHex+'" opacity="0.88"/>'+
-    '<rect x="56" y="29" width="24" height="6" rx="2" fill="#00000035"/>'+
-    // Side mirrors
-    '<rect x="92" y="4" width="8" height="5" rx="2" fill="'+colorHex+'" stroke="#00000066" stroke-width="1"/>'+
-    '<rect x="92" y="55" width="8" height="5" rx="2" fill="'+colorHex+'" stroke="#00000066" stroke-width="1"/>'+
-    // Headlights & brake lamps
-    '<path d="M141 13 L147 17 V23 L141 21 Z" fill="#eef6ff" opacity="0.92"/>'+
-    '<path d="M141 51 L147 47 V41 L141 43 Z" fill="#eef6ff" opacity="0.92"/>'+
-    '<rect x="14" y="13" width="4" height="10" rx="1" fill="#ff2a2a"/>'+
-    '<rect x="14" y="41" width="4" height="10" rx="1" fill="#ff2a2a"/>'+
-    wing+
-    '</svg>'
-}
-
-// Original fictional motorsport team crests (no third-party trademarks).
-export function teamBadgeSvg(slot=0){
-  const i=((slot%6)+6)%6
-  const badges=[
-    // 0: Rally Gold Hex Shield
-    '<svg class="teamBadge" viewBox="0 0 44 44" aria-hidden="true">'+
-      '<polygon points="22,3 38,11 38,31 22,41 6,31 6,11" fill="#171923" stroke="#f0c24b" stroke-width="2.2"/>'+
-      '<path d="M11 21h22v7H11z" fill="#f0c24b"/>'+
-      '<path d="M14 14l8-4 8 4-3 5H17z" fill="#e63946"/>'+
-      '<text x="22" y="26.5" text-anchor="middle" font-size="6.4" font-weight="800" fill="#13151d" font-family="Bahnschrift,Arial,sans-serif">APEX</text>'+
-      '</svg>',
-    // 1: Silver Laurel Motorsport Emblem
-    '<svg class="teamBadge" viewBox="0 0 44 44" aria-hidden="true">'+
-      '<circle cx="22" cy="22" r="18" fill="#121824" stroke="#8ad8ec" stroke-width="2"/>'+
-      '<circle cx="22" cy="22" r="12" fill="none" stroke="#8ad8ec" stroke-width="1.2" stroke-dasharray="3 2"/>'+
-      '<path d="M14 17h16l-3 11H17z" fill="#8ad8ec"/>'+
-      '<text x="22" y="25" text-anchor="middle" font-size="6.8" font-weight="800" fill="#0f1520" font-family="Bahnschrift,Arial,sans-serif">VEL</text>'+
-      '</svg>',
-    // 2: Crimson Racing Shield
-    '<svg class="teamBadge" viewBox="0 0 44 44" aria-hidden="true">'+
-      '<path d="M7 8h30v17c0 8-7 13-15 16-8-3-15-8-15-16Z" fill="#9f1620" stroke="#f4f4f2" stroke-width="2"/>'+
-      '<path d="M11 15h22v8H11z" fill="#14141c"/>'+
-      '<text x="22" y="21.4" text-anchor="middle" font-size="5.6" font-weight="800" fill="#ffffff" font-family="Bahnschrift,Arial,sans-serif">CORSE</text>'+
-      '<path d="M16 28h12l-6 6z" fill="#f4f4f2"/>'+
-      '</svg>',
-    // 3: Indigo Checkered Crest
-    '<svg class="teamBadge" viewBox="0 0 44 44" aria-hidden="true">'+
-      '<path d="M8 7h28v18l-14 14-14-14Z" fill="#1e2f7a" stroke="#e4ebff" stroke-width="2"/>'+
-      '<rect x="12" y="10" width="5" height="5" fill="#fff"/><rect x="22" y="10" width="5" height="5" fill="#fff"/>'+
-      '<rect x="17" y="15" width="5" height="5" fill="#fff"/><rect x="27" y="15" width="5" height="5" fill="#fff"/>'+
-      '<rect x="10" y="22" width="24" height="7" fill="#e62b35"/>'+
-      '<text x="22" y="27.5" text-anchor="middle" font-size="5.4" font-weight="800" fill="#fff" font-family="Bahnschrift,Arial,sans-serif">RACING</text>'+
-      '</svg>',
-    // 4: Amber Winged Crest
-    '<svg class="teamBadge" viewBox="0 0 44 44" aria-hidden="true">'+
-      '<path d="M4 16l11 3 7-7 7 7 11-3-6 12-12 7-12-7Z" fill="#1a1816" stroke="#f5a623" stroke-width="2"/>'+
-      '<polygon points="22,12 28,23 22,31 16,23" fill="#f5a623"/>'+
-      '<circle cx="22" cy="22" r="3" fill="#1a1816"/>'+
-      '</svg>',
-    // 5: Speed Bolt Emblem
-    '<svg class="teamBadge" viewBox="0 0 44 44" aria-hidden="true">'+
-      '<polygon points="6,14 38,8 34,30 10,36" fill="#141826" stroke="#ff424c" stroke-width="2"/>'+
-      '<path d="M12 23h20l-2 5H10z" fill="#ff424c"/>'+
-      '<text x="22" y="21" text-anchor="middle" font-size="6.4" font-weight="800" fill="#ffffff" font-family="Bahnschrift,Arial,sans-serif">SPEED</text>'+
-      '</svg>'
-  ]
-  return badges[i]
-}
+// Escudos de equipos ficticios, uno por puesto de la parrilla. Sin marcas reales.
+const word=(text,y,size,fill)=>'<text x="60" y="'+y+'" text-anchor="middle" font-size="'+size+'" fill="'+fill+'">'+text+'</text>'
+const laurel=[-1,1].map(side=>[0,1,2,3,4,5].map(i=>{
+  const t=(200+i*26)*Math.PI/180,x=60+side*41*Math.cos(t+Math.PI/2)*-1,y=48-41*Math.sin(t+Math.PI/2)*-1
+  return '<ellipse cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" rx="8" ry="3.4" transform="rotate('+(side*(28+i*26)-90*side).toFixed(0)+' '+x.toFixed(1)+' '+y.toFixed(1)+')"/>'
+}).join('')).join('')
+const checks=(x,y,n,rows,size,fill)=>Array.from({length:n*rows},(_,i)=>(i%n+Math.floor(i/n))%2?'':'<rect x="'+(x+i%n*size)+'" y="'+(y+Math.floor(i/n)*size)+'" width="'+size+'" height="'+size+'" fill="'+fill+'"/>').join('')
+const crests=[
+  // Trueno: hexágono dorado
+  '<path d="M60 3 96 21V73L60 93 24 73V21Z" fill="#15120d" stroke="#e8b84a" stroke-width="4"/>'+checks(42,14,6,2,6,'#e8b84a')+
+    '<path d="M10 34H110L104 62H16Z" fill="#e8b84a" stroke="#15120d" stroke-width="3"/>'+word('TRUENO',55,20,'#15120d')+'<path d="m60 67 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z" fill="#e8b84a"/>',
+  // Litoral: laurel plateado
+  '<g fill="#dfe6ea">'+laurel+'</g><circle cx="60" cy="48" r="30" fill="#17212a" stroke="#dfe6ea" stroke-width="4"/>'+word('L',59,32,'#dfe6ea')+'<path d="M40 66q10-7 20 0t20 0" fill="none" stroke="#dfe6ea" stroke-width="3"/>',
+  // Corse Alta: escudo rojo
+  '<path d="M60 3 94 15V52Q94 78 60 93 26 78 26 52V15Z" fill="#b3121b" stroke="#fff" stroke-width="4"/><path d="m60 14 17 15H43Z" fill="#fff"/>'+
+    '<path d="M6 34H114L108 61H12Z" fill="#141014" stroke="#fff" stroke-width="3"/>'+word('CORSE',55,21,'#fff')+'<path d="M46 68H74L60 83Z" fill="#fff"/>',
+  // Sera GP: cuadros
+  '<path d="M26 6H94V54L60 93 26 54Z" fill="#1c2c74" stroke="#fff" stroke-width="4"/>'+checks(33,12,9,3,6,'#fff')+
+    '<path d="M8 36H112L106 62H14Z" fill="#d61f2a" stroke="#fff" stroke-width="3"/>'+word('SERA GP',55,18,'#fff')+'<path d="M50 68h20L60 82Z" fill="#fff"/>',
+  // Halcón: alas
+  '<path d="M2 22 44 34 46 62 26 58 30 52 15 48 19 42 7 37Z M118 22 76 34 74 62 94 58 90 52 105 48 101 42 113 37Z" fill="#f1efe9" stroke="#1c1410" stroke-width="2.5"/>'+
+    '<path d="M60 12 84 26V60L60 84 36 60V26Z" fill="#1c1410" stroke="#f0a02a" stroke-width="4"/><path d="m45 34 7 28 8-15 8 15 7-28" fill="none" stroke="#f0a02a" stroke-width="5.5"/>',
+  // Bólido: el equipo del jugador
+  '<path d="M20 16 112 6 100 78 8 88Z" fill="#141014" stroke="#ff3a36" stroke-width="4"/><path d="M66 12 40 50H56L48 82 82 42H64L76 12Z" fill="#ff3a36"/>'+
+    '<g transform="rotate(-6 60 50)">'+word('BÓLIDO',57,25,'#fff')+'</g>'
+]
+export const teamBadgeSvg=(slot=0)=>'<svg class="teamBadge" viewBox="0 0 120 96" aria-hidden="true">'+crests[((slot%6)+6)%6]+'</svg>'
 
 // Draw the glowing white 2D stage/circuit spline on the Pre-Race Briefing canvas.
 // Uses only Pen-compatible Canvas 2D primitives (no roundRect/shadowBlur/quadraticCurveTo).

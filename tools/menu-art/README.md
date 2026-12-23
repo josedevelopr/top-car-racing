@@ -15,7 +15,7 @@ node tools/menu-art/build.mjs ink web     # solo esas etapas
 | `hero` | `hero.py` | Foto de portada: el Strale 82 derrapando en tierra, con polvo volumétrico |
 | `grit` | `hero.py pass=grit` | Grava que salta delante del polvo, con transparencia |
 | `grade` | `grade.py` | Une la foto y la grava y la etalona. Corre sola tras `hero` o `grit` |
-| `cards` | `cards.py` | Fotos de las noticias y miniaturas del garaje |
+| `cards` | `cards.py` | Fotos de las noticias y miniaturas del garaje. `only=tops`: autos vistos desde arriba para los resultados |
 | `web` | `build.mjs` | Convierte `temp/menu` a WebP |
 
 Hacen falta Blender 5.2 (`BLENDER_APP` si no está en `/Applications`), `cwebp` y

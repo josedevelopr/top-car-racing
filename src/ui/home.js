@@ -9,11 +9,11 @@ const picture=name=>asset('./menu/'+name+'.webp')
 // Las direcciones que usa el CSS van completas: así valen igual en la web y en la edición portátil.
 const link=name=>'url("'+new URL(picture(name),document.baseURI).href+'")'
 
-const textures=['hero','panel','splash','feed','flecks','grain','plate','card','brush-1','brush-2','brush-3','brush-red','tread','dusk']
+const textures=['hero','panel','splash','feed','flecks','grain','plate','card','brush-1','brush-2','brush-3','brush-red','tread','dusk','podium','band','lane','skid']
 // Solo se descarga si la pantalla está en vertical.
 const upright='panel-tall'
 const shells=['corsa','falco','strale']
-const thumbs=shells.flatMap(name=>['car-'+name+'-base','car-'+name+'-tint'])
+const thumbs=shells.flatMap(name=>['car','top'].flatMap(view=>[view+'-'+name+'-base',view+'-'+name+'-tint']))
 
 // Páginas a pantalla completa con el logotipo grande.
 export const facePages=new Set(['home','play','shop','notice','name','quit','bye'])
@@ -27,7 +27,7 @@ const showroom=new Set(['garage','workshop','photo','race'])
 export function dressing(page,racing,front){
   if(!page||page==='photo')return null
   if(page==='garage')return ['dusk']
-  const size=facePages.has(page)||page==='workshop'?'':page==='finish'&&racing?'board':page==='race'?'slim':'aside'
+  const size=facePages.has(page)||page==='workshop'?'':page==='finish'&&racing?'podium':page==='race'?'slim':'aside'
   return [front&&!showroom.has(page)?'front':'',size].filter(Boolean)
 }
 
@@ -112,8 +112,8 @@ export function nameMarkup(name,first){
 
 // Dos fotos por carrocería: `base` con pintura negra y `tint`, lo que suma la
 // pintura blanca. El CSS tiñe la segunda, así sirve para cualquier color.
-export function carThumb(carId,colour){
-  const name='car-'+shells[shellOf(carId)]
+export function carThumb(carId,colour,view='car'){
+  const name=view+'-'+shells[shellOf(carId)]
   return '<span class="carThumb" style="--paint:'+colour+'"><img src="'+picture(name+'-base')+'" alt="" draggable="false">'+
     '<i style="--shape:var(--m-'+name+'-base);--tint:var(--m-'+name+'-tint)"></i></span>'
 }
