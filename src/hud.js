@@ -7,6 +7,7 @@ import {timeToRepair} from './incident.js'
 import {clamp,sections,stageAt,STAGE,LENGTH,LINE,finishName,timeStr} from './route.js'
 import {outlinedSpeed,dial,startAngle,sweep} from './instruments.js'
 import {compass} from './navigation.js'
+import {circuit} from './maps/registry.js'
 export {dial}
 const $=id=>document.getElementById(id)
 const text=(el,v)=>{if(el.textContent!==v)el.textContent=v}
@@ -129,11 +130,14 @@ export class HUD{
     }
     this.root.classList.toggle('rolling',s.started)
     this.expire(now)
-    // Potenciadores de circuito: cargas de nitro (Shift) y tiempo de escudo.
-    const boosted=s.nitro>0||s.boost>0||s.shield>0
+    // Potenciadores de circuito: en carrera y contrarreloj las cargas se ven
+    // siempre (también vacías, para saber que el nitro existe y se repone
+    // recogiendo bombonas); activo, la barra se vacía con la carga.
+    const boosted=circuit&&(s.nitro>0||s.boost>0||s.shield>0||s.competing||s.racing)
     if($('boosts').hidden===boosted)$('boosts').hidden=!boosted
     if(boosted){
-      text($('nitroCharges'),s.boost>0?'NITRO ●':s.nitro?'NITRO '+'▮'.repeat(s.nitro)+'  Shift':'')
+      text($('nitroCharges'),s.boost>0?'NITRO '+'█'.repeat(Math.max(1,Math.ceil(s.boost/2.6*5))):
+        'NITRO '+'▮'.repeat(s.nitro)+'▯'.repeat(Math.max(0,2-s.nitro))+(s.nitro?'  Shift':''))
       text($('shieldTime'),s.shield>0?'SHIELD '+Math.ceil(s.shield):'')
     }
     if(now>=this.nextMap){

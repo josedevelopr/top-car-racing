@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {Vector3} from 'three'
 const {Drive}=await import('../src/drive.js')
 const route=await import('../src/route.js')
-const {SHIELD,rocks}=await import('../src/hazards.js')
+const {SHIELD,rocks,pickups}=await import('../src/hazards.js')
 const lap=route.STAGE,fork=route.forkRoad
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const HZ=120
@@ -103,6 +103,43 @@ test('A rock slows an unshielded car and the shield blocks it',()=>{
   }
   assert.equal(run(0)?.blocked,false)
   assert.equal(run(SHIELD)?.blocked,true)
+})
+
+test('Nitro starts charged, pushes while coasting and the shortcut refills it',()=>{
+  const events=[],s=new Drive((name,data)=>events.push([name,data]))
+  s.trafficEnabled=false;s.reset(0)
+  assert.equal(s.nitro,1,'no starting charge')
+  s.d=100;s.vel=140/3.6;s.started=true
+  const before=s.kmh
+  s.tick({throttle:0,brake:0,turn:0,hand:0,boost:1})
+  assert(s.boost>0&&s.nitro===0,'nitro did not fire')
+  for(let i=0;i<HZ*2;i++)s.tick({throttle:0,brake:0,turn:0,hand:0})
+  assert(s.kmh>before,'coasting nitro did not push: '+before.toFixed(0)+' -> '+s.kmh.toFixed(0))
+  // El atajo repone su propio nitro a la salida del túnel.
+  const forkPickup=pickups.find(p=>p.alt)
+  assert(forkPickup,'no pickup on the shortcut')
+  s.reset(0);s.d=forkPickup.s-8;s.l=forkPickup.l;s.alt=1;s.vel=25;s.started=true;s.nitro=0
+  for(let i=0;i<HZ*2&&!s.nitro;i++)s.tick({throttle:.5,brake:0,turn:0,hand:0})
+  assert.equal(s.nitro,1,'shortcut pickup not collected')
+  // Y el de la Ruta A no se recoge a través de la pared desde el atajo.
+  const mainPickup=pickups.find(p=>!p.alt&&p.kind==='nitro')
+  s.reset(0);s.d=mainPickup.s-8;s.l=mainPickup.l;s.alt=1;s.vel=25;s.started=true;s.nitro=0
+  for(let i=0;i<HZ*2;i++)s.tick({throttle:.5,brake:0,turn:0,hand:0})
+  assert.equal(s.nitro,0,'main-route pickup collected from the shortcut')
+})
+
+test('The chase camera does not jump when the car takes or leaves the shortcut',()=>{
+  const s=new Drive(()=>{})
+  s.trafficEnabled=false;s.reset(0)
+  let prev=null,worst=0,switches=0,was=0
+  for(let i=0;i<HZ*240&&s.d<1500;i++){
+    throughTunnel(s)
+    const rot=route.roadOf(s).heading(s.d)+s.camYaw*.42+(s.camOffset||0)
+    if(prev!==null&&s.alt!==was){worst=Math.max(worst,Math.abs(rot-prev));switches++}
+    was=s.alt;prev=rot
+  }
+  assert.equal(switches,2)
+  assert(worst<.06,'camera jump of '+(worst*57.3).toFixed(1)+' degrees at the fork')
 })
 
 test('The 3×4 grid holds twelve cars on the asphalt without overlap',async()=>{

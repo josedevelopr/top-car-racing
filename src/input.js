@@ -104,7 +104,8 @@ export class Input {
         v.turn=deadZone(p.axes[0]||0)
         v.brake=deadZone(val(6));v.throttle=deadZone(val(7))
         v.hand=val(0)
-        v.boost=!app.prefs.gearbox&&val(4)>.49?1:0
+        // LB en automático; R3 siempre, para no perder el nitro con paletas.
+        v.boost=(!app.prefs.gearbox&&val(4)>.49)||val(11)>.49?1:0
         v.look=deadZone(p.axes[2]||0)
         v.back=(!app.prefs.gearbox&&val(5)>.49)||(p.axes[3]||0)>.69?1:0
         if(v.throttle||v.brake||v.hand||v.look||v.back||Math.abs(v.turn)>.12)this.controller=true

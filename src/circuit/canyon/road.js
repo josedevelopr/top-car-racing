@@ -241,6 +241,7 @@ export function canyonRoad(materials,canyon,scenery){
   }
   // Anillos bajo los potenciadores.
   for(const p of map.pickups??[]){
+    if(p.alt)continue // el del ramal se marca solo con la bombona flotante
     const color=p.kind==='shield'?[.3,.62,.96]:[1,.62,.1]
     const ring=Array.from({length:9},(_,i)=>[p.s+Math.cos(i/8*Math.PI*2)*1.5,p.l+Math.sin(i/8*Math.PI*2)*1.5])
     stroke(ring,.24,color,.02)

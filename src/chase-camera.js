@@ -35,7 +35,7 @@ export function chaseCamera(view,s,orbit){
   }else{
     const look=view.camIndex>=2
     const lead=road.heading(d+12+speed*8)-a
-    const rot=a+(s.camYaw??s.yaw??0)*(look?.87:.42)
+    const rot=a+(s.camYaw??s.yaw??0)*(look?.87:.42)+(s.camOffset||0)*(look?.224:1)
     const z=v.z+(look?0:(relAspect-1)*1.13+speed*.28)
     const y=v.y+(!look?(relAspect-1)*.52:0)
     const da=rot+(look?.04:.196)*lead
@@ -43,7 +43,9 @@ export function chaseCamera(view,s,orbit){
     cam.position.x-=Math.sin(rot)*z
     cam.position.z+=Math.cos(rot)*z
     cam.position.y+=y-g*z+(s.shake||0)
-    cam.fov=v.fov+(relAspect-1)*(look?8:14)+speed*6
+    // Patada de FOV del nitro: entra y sale suave con la carga.
+    const kick=s.boost>0?7*smooth(0,.35,s.boost)*smooth(2.6,2.2,s.boost):0
+    cam.fov=v.fov+(relAspect-1)*(look?8:14)+speed*6+(look?kick*.4:kick)
     cam.rotation.set(Math.atan(g)-v.tilt+(s.pitch||0)*.32,-da,(s.camRoll||0)+road.bank(d)*.48,'YXZ')
   }
   cam.updateProjectionMatrix();cam.updateMatrixWorld()

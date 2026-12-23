@@ -7,7 +7,14 @@ const p=new Vector3(),q=new Vector3()
 
 function shift(s,delta){
   s.yaw+=delta
-  if(s.camYaw!=null)s.camYaw+=delta
+  if(s.camYaw!=null){
+    s.camYaw+=delta
+    // La cámara de persecución mezcla rumbo del camino y camYaw (0,42): al
+    // cambiar de ramal los dos rumbos difieren ~21° y sin compensar la
+    // cámara saltaba ~12° en un cuadro, con el auto barriéndose del
+    // historial temporal. El offset cancela el salto y se deshace solo.
+    s.camOffset=(s.camOffset||0)+delta*.58
+  }
 }
 // Deja el auto dentro del corredor de destino, por si estaba rozando un muro.
 function settle(s,road){

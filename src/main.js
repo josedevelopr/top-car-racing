@@ -440,6 +440,10 @@ export class Strada {
     const seconds=this.last?(now-this.last)*.001:0
     this.last=now
     const input=this.input.read()
+    // Shift sin carga avisa en vez de no hacer nada en silencio.
+    if(circuit&&input.boost&&!this.boostHeld&&!this.menu.page&&s.started&&s.nitro<=0&&s.boost<=0)
+      this.hud.toast('No nitro — grab a pickup',1.3)
+    this.boostHeld=!!input.boost
     if(s.pair)this.duo.tickGate()
     if(g.look.update(input,seconds,!!this.menu.page,this.reducedMotion.matches))this.invalidate()
     const parked=!s.pair&&!s.time&&!s.started&&!s.autopilot&&s.rain<.01&&

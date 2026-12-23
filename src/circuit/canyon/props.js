@@ -4,6 +4,7 @@ import * as T from 'three'
 import {at} from '../frame.js'
 import {Mesher} from '../geometry.js'
 import {rocks,pickups,hazardKey} from '../../hazards.js'
+import {forkRoad} from '../../route.js'
 import {boulderGeometry} from './rocks.js'
 
 const V=(x,y,z)=>new T.Vector3(x,y,z)
@@ -61,7 +62,7 @@ export function canyonProps(canyon){
   const shapes={nitro:nitroGeometry(),shield:shieldGeometry()}
   const items=pickups.map((p,i)=>{
     const mesh=new T.Mesh(shapes[p.kind],canyon.glow)
-    const home=at(p.s,p.l,1.1)
+    const home=p.alt&&forkRoad?forkRoad.point(p.m,p.l,1.1):at(p.s,p.l,1.1)
     mesh.position.copy(home)
     mesh.scale.setScalar(1.15)
     mesh.layers.set(1)

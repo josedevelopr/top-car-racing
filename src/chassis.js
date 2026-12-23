@@ -87,8 +87,10 @@ function powertrain(s,cfg,dt){
   const hp=s.car.power
   const power=hp*745.7*.893/s.car.weight
   const coupledSpeed=cfg.gears[max(0,s.gear-1)]/3.6
-  const demand=back?-s.driveLoad*5.31*smooth(11.9,10.43,speed):
+  const demand0=back?-s.driveLoad*5.31*smooth(11.9,10.43,speed):
     s.driveLoad*power*torque/coupledSpeed*(1-.83*shiftCut)*(1+.45*push)*smooth(top+2,top-5,s.kmh)
+  // El nitro empuja también sin acelerador: soltar el gas no lo desperdicia.
+  const demand=back?demand0:Math.max(demand0,push?1.7*smooth(top+2,top-5,s.kmh):0)
   const drag=power/(s.car.speed/3.6)**3*speed*speed*.89+s.ride.wingDragN/s.car.weight
   const rolling=.129+.005*speed+s.ride.drag
   // A loaded steel rail or rubbed sidewall consumes power while contact
@@ -143,7 +145,7 @@ export function resetChassis(s){
     vel:0,sideVel:0,lat:0,yaw:0,rot:0,steer:0,slide:0,angle:0,wheel:0,
     gear:1,rpm:934,shift:0,shiftLength:0,request:0,downshift:false,driveLoad:0,throttle:0,brake:0,hand:0,reverseHold:0,
     brakeLight:0,reverseLight:0,frontWheel:0,rearWheel:0,
-    pitch:0,roll:0,heave:0,shake:0,slip:0,camYaw:0,camRoll:0,lamps:0,
+    pitch:0,roll:0,heave:0,shake:0,slip:0,camYaw:0,camRoll:0,camOffset:0,lamps:0,
     ax:0,ay:0,normalG:1,abs:0,tcs:0,pitchRate:0,rollRate:0,heaveRate:0,
     scrape:0,grinding:0,damage:0,bodyWear:0,alignment:0,hitTimer:0,contact:null,wrecked:false,wreckTime:0,incident:null,
     curb:0,steerDemand:0,frontSlip:0,rearSlip:0,slipRatio:0,
@@ -163,10 +165,12 @@ export function stepChassis(s,input,dt){
   const turn=s.wrecked?0:clamp(+input.turn||0,-1,1)
   const gas=s.wrecked?0:clamp(+input.throttle||0,0,1)
   const stop=s.wrecked ? .83:clamp(+input.brake||0,0,1)
-  s.throttle=damp(s.throttle,gas,gas>s.throttle?19:31,dt)
+  s.throttle=damp(s.throttle,gas,gas>s.throttle?24:31,dt)
   s.hand=damp(s.hand,hand,hand>s.hand?13:8,dt)
   s.brake=damp(s.brake,stop,26,dt)
-  s.angle=damp(s.angle,turn,auto?19:turn===0?13.4:turn*s.angle<0?11.2:7.8,dt)
+  // Volante más directo: el teclado es digital y el retardo se leía como
+  // que el auto tardaba en obedecer; el límite por velocidad sigue mandando.
+  s.angle=damp(s.angle,turn,auto?19:turn===0?16:turn*s.angle<0?14:10.5,dt)
   const u=s.vel,v=s.sideVel,r=s.rot,speed=abs(u)
   const road=roadOf(s)
   const slope=road.grade(s.d)
@@ -202,7 +206,9 @@ export function stepChassis(s,input,dt){
   const inputMax=min(speed*.887*cfg.lock/cfg.wb,grip*(pilot?1.06:1.2)/max(3,speed))
   const preview=road.curve(s.d+u*(auto ? .138:.103))
   // Timed sectors deliberately leave most of each turn to the driver.
-  const feed=auto?1:s.racing?(tour ? .281:.143):(tour ? .889:.436)
+  // En carrera el anticipo de curva ayuda sin llevar el auto sobre raíles:
+  // la trazada la sigue eligiendo el jugador.
+  const feed=auto?1:s.racing?(tour ? .281:.143):(tour ? .66:.36)
   const rFeed=preview*u*feed/max(.82,1-s.l*preview)
   const straighten=clamp(speed*.53,.06,pilot?3.92:2.89)
   const headingError=clamp(course,-.47,.47)
@@ -365,6 +371,9 @@ export function suspension(s,dt){
   spring(s,'roll','rollRate',roll,302,12,rate,dt,-.126,.126)
   spring(s,'heave','heaveRate',heave,248,9.5,rate,dt,-.046,.044)
   s.camYaw=damp(s.camYaw,clamp(s.yaw-.39*s.slide,-.623,.623),7.52,dt)
+  // Compensación del cambio de ramal (branch.js): se deshace en ~0,8 s, así
+  // la cámara gira con el camino en vez de saltar en un cuadro.
+  if(s.camOffset)s.camOffset*=Math.exp(-2.6*dt)
   s.camRoll=damp(s.camRoll,clamp(s.ay*.00107,-.032,.032),5.41,dt)
   const scrape=s.scrape*.018*sin(s.time*62.9)
   s.shake=s.damage*.064*sin(s.time*82.3)+scrape+ride.vibration

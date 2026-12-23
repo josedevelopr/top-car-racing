@@ -30,6 +30,11 @@ export default {
     bank:d=>-profileAt(track.bankingProfile,wrap(d),'percent',0)/100
   },
   // Qué dibuja el mundo y qué no existe en un circuito.
+  // Los rombos pintados en la calzada (props pickup-*) son los potenciadores:
+  // misma posición, con el lateral ya en la convención de la simulación.
+  pickups:track.props.filter(p=>p.kind.startsWith('pickup')).map(p=>({
+    kind:p.kind.endsWith('shield')?'shield':'nitro',s:p.at*lap,l:-(p.offset??0)
+  })),
   world:'circuit',
   dry:true,
   traffic:false,

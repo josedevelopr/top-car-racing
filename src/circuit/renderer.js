@@ -369,11 +369,17 @@ export class CircuitRenderer{
       orbit?null:{vx:Math.sin(headingA)*(s.vel??0)+Math.cos(headingA)*(s.sideVel??0),
         vz:-Math.cos(headingA)*(s.vel??0)+Math.sin(headingA)*(s.sideVel??0)})
     this.scene.updateMatrixWorld()
+    // Al tomar o dejar el ramal, el atlas de sombras y el historial temporal
+    // quedan referidos al otro camino: se rehacen en vez de arrastrar el
+    // cuadro anterior sobre el auto.
+    const branchChanged=(s.alt?1:0)!==(this.prevAlt?1:0)
+    if(branchChanged)this.lightMark=-Infinity
+    this.prevAlt=s.alt
     this.shadowRoad=roadOf(s)
     const request=this.sunCache.begin(d,this.lightMark,this.scale,this.u.clock.value,this.force,still||!!orbit)
     this.sunCache.advance(this.u,d,this.u.clock.value,!!request)
     if(request)this.shadow(request)
-    const reframe=this.force||this.prevView!==this.camIndex||!!orbit!==this.hadOrbit||
+    const reframe=this.force||branchChanged||this.prevView!==this.camIndex||!!orbit!==this.hadOrbit||
       this.look.cut||this.incident!==this.wasIncident||this.camIndex>=2&&this.look.enabled!==this.wasLooking
     if(this.force||Math.abs(this.probeMark-d)>30){
       this.reflections(true)
