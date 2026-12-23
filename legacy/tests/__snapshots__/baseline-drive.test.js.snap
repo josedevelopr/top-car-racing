@@ -1,0 +1,13 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`línea base de conducción > M01: tiempos de vuelta por auto (Ruta A) y por Ruta B 1`] = `
+[
+  "hot-hatch a 87.1s 104km/h muro=0",
+  "coupe-ligero a 88.5s 102km/h muro=0",
+  "gt-europeo a 87.4s 104km/h muro=0",
+  "sedan-turbo-awd a 86.7s 105km/h muro=0",
+  "muscle-rally a 85s 107km/h muro=0",
+  "superauto-cuna a 84.7s 107km/h muro=0",
+  "hot-hatch b 84.6s 107km/h muro=0",
+]
+`;

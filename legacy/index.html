@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Top Car Racing — base de implementación</title>
+  <style>
+    html,body{margin:0;height:100%;overflow:hidden;background:#0b1220;font-family:system-ui,sans-serif}
+    #app{position:fixed;inset:0} canvas{display:block}
+    #hud{position:fixed;left:16px;bottom:16px;color:#fff;background:rgba(5,10,20,.62);
+      padding:12px 14px;border-radius:14px;backdrop-filter:blur(8px);line-height:1.35;pointer-events:none}
+    #hud b{font-size:28px} #hud small{display:block;opacity:.82}
+    #title{position:fixed;top:16px;left:16px;color:#fff;text-shadow:0 2px 12px #0009;pointer-events:none}
+    #title h1{margin:0;font-size:24px;letter-spacing:.04em} #title p{margin:2px 0 0;opacity:.85}
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="title"><h1>TOP CAR RACING</h1><p>Base jugable · Hot Hatch #7 · pista de prueba</p></div>
+  <div id="hud"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
