@@ -1,7 +1,8 @@
 # Plan de pulido realista — M01 y M02
 
 Fecha: 2026-12-22. Base: `develop-integration/v2.1` (`15cb91f`, mismo código
-que `feat/m02-red-canyon`). **Estado: propuesta, sin cambios de código.**
+que `feat/m02-red-canyon`). **Estado: fases 0 y 1 hechas en
+`feat/realismo-mapas` (ver §6).**
 
 ## 1. Meta y cómo se mide
 
@@ -19,11 +20,13 @@ Cada fase se acepta comparando 8 vistas fijas, lado a lado con su referencia
 | M01 S1 salida | 30 | 0 · 0,22 · 11 |
 | M01 S2 bifurcación | 742 | 0 · 0,30 · 13 |
 | M01 S3 horquilla | 1668 | −0,5 · 0,75 · 34 |
-| M01 S4 curva final | 2090 (por afinar) | 0 · 0,30 · 13 |
+| M01 S4 curva final | 1895 | 0 · 0,24 · 12 |
 | M02 S1 salida | 30 | 0 · 0,20 · 11 |
 | M02 S2 bifurcación | 528 | 0 · 0,34 · 14 |
 | M02 S3 horquilla | 1466 | −0,45 · 0,42 · 18 |
 | M02 S4 puente | 2196 | 0 · 0,20 · 11 |
+
+`/tools/realism/vistas.html` las genera junto a su referencia.
 
 ## 2. Diagnóstico
 
@@ -63,13 +66,13 @@ Verona de Strada. El Hot Hatch está en `feat/car-pipeline`, sin integrar.
 
 ### Decisiones
 
-| # | Decisión | Recomendación |
-|---|---|---|
-| 1 | ¿Se puede cambiar la composición? | Mover decorado sí; trazado y física no |
-| 2 | Licencias | CC0 y CC BY 4.0 (como en el M01), sin compras, permiso por lote |
-| 3 | Rendimiento | 60 fps en el equipo de referencia con perfil Auto; High y Ultra añaden detalle |
-| 4 | Reparto (el anotado en el M01 dice que Mell, de Muse, pule los mapas) | Claude: luz y materiales comunes y M02. Mell: M01 tras la fase 1 |
-| 5 | La regla «modelos gratuitos, no cajas por código» (fijada para el M01) | Aplicarla también al M02 |
+| # | Decisión | Recomendación | Estado |
+|---|---|---|---|
+| 1 | ¿Se puede cambiar la composición? | Mover decorado sí; trazado y física no | Aprobada |
+| 2 | Licencias | CC0 y CC BY 4.0 (como en el M01), sin compras, permiso por lote | Aprobada |
+| 3 | Rendimiento | 60 fps en el equipo de referencia con perfil Auto; High y Ultra añaden detalle | Propuesta |
+| 4 | Reparto (el anotado en el M01 dice que Mell, de Muse, pule los mapas) | Claude: fases 1 a 3. Mell: M01 después | Aprobada |
+| 5 | La regla «modelos gratuitos, no cajas por código» (fijada para el M01) | Aplicarla también al M02 | Propuesta |
 
 El Mac de desarrollo (Apple M4) es más rápido que el equipo de referencia:
 alguien tiene que probar en uno así antes de dar una fase por cerrada.
@@ -127,3 +130,39 @@ ajusta el enfoque antes de escalar.
   Git LFS antes de la fase 2.
 - **Dos agentes en `src/circuit/`:** la fase 1 toca archivos que Muse también
   edita.
+
+## 6. Resultados de las fases 0 y 1 (2026-12-22)
+
+Láminas de antes, después y referencia: [M01](realismo/fase1-m01.jpg) y
+[M02](realismo/fase1-m02.jpg).
+
+### Qué cambió
+
+- **Texturas:** se cargan los mapas `_arm`. Relieve, rugosidad y oclusión van
+  juntos en el hueco del mapa de normales, sin sumar texturas por sombreador.
+- **Luz:** cielo, horizonte y rebote del suelo por mapa, brillo del sol en el
+  asfalto y los pianos, y oclusión horneada en el terreno y al pie del decorado
+  (`src/circuit/occlusion.js`).
+- **Asfalto y pintura:** grano de la foto en lugar de manchas, grietas finas y
+  pintura gastada. **Pianos:** desgastados, con desconchones, goma y polvo.
+- **Cañón:** tierra más clara con surcos y piedrecillas, paso irregular del
+  asfalto a la tierra y paredes en bloques con repisas. Sol más alto
+  (elevación 0,74).
+- **Mallas:** recorte de alambre fino en lugar de un velo blanco.
+- El sol del M01 queda como estaba: bajarlo oscurecía el césped de la
+  horquilla.
+
+### Medición en el Mac de desarrollo (M4)
+
+- Llamadas de dibujo y triángulos: sin cambios apreciables.
+- Tiempo por cuadro (mediana de 120 cuadros quietos, alternando código anterior
+  y nuevo): cerca de 1 ms más, con un ruido entre corridas de ±1 a 2 ms. M01
+  de 6–13 a 7–13 ms; M02 de 6–10 a 7–10 ms.
+- **No se probó en el equipo de referencia**, donde el coste puede ser mayor.
+
+### Lo que sigue lejos de la referencia
+
+Roca, vegetación, construcciones, vehículos, mar y composición: son las fases
+2 a 4. Para la fase 5 quedan las nubes de polvo, que se ven como cuadros
+borrosos, y el coste por cuadro. En el M02 hay rocas de pared que parecen
+flotar (fase 3).
