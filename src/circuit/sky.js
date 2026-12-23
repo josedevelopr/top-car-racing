@@ -10,9 +10,9 @@ const tune=(source,from,to)=>{
   return source.replace(from,to)
 }
 const coastAir=[
-  ['float strength=min(volume.r,volume.b);','float strength=max(0.,min(volume.r,volume.b)-.16)*.66;'],
-  ['float high=paths.b;','float high=paths.b*.42;'],
-  ['vec3 day=mix(vec3(.907,.931,.968),vec3(.243,.443,.711),','vec3 day=mix(vec3(.8,.9,.985),vec3(.19,.43,.8),']
+  ['float strength=min(volume.r,volume.b);','float strength=max(0.,min(volume.r,volume.b)-.42)*.45;'],
+  ['float high=paths.b;','float high=paths.b*.4;'],
+  ['vec3 day=mix(vec3(.907,.931,.968),vec3(.243,.443,.711),','vec3 day=mix(vec3(.87,.89,.9),vec3(.22,.45,.78),']
 ].reduce((source,[from,to])=>tune(source,from,to),airGLSL)
 
 const fragment=common+coastAir+/*glsl*/`

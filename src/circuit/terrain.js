@@ -3,6 +3,7 @@
 import * as T from 'three'
 import {samples,branches} from './frame.js'
 import {clamp,lerp,smooth,fbm,noise2} from './noise.js'
+import {horizonOcclusion} from './occlusion.js'
 
 const CELL=3.2
 const X0=-920,Z0=-640,X1=520,Z1=520
@@ -136,12 +137,14 @@ export function buildTerrain(material,scenery){
     H[j]=h
   }
 
+  const O=horizonOcclusion(H,NX,NZ,CELL)
   const sample=(field,x,z)=>{
     const fx=clamp((x-X0)/CELL,0,NX-1.001),fz=clamp((z-Z0)/CELL,0,NZ-1.001)
     const i=fx|0,k=fz|0,u=fx-i,v=fz-k,j=k*NX+i
     return lerp(lerp(field[j],field[j+1],u),lerp(field[j+NX],field[j+NX+1],u),v)
   }
   const heightAt=(x,z)=>sample(H,x,z)
+  const occAt=(x,z)=>sample(O,x,z)
   const normalAt=(x,z,out=new T.Vector3(),r=CELL)=>
     out.set(heightAt(x-r,z)-heightAt(x+r,z),2*r,heightAt(x,z-r)-heightAt(x,z+r)).normalize()
   const edgeAt=(x,z)=>sample(road.edge,x,z)
@@ -189,7 +192,7 @@ export function buildTerrain(material,scenery){
     if(!dry)continue
     const step=close?1:4
     const cols=Math.ceil(ex/step),rows=Math.ceil(ez/step)
-    const position=[],normal=[],weights=[],index=[]
+    const position=[],normal=[],weights=[],occ=[],index=[]
     const push=(i,k,drop=0)=>{
       const gi=tx+Math.min(ex,i*step),gk=tz+Math.min(ez,k*step),j=gk*NX+gi
       const x=X0+gi*CELL,z=Z0+gk*CELL,h=H[j]
@@ -205,6 +208,7 @@ export function buildTerrain(material,scenery){
       const pathD=pathAt(x,z)
       const gravel=(1-smooth(2.1,4.1,pathD))*(.74+.26*fbm(x*.045-8,z*.045+5))
       weights.push(sand,gravel,rock,densityAt(x,z))
+      occ.push(O[j])
       return position.length/3-1
     }
     for(let k=0;k<=rows;k++)for(let i=0;i<=cols;i++)push(i,k)
@@ -229,13 +233,14 @@ export function buildTerrain(material,scenery){
     geometry.setAttribute('position',new T.Float32BufferAttribute(position,3))
     geometry.setAttribute('normal',new T.Float32BufferAttribute(normal,3))
     geometry.setAttribute('weights',new T.Float32BufferAttribute(weights,4))
+    geometry.setAttribute('occ',new T.Float32BufferAttribute(occ,1))
     geometry.setIndex(index)
     const mesh=new T.Mesh(geometry,material)
     mesh.matrixAutoUpdate=false
     group.add(mesh)
   }
 
-  return {group,heightAt,normalAt,edgeAt,coastAt,densityAt,cleared,pathAt,shore:shoreMap(H)}
+  return {group,heightAt,occAt,normalAt,edgeAt,coastAt,densityAt,cleared,pathAt,shore:shoreMap(H)}
 }
 
 // Distancia de cada punto del mar a la tierra: el sombreador del mar la usa

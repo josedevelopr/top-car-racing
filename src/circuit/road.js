@@ -139,14 +139,14 @@ export function buildRoad(materials,scenery){
         const u=j+end*k/2,s=wrap(c.from+u),h=half(s)
         const taper=clamp(Math.min(u,length-u)/3,0,1)
         const row=[[h-.06,.006],[h+.5,.02+.062*taper],[h+1.18,.014+.03*taper],[h+1.34,-.03]]
-          .map(([x,y])=>m.point(at(s,c.side*x,y),tone,.13,0))
+          .map(([x,y])=>m.point(at(s,c.side*x,y),tone,x-h,c.from+u))
         if(c.side<0)row.reverse()
         if(previous)for(let q=0;q<row.length-1;q++)m.quad(previous[q],previous[q+1],row[q+1],row[q])
         previous=row
       }
     }
   }
-  add(curbs,materials.solid,1)
+  add(curbs,materials.kerb,1)
 
   // ----- Pintura -----
   const paint=new Sections(lap,240,()=>new Mesher())

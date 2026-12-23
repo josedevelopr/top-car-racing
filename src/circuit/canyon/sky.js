@@ -9,9 +9,9 @@ const tune=(source,from,to)=>{
   return source.replace(from,to)
 }
 const desertAir=[
-  ['float strength=min(volume.r,volume.b);','float strength=max(0.,min(volume.r,volume.b)-.3)*.5;'],
-  ['float high=paths.b;','float high=paths.b*.45;'],
-  ['vec3 day=mix(vec3(.907,.931,.968),vec3(.243,.443,.711),','vec3 day=mix(vec3(.93,.87,.78),vec3(.28,.48,.76),']
+  ['float strength=min(volume.r,volume.b);','float strength=max(0.,min(volume.r,volume.b)-.5)*.4;'],
+  ['float high=paths.b;','float high=paths.b*.32;'],
+  ['vec3 day=mix(vec3(.907,.931,.968),vec3(.243,.443,.711),','vec3 day=mix(vec3(.86,.83,.8),vec3(.2,.41,.72),']
 ].reduce((source,[from,to])=>tune(source,from,to),airGLSL)
 
 const fragment=common+desertAir+/*glsl*/`

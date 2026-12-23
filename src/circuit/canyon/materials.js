@@ -27,8 +27,8 @@ void main(){
   float soften=smoothstep(22.,110.,dist);
   vec3 earth=mix(texture2D(sand,P.xz*.19).rgb,textureLod(sand,P.xz*.19,12.).rgb,soften);
   float lum=dot(earth,vec3(.33));
-  vec3 soil=mix(vec3(.43,.235,.155),vec3(.6,.39,.27),sat(lum*1.5-.25+(big.r-.5)*.9));
-  soil=mix(soil,vec3(.62,.46,.33),smoothstep(.56,.86,mid.g)*.45);
+  vec3 soil=mix(vec3(.4,.26,.19),vec3(.54,.39,.3),sat(lum*1.5-.25+(big.r-.5)*.9));
+  soil=mix(soil,vec3(.62,.49,.37),smoothstep(.56,.86,mid.g)*.45);
   soil*=mix(.84+.32*fine.g,1.,soften*.7);
   // Vetas anchas de tierra clara y manchas de matorral quemado.
   soil=mix(soil,vec3(.66,.47,.32),smoothstep(.55,.8,texture2D(fields,P.xz*.0113+.57).r)*.5);
@@ -42,12 +42,12 @@ void main(){
   col=mix(col,col*vec3(.82,.79,.78)*(1.-.18*tracks),w4.x);
   col*=1.-.4*w4.z;
   vec3 bend=vec3(0.);
-  if(dist<90.){
-    vec3 b=texture2D(gravelN,P.xz*.33).xyz*2.-1.;
-    bend+=vec3(b.x,0.,-b.y)*(.35+.45*gravelMix)*(1.-smoothstep(50.,90.,dist));
-    vec3 s=texture2D(sandN,P.xz*.19).xyz*2.-1.;
-    bend+=vec3(s.x,0.,-s.y)*.35*(1.-gravelMix);
-  }
+  // Relieve y oclusión de la grava y la tierra, que se apagan con la distancia.
+  float closeUp=1.-smoothstep(50.,95.,dist);
+  vec4 pebbles=texture2D(gravelN,P.xz*.33),grain=texture2D(sandN,P.xz*.19);
+  bend+=vec3(pebbles.x*2.-1.,0.,1.-pebbles.y*2.)*(.45+.55*gravelMix)*closeUp;
+  bend+=vec3(grain.x*2.-1.,0.,1.-grain.y*2.)*.5*(1.-gravelMix)*closeUp;
+  col*=mix(1.,mix(grain.a,pebbles.a,gravelMix)*2.,.8*closeUp);
   #ifdef ROCK
     float rock=1.;
   #else
@@ -67,7 +67,7 @@ void main(){
     float bed=P.y*.16+warp;
     float id=floor(bed),band=fract(bed);
     float pick=hash21(vec2(id,7.3));
-    vec3 strata=pick<.2?vec3(.42,.2,.14):pick<.46?vec3(.54,.27,.17):pick<.74?vec3(.62,.34,.22):pick<.9?vec3(.68,.45,.32):vec3(.75,.57,.43);
+    vec3 strata=pick<.2?vec3(.46,.22,.15):pick<.46?vec3(.54,.27,.17):pick<.74?vec3(.6,.32,.21):pick<.9?vec3(.64,.39,.27):vec3(.69,.49,.36);
     float layer=fract(P.y*1.1+warp*3.);
     strata*=mix(.9+.2*smoothstep(.3,.7,layer),1.,far);
     float seam=1.-smoothstep(.02,.09,min(band,1.-band));
@@ -76,11 +76,30 @@ void main(){
     float sl=dot(stone,vec3(.33)),fl=dot(fracture,vec3(.33));
     vec3 face=strata*(.55+.56*sl+.36*fl);
     face*=1.-.3*seam*(1.-.45*far)-.28*crack*(1.-.7*far)-.26*varnish;
+    // Bloques: juntas verticales desplazadas en cada banco, con chaflán hacia
+    // la junta. Las juntas en x cortan las caras que miran en z y viceversa.
+    float course=P.y*.27+warp*1.4;
+    float row=floor(course);
+    vec2 cell=P.xz/4.6+vec2(hash21(vec2(row,3.1)),hash21(vec2(row,9.7)))*13.+(mid.rg-.5)*.6;
+    vec2 jf=abs(fract(cell)-.5)*2.;
+    vec2 facing=smoothstep(.3,.75,abs(n.zx));
+    float bw=(fwidth(cell.x)+fwidth(cell.y))*.5;
+    float cf=abs(fract(course)-.5)*2.;
+    float joint=max(smoothstep(.9-bw,.99,jf.x)*facing.x,smoothstep(.9-bw,.99,jf.y)*facing.y);
+    float shelf=smoothstep(.86-fwidth(course),.99,cf);
+    face*=.85+.3*hash21(floor(cell)+row*17.);
+    // Cada banco sobresale: sombra debajo de la repisa y canto claro encima.
+    face*=1.-(.3*smoothstep(.7,1.,fract(course))-.14*smoothstep(.16,0.,fract(course)))*(1.-.7*far)*max(facing.x,facing.y);
+    face*=1.-(.45*joint+.26*shelf)*(1.-.75*far);
+    vec2 lean=sign(fract(cell)-.5)*smoothstep(.5,.95,jf)*facing;
+    bend+=vec3(lean.x,sign(fract(course)-.5)*smoothstep(.55,.95,cf),lean.y)*.6*rock*(1.-far);
     // Polvo y tierra acumulados en las repisas.
     face=mix(face,soil*.95,smoothstep(.7,.95,abs(n.y)+(fine.r-.5)*.3)*.7);
     col=mix(col,face,rock);
-    vec3 b=mix(texture2D(cliffN,faceUV*.29).xyz,texture2D(rockFaceN,faceUV).xyz,.5)*2.-1.;
-    bend+=vec3(b.x,b.y*.6,b.x)*.85*rock*(1.-.8*far);
+    vec4 b1=texture2D(cliffN,faceUV*.29),b2=texture2D(rockFaceN,faceUV);
+    vec3 b=mix(b1.xyz,b2.xyz,.5)*2.-1.;
+    col*=mix(1.,b1.a+b2.a,.85*rock*(1.-far));
+    bend+=vec3(b.x,b.y*.6,b.x)*1.25*rock*(1.-.8*far);
   }
   #ifdef ROCK
     col*=C;
@@ -88,7 +107,7 @@ void main(){
   n=normalize(n+bend*(1.-smoothstep(60.,220.,dist))*.55);
   float sh=surfaceLight(P,n);
   float nl=max(0.,dot(n,sun));
-  col*=ambientLight(n,P)*vec3(1.03,.98,.95)+keyLight*(nl*.78+.06)*sh;
+  col*=skyLight(n)+keyLight*(nl*.9+.02)*sh;
   if(dist<60.)col*=carsShade(P);
   gl_FragColor=vec4(aerial(col,P),1.);
 }`
@@ -115,19 +134,27 @@ void main(){
   vec4 shape=texture2D(fields,uv*vec2(.044,.018));
   float fine=(rock.b-.5)*.8+(grit.b-.5)*.58;
   float large=(top.r-.5)*.55+(shape.z-.5)*.45;
-  dirtness=smoothstep(.2,.8,dirtness+((shape.g-.5)*.7+(rock.r-.5)*.25)*step(.001,dirtness)*step(dirtness,.999));
   float bed=exp(-sq((lane-line)/1.7));
   float wave=texture2D(fields,vec2(lane*.11+.5,d*.017)).r;
   float twin=exp(-sq((abs(lane-line-(wave-.5)*1.3)-.8)/.22));
   float streak=texture2D(fields,vec2(lane*.37,d*.0041)).g;
-  // ----- asfalto viejo con grietas y polvo rojo en los bordes -----
-  vec3 photo=texture2D(asphalt,uv*.19).rgb;
-  vec3 broad=texture2D(asphalt,uv.yx*vec2(.047,.031)+.37).rgb;
-  float lum=dot(mix(photo,broad,.45),vec3(.33));
-  vec3 tar=vec3(.318,.305,.297)*(.68+.64*lum)+fine*.2+large*.1;
-  float crack=1.-smoothstep(.005,.022,abs(texture2D(fields,uv*vec2(.13,.041)).r-.5));
-  float crack2=1.-smoothstep(.004,.017,abs(texture2D(fields,uv.yx*vec2(.07,.19)+.4).g-.5));
-  tar*=1.-.3*max(crack,crack2*.7)*smoothstep(.42,.72,top.g);
+  #ifndef MINE
+    // Del asfalto a la tierra: las ruedas arrastran polvo sobre el asfalto antes
+    // del borde, que se deshace en parches y no corta en línea.
+    float progress=dirtness;
+    float breakup=((shape.g-.5)*.62+(rock.r-.5)*.34+(grit.g-.5)*.26)*step(.001,progress)*step(progress,.999);
+    float cover=smoothstep(.43,.63,progress+breakup);
+    float trail=exp(-sq((abs(lane-line)-.82)/.5));
+    float smear=trail*smoothstep(.02,.5,progress)*(.4+.6*streak)*.75;
+    dirtness=sat(cover+smear*(1.-cover));
+  #endif
+  // ----- asfalto viejo con grietas finas y polvo rojo en los bordes -----
+  float grain=clamp((dot(texture2D(asphalt,uv*.23).rgb,vec3(.33))-.12)/.047,-2.2,2.2);
+  float mottle=clamp((dot(texture2D(asphalt,uv.yx*vec2(.047,.031)+.37).rgb,vec3(.33))-.12)/.047,-2.,2.);
+  vec3 tar=vec3(.275,.268,.268)*(1.+.19*grain+.07*mottle)+fine*.035+large*.05;
+  float crack=1.-smoothstep(.003,.012,abs(texture2D(fields,uv*vec2(.13,.041)).r-.5));
+  float crack2=1.-smoothstep(.003,.01,abs(texture2D(fields,uv.yx*vec2(.07,.19)+.4).g-.5));
+  tar*=1.-.24*max(crack,crack2*.4)*smoothstep(.5,.76,top.g);
   float rubber=bed*(.55+.75*smoothstep(.35,.8,streak))+twin*smoothstep(.46,.78,streak)*.85;
   tar*=1.-.2*sat(rubber);
   float fw=max(.004,fwidth(lane));
@@ -136,34 +163,39 @@ void main(){
     float paint=(1.-smoothstep(.085-fw*.6,.085+fw*.6,abs(x-(halfW-.36))))*smoothstep(-.52,-.2,fine+.41*large-top.a*.45);
     tar=mix(tar,vec3(.82,.79,.72)+fine*.2,paint*.85);
     float dust=smoothstep(halfW-2.6,halfW-.2,abs(lane)+large*1.6);
-    tar=mix(tar,vec3(.52,.32,.22)+fine*.3,dust*.72*(1.-paint*.6));
+    tar=mix(tar,vec3(.5,.32,.23)+fine*.3,dust*.62*(1.-paint*.6));
   #endif
   // ----- tierra compactada -----
   vec3 earth=texture2D(sand,uv*.16).rgb;
   float el=dot(earth,vec3(.33));
-  vec3 soil=mix(vec3(.45,.225,.14),vec3(.62,.37,.235),sat(el*1.5-.25+large*.9));
+  vec3 soil=mix(vec3(.4,.275,.205),vec3(.54,.4,.3),sat(el*1.5-.25+large*.9));
   float swing=texture2D(fields,vec2(lane*.07+.5,d*.013)).r-.5;
   float ruts=exp(-sq((lane-line-.82-swing*.9)/.3))+exp(-sq((lane-line+.82-swing*.9)/.3))
     +.65*(exp(-sq((lane-line-3.2+swing*1.6)/.36))+exp(-sq((lane-line+3.1+swing)/.36)));
   soil*=1.-.17*sat(ruts);
-  soil=mix(soil,vec3(.36,.19,.12),sat(ruts)*.24);
+  soil=mix(soil,vec3(.37,.235,.165),sat(ruts)*.26);
   float grooves=texture2D(fields,vec2(lane*.93,d*.0057)).b-.5;
   soil*=1.+grooves*.24;
   vec3 st=texture2D(gravel,uv*.45).rgb;
   float sl=dot(st,vec3(.33));
   float loose=smoothstep(.32,.78,abs(lane)/halfW+large*.5)*(1.-sat(ruts)*.7);
-  soil=mix(soil,mix(vec3(.27,.13,.085),vec3(.74,.52,.38),sl),(.18+.55*loose)*smoothstep(.4,.62,sl));
-  soil=mix(soil,vec3(.68,.47,.32),smoothstep(halfW-1.7,halfW,abs(lane)+large)*.5);
+  soil=mix(soil,mix(vec3(.3,.19,.13),vec3(.74,.58,.45),sl),(.18+.55*loose)*smoothstep(.4,.62,sl));
+  soil=mix(soil,vec3(.67,.5,.37),smoothstep(halfW-1.7,halfW,abs(lane)+large)*.5);
+  vec4 sa=texture2D(asphaltN,uv*.23),gn=texture2D(gravelN,uv*.45);
+  soil*=mix(1.,gn.a*2.,.8*(.4+.6*loose));
+  // Piedrecillas sueltas con su sombra pegada, que se apagan a lo lejos.
+  float closeUp=1.-smoothstep(30.,80.,dist);
+  float pebble=smoothstep(.76,.86,texture2D(chip,uv*.83).b);
+  float pit=smoothstep(.76,.86,texture2D(chip,uv*.83+vec2(.028,.017)).b)*(1.-pebble);
+  soil*=1.-.45*pit*loose*closeUp;
+  soil=mix(soil,vec3(.74,.6,.48),pebble*(.3+.6*loose)*closeUp);
   vec3 base=mix(tar,soil,dirtness);
-  vec3 bumpA=texture2D(asphaltN,uv*.19).xyz*2.-1.;
-  vec3 bumpG=texture2D(gravelN,uv*.45).xyz*2.-1.;
-  vec3 bump=mix(bumpA,bumpG*1.5,dirtness);
-  vec3 nr=normalize(norm+vec3(bump.x+(rock.r-.5)*.4,0.,-bump.y+(rock.g-.5)*.4)*.2);
+  vec2 bump=mix((sa.xy*2.-1.)*1.7,(gn.xy*2.-1.)*1.5,dirtness);
+  float near=1.-smoothstep(30.,110.,dist);
+  vec3 nr=normalize(norm+vec3(bump.x+(rock.r-.5)*.3,0.,-bump.y+(rock.g-.5)*.3)*.42*near);
   float sh=staticShadow(P+norm*.046+sun*.036);
   float ao=carsShade(P);
-  vec3 amb=bounce*(.847+.306*norm.y);
-  vec3 sunColor=keyLight*(.3+.45*max(0.,dot(nr,sun)));
-  vec3 c=base*(amb+sunColor*sh*sh);
+  vec3 c=base*(skyLight(norm)+keyLight*(.06+.8*max(0.,dot(nr,sun)))*sh);
   #ifdef MINE
     // Galería: penumbra y charcos de luz ámbar bajo las lámparas.
     float mine=C.z;
@@ -172,11 +204,10 @@ void main(){
     c=mix(c,lamps,mine);
     sh=mix(sh,0.,mine);
   #endif
-  float fres=pow(1.-sat(dot(norm,v)),3.2);
-  vec3 halfWay=normalize(v+sun);
-  float nH=sat(dot(nr,halfWay));
-  c+=keyLight*(.07*pow(nH,53.)+.12*pow(nH,16.)*sat(rubber))*sh*(1.-dirtness);
-  c=mix(c,mist*.92,fres*.13*(1.-dirtness*.6));
+  float rough=mix(clamp(sa.b*.66-.07*sat(rubber),.3,.9),.86,dirtness);
+  c+=keyLight*sunSpec(nr,v,rough)*sh*(1.-.7*dirtness);
+  float fres=pow(1.-sat(dot(norm,v)),5.);
+  c=mix(c,mist*.9,fres*.22*(1.-dirtness*.6));
   c=c*ao+tailGlow(P);
   gl_FragColor=vec4(aerial(c,P),1.);
 }`
@@ -197,7 +228,7 @@ void main(){
   c=mix(c,vec3(.5,.31,.21),smoothstep(.55,.8,texture2D(fields,P.xz*.09).r)*.3);
   float sh=staticShadow(P+vec3(0.,.05,0.)+sun*.036);
   vec3 up=vec3(0.,1.,0.);
-  c*=bounce*(.847+.306)+keyLight*(.3+.45*max(0.,dot(up,sun)))*sh*sh;
+  c*=skyLight(up)+keyLight*(.06+.8*max(0.,dot(up,sun)))*sh;
   vec3 v=normalize(cameraPosition-P);
   c+=keyLight*.22*pow(sat(dot(up,normalize(v+sun))),34.)*max(bar,frame)*sh;
   gl_FragColor=vec4(aerial(c*carsShade(P)+tailGlow(P),P),1.);

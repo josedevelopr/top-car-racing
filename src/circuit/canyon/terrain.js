@@ -3,6 +3,7 @@
 import * as T from 'three'
 import {noise2,smooth,clamp,lerp} from '../noise.js'
 import {DOMAIN} from './shape.js'
+import {horizonOcclusion} from '../occlusion.js'
 
 const CELL=3.5
 const TILE_X=96,TILE_Z=80
@@ -25,6 +26,7 @@ export function canyonTerrain(material,shape){
     yards[n]=shape.yard(x,z)
   }
 
+  const shaded=horizonOcclusion(heights,nx,nz,CELL)
   const slopeX=(i,k)=>(heights[k*nx+Math.min(nx-1,i+1)]-heights[k*nx+Math.max(0,i-1)])/(2*CELL)
   const slopeZ=(i,k)=>(heights[Math.min(nz-1,k+1)*nx+i]-heights[Math.max(0,k-1)*nx+i])/(2*CELL)
 
@@ -35,6 +37,7 @@ export function canyonTerrain(material,shape){
     const w=Math.min(TILE_X,nx-1-tx)+1,h=Math.min(TILE_Z,nz-1-tz)+1
     const position=new Float32Array(w*h*3),normals=new Float32Array(w*h*3)
     const uv=new Float32Array(w*h*2),tone=new Float32Array(w*h*3).fill(1),weights=new Float32Array(w*h*4)
+    const occ=new Float32Array(w*h)
     for(let k=0;k<h;k++)for(let i=0;i<w;i++){
       const gi=tx+i,gk=tz+k,n=gk*nx+gi,v=k*w+i
       position.set([px[n],heights[n],pz[n]],v*3)
@@ -45,6 +48,7 @@ export function canyonTerrain(material,shape){
       const patch=noise2(px[n]*.07,pz[n]*.07)
       // patio apisonado, grava, oscuro (contacto), —
       weights.set([yard,clamp(verge*.62+yard*smooth(.45,.8,patch)*.7,0,1),0,0],v*4)
+      occ[v]=shaded[n]
     }
     const index=[]
     for(let k=0;k<h-1;k++)for(let i=0;i<w-1;i++){
@@ -59,6 +63,7 @@ export function canyonTerrain(material,shape){
     g.setAttribute('uv',new T.BufferAttribute(uv,2))
     g.setAttribute('tone',new T.BufferAttribute(tone,3))
     g.setAttribute('weights',new T.BufferAttribute(weights,4))
+    g.setAttribute('occ',new T.BufferAttribute(occ,1))
     g.setIndex(index)
     g.computeBoundingSphere()
     const mesh=new T.Mesh(g,material)
@@ -72,7 +77,8 @@ export function canyonTerrain(material,shape){
     return lerp(lerp(data[k*nx+i],data[k*nx+i+1],u),lerp(data[(k+1)*nx+i],data[(k+1)*nx+i+1],u),v)
   }
   const heightAt=(x,z)=>grid(heights,x,z)
+  const occAt=(x,z)=>grid(shaded,x,z)
   const edgeAt=(x,z)=>grid(edges,x,z)
   const slopeAt=(x,z)=>Math.hypot(heightAt(x+CELL,z)-heightAt(x-CELL,z),heightAt(x,z+CELL)-heightAt(x,z-CELL))/(2*CELL)
-  return {group,heightAt,edgeAt,slopeAt}
+  return {group,heightAt,occAt,edgeAt,slopeAt}
 }

@@ -25,11 +25,19 @@ attribute vec3 tone;
   attribute float flex;
   uniform float clock;
 #endif
+// Oclusión horneada al armar el mundo (0 despejado). Las piezas sin el
+// atributo, como las instanciadas, reciben 0.
+attribute float occ;
 varying vec3 P,N,C;
 varying vec2 coord;
+varying float Occ;
 void main(){
   vec3 p=position,n=normal;
-  C=tone;
+  C=tone;Occ=occ;
+  #ifdef ROCK
+    // Los bloques sueltos se oscurecen donde se apoyan.
+    Occ=max(occ,clamp((.05-position.y)*.55,0.,.5));
+  #endif
   #ifdef MODEL
     G=gloss;
   #endif
@@ -62,6 +70,24 @@ void main(){
 export const head=common+/*glsl*/`
 varying vec3 P,N,C;
 varying vec2 coord;
+varying float Occ;
+uniform vec3 skyTop,skyEdge,earthBounce;
+// Luz del cielo según la orientación: cielo arriba, horizonte en las caras
+// verticales y rebote del suelo abajo. La oclusión horneada la apaga.
+vec3 skyLight(vec3 n){
+  vec3 c=n.y>=0.?mix(skyEdge,skyTop,n.y):mix(skyEdge,earthBounce,-n.y);
+  return c*mix(1.,.452,under)*(1.-.5*Occ);
+}
+// Brillo del sol según la rugosidad (GGX): en ángulo rasante el asfalto, la
+// pintura y la piedra devuelven el sol, como en la realidad.
+float sunSpec(vec3 n,vec3 v,float rough){
+  vec3 h=safeNorm(v+sun);
+  float nl=sat(dot(n,sun)),nv=sat(dot(n,v))+1.e-3,nh=sat(dot(n,h)),vh=sat(dot(v,h));
+  float a2=sq(rough*rough);
+  float d=nh*nh*(a2-1.)+1.;
+  float vis=.5/(nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2)+1.e-4);
+  return min(3.,a2/(3.14159*d*d)*vis*(.04+.96*pow(1.-vh,5.))*nl);
+}
 `
 
 // Sombra de contacto de los autos sobre el piso (misma idea que la carretera
@@ -110,21 +136,22 @@ void main(){
   vec4 shape=texture2D(fields,uv*vec2(.044,.018));
   float fine=(rock.b-.5)*.8+(grit.b-.5)*.58;
   float large=(top.r-.5)*.55+(shape.z-.5)*.45;
-  // Árido fotográfico a dos escalas para que no se note la repetición.
-  vec3 photo=texture2D(asphalt,uv*.19).rgb;
-  vec3 broad=texture2D(asphalt,uv.yx*vec2(.047,.031)+.37).rgb;
-  float lum=dot(mix(photo,broad,.45),vec3(.33));
-  vec3 base=vec3(.318,.313,.31)*(.7+.62*lum)+fine*.2+large*.085;
+  // Árido fotográfico: la foto es oscura y pareja (media .12 ± .047), así que
+  // se usa su desviación, a dos escalas para que no se note la repetición. Del
+  // ruido queda lo justo: antes tapaba el grano y la pista se veía manchada.
+  float grain=clamp((dot(texture2D(asphalt,uv*.23).rgb,vec3(.33))-.12)/.047,-2.2,2.2);
+  float mottle=clamp((dot(texture2D(asphalt,uv.yx*vec2(.047,.031)+.37).rgb,vec3(.33))-.12)/.047,-2.,2.);
+  vec3 base=vec3(.285,.28,.278)*(1.+.14*grain+.055*mottle)+fine*.035+large*.045;
   // Boxes: losa de hormigón clara.
-  if(kind>1.5)base=vec3(.5,.485,.45)*(.8+.42*lum)+fine*.12+large*.05;
-  if(kind>2.5)base=vec3(.37,.355,.33)*(.72+.56*lum)+fine*.16+large*.09;
+  if(kind>1.5)base=vec3(.5,.485,.45)*(1.+.07*grain)+fine*.08+large*.05;
+  if(kind>2.5)base=vec3(.37,.355,.33)*(1.+.12*grain)+fine*.1+large*.09;
   // Goma depositada en la trazada y huellas paralelas de frenadas viejas.
   float streak=texture2D(fields,vec2(lane*.37,d*.0041)).g;
   float wave=texture2D(fields,vec2(lane*.11+.5,d*.017)).r;
   float bed=exp(-sq((lane-line)/1.7))*(kind<.5?1.:kind<2.5?.45:0.);
   float twin=exp(-sq((abs(lane-line-(wave-.5)*1.3)-.78)/.21));
   float rubber=bed*(.55+.75*smoothstep(.35,.8,streak))+twin*smoothstep(.46,.78,streak)*.85*(kind<1.5?1.:0.);
-  base*=1.-.2*sat(rubber);
+  base*=1.-.24*sat(rubber);
   float fw=max(.004,fwidth(lane));
   float paintLine=0.;
   if(halfW<40.&&kind<1.3){
@@ -143,20 +170,21 @@ void main(){
     base*=1.-.2*exp(-sq((abs(lane)-(halfW-.06))/.09))*(1.-paintLine);
     base=mix(base,vec3(.3,.34,.16),smoothstep(.16,-.05,edge)*smoothstep(.45,.8,shape.g)*.5);
   }
-  vec3 bump=texture2D(asphaltN,uv*.19).xyz*2.-1.;
-  vec3 nr=normalize(norm+vec3(bump.x+(rock.r-.5)*.5,0.,-bump.y+(rock.g-.5)*.5)*.2);
+  vec4 surf=texture2D(asphaltN,uv*.23);
+  vec2 bump=surf.xy*2.-1.;
+  float near=1.-smoothstep(30.,110.,dist);
+  vec3 nr=normalize(norm+vec3(bump.x*1.7+(rock.r-.5)*.3,0.,-bump.y*1.7+(rock.g-.5)*.3)*.42*near);
   float sh=staticShadow(P+norm*.046+sun*.036);
-  float ao=carsShade(P);
-  vec3 amb=bounce*(.847+.306*norm.y);
-  vec3 sunColor=keyLight*(.32+.43*max(0.,dot(nr,sun)));
-  vec3 c=base*(amb+sunColor*sh*sh);
-  float fres=pow(1.-sat(dot(norm,v)),3.2);
-  vec3 halfWay=normalize(v+sun);
-  float nH=sat(dot(nr,halfWay));
-  float quartz=smoothstep(.601,.891,rock.b+.204*grit.b);
-  c+=keyLight*(.09*pow(nH,53.)+.24*pow(nH,114.)*quartz+.2*pow(nH,16.)*sat(rubber))*sh;
-  c=mix(c,mist*.92,fres*.17*(.6+sat(rubber)));
-  c=c*ao+tailGlow(P);
+  float carAO=carsShade(P);
+  vec3 c=base*(skyLight(norm)+keyLight*(.06+.8*max(0.,dot(nr,sun)))*sh);
+  float rough=clamp(surf.b*.66-.07*sat(rubber),.3,.9);
+  c+=keyLight*sunSpec(nr,v,rough)*sh;
+  float quartz=smoothstep(.62,.9,rock.b+.2*grit.b);
+  c+=keyLight*.09*pow(sat(dot(nr,safeNorm(v+sun))),90.)*quartz*sh*near;
+  // Reflejo del cielo en ángulo rasante.
+  float fres=pow(1.-sat(dot(norm,v)),5.);
+  c=mix(c,mist*.9,fres*(.24+.22*sat(rubber)));
+  c=c*carAO+tailGlow(P);
   gl_FragColor=vec4(aerial(c,P),1.);
 }`
 
@@ -167,12 +195,12 @@ void main(){
   vec3 n=normalize(N);
   vec4 grain=texture2D(chip,P.xz*.6);
   vec4 wear=texture2D(weather,P.xz*.13);
-  float keep=smoothstep(.2,.52,grain.b+wear.r*.35-wear.a*.3);
+  float keep=smoothstep(.2,.56,grain.b+wear.r*.35-wear.a*.3);
   if(keep<.35)discard;
-  vec3 c=C*(.86+(grain.b-.5)*.45+(wear.g-.5)*.12);
-  c=mix(vec3(.33,.32,.31),c,.35+.65*keep);
+  vec3 c=C*(.66+(grain.b-.5)*.4+(wear.g-.5)*.14);
+  c=mix(vec3(.3,.295,.29),c,.25+.6*keep);
   float sh=staticShadow(P+n*.05+sun*.04);
-  c*=bounce*(.847+.306*n.y)+keyLight*(.32+.43*max(0.,dot(n,sun)))*sh*sh;
+  c*=skyLight(n)+keyLight*(.06+.8*max(0.,dot(n,sun)))*sh;
   gl_FragColor=vec4(aerial(c*carsShade(P),P),1.);
 }`
 
@@ -223,6 +251,9 @@ void main(){
   vec3 turfFine=texture2D(grass,P.xz*.46).rgb;
   vec3 turfMid=texture2D(grass,P.xz*.085+.37).rgb;
   float tuft=dot(turfFine,vec3(.3,.55,.15));
+  // Oclusión y relieve de cada material, que se apagan con la distancia.
+  float closeUp=1.-smoothstep(55.,95.,dist);
+  vec4 turf=texture2D(grassN,P.xz*.46);
   float meadow=dot(turfMid,vec3(.3,.55,.15));
   float hillside=big.a;
   float vigour=sat(.18+tuft*.72+meadow*.48+hillside*.34+(big.r-.5)*.42+(mid.a-.5)*.3
@@ -244,6 +275,7 @@ void main(){
   lawn=mix(lawn,vec3(.27,.19,.1),soil*.6);
   lawn*=1.-.13*smoothstep(.62,.92,gully)*smoothstep(.12,.4,slope);
   lawn*=.62+.78*tuft+.38*fine.g+.18*fine.r;
+  lawn*=mix(1.,turf.a*2.,.8*closeUp);
   // Hojarasca bajo selva: oliva oscuro y marrón, nunca verde plano.
   vec3 leaf=mix(vec3(.055,.075,.028),vec3(.16,.145,.055),sat(meadow*1.25+(fine.r-.5)*.4));
   leaf=mix(leaf,vec3(.23,.16,.075),smoothstep(.62,.9,fine.b)*.45);
@@ -258,10 +290,7 @@ void main(){
   }
   vec3 col=mix(lawn,leaf,sat(W.w));
   vec3 bend=vec3(0.);
-  if(rock<.92&&dist<90.){
-    vec3 b=texture2D(grassN,P.xz*.46).xyz*2.-1.;
-    bend+=vec3(b.x,0.,-b.y)*.34*(1.-rock)*(1.-smoothstep(55.,90.,dist));
-  }
+  bend+=vec3(turf.x*2.-1.,0.,1.-turf.y*2.)*.42*(1.-rock)*closeUp;
   // Grava/tierra de escapatoria: cálida, con piedras, surcos y hierba seca
   // colonizando los bordes en vez de una alfombra crema uniforme. En los
   // arcenes tone=(tipo, posición a través, parche) y coord=(lateral, s):
@@ -318,11 +347,15 @@ void main(){
   if(vergeKind>.5&&vergeKind<1.5)sandMix*=.45; // la grava manda en la escapatoria
   col=mix(col,beach,sandMix);
   if(sandMix>.01){
-    vec3 b=texture2D(sandN,P.xz*.31).xyz*2.-1.;
-    vec3 s=texture2D(shoreN,P.xz*.16).xyz*2.-1.;
-    bend+=vec3(mix(b.x,s.x,shoreMix),0.,-mix(b.y,s.y,shoreMix))*.62*sandMix;
+    vec4 b=texture2D(sandN,P.xz*.31),w=texture2D(shoreN,P.xz*.16),m=mix(b,w,shoreMix);
+    bend+=vec3(m.x*2.-1.,0.,1.-m.y*2.)*.7*sandMix;
+    col*=mix(1.,m.a*2.,.75*sandMix*closeUp);
   }
-  if(gravelMix>.01){vec3 b=texture2D(gravelN,P.xz*.34).xyz*2.-1.;bend+=vec3(b.x,0.,-b.y)*.85*gravelMix;}
+  if(gravelMix>.01){
+    vec4 b=texture2D(gravelN,P.xz*.34);
+    bend+=vec3(b.x*2.-1.,0.,1.-b.y*2.)*gravelMix;
+    col*=mix(1.,b.a*2.,.85*gravelMix*closeUp);
+  }
   if(rock>.01){
     // Caliza triplanar con dos fotos CC0: cliff_side para bancos grandes y
     // rock_face para fractura fina. Estratos por cota deformados por ruido,
@@ -350,10 +383,11 @@ void main(){
     float damp=(1.-smoothstep(.25,3.2,P.y))*(.45+.55*crack);
     face*=1.-.34*damp;
     col=mix(col,face,rock);
-    vec3 b1=texture2D(cliffN,(w.y>.5?P.xz:(w.x>w.z?P.zy:P.xy))*.062).xyz*2.-1.;
-    vec3 b2=texture2D(rockFaceN,faceUV).xyz*2.-1.;
-    vec3 b=mix(b1,b2,.48);
-    bend+=vec3(b.x,b.y*.55,b.x)*1.2*rock;
+    vec4 b1=texture2D(cliffN,(w.y>.5?P.xz:(w.x>w.z?P.zy:P.xy))*.062);
+    vec4 b2=texture2D(rockFaceN,faceUV);
+    vec3 b=mix(b1.xyz,b2.xyz,.48)*2.-1.;
+    col*=mix(1.,b1.a+b2.a,.85*rock);
+    bend+=vec3(b.x,b.y*.55,b.x)*1.5*rock;
   }
   // Arena mojada y rompiente donde la playa toca el agua.
   float surge=.16+.13*sin(clock*1.35+P.x*.055+P.z*.047+big.r*7.);
@@ -365,7 +399,7 @@ void main(){
   n=normalize(n+bend*(1.-smoothstep(45.,150.,dist))*.6);
   float sh=surfaceLight(P,n);
   float nl=max(0.,dot(n,sun));
-  col*=ambientLight(n,P)+keyLight*(nl*.86+.08)*sh;
+  col*=skyLight(n)+keyLight*(nl*.93+.03)*sh;
   // Brillo húmedo discreto en arena mojada y roca al pie del mar.
   float wetRock=rock*(1.-smoothstep(.2,3.,P.y));
   col+=keyLight*pow(sat(dot(n,normalize(sun+view))),28.)*(wet*.1+wetRock*.16)*sh;
@@ -386,8 +420,10 @@ void main(){
   float speck=texture2D(fields,at*.37).b;
   vec3 c=C*(.8+.4*lum+(speck-.5)*.12);
   // Relieve fino del hormigón/chapa: rompe el plano perfecto de las cajas.
-  vec3 bump=texture2D(concreteN,at*.41).xyz*2.-1.;
-  n=normalize(n+vec3(bump.x,bump.y*.4,-bump.x)*.14*(1.-coord.x));
+  vec4 pore=texture2D(concreteN,at*.41);
+  vec3 bump=pore.xyz*2.-1.;
+  c*=mix(1.,pore.a*2.,.7*(1.-coord.x));
+  n=normalize(n+vec3(bump.x,bump.y*.4,-bump.x)*.2*(1.-coord.x));
   // Churretones verticales de lluvia y polvo acumulado en caras horizontales.
   float streak=texture2D(fields,vec2((P.x+P.z)*.85,P.y*.045)).g;
   c*=1.-.16*smoothstep(.55,.9,streak)*(1.-a.y);
@@ -396,7 +432,7 @@ void main(){
   // se resuelven con las manchas de contacto de la geometría (material skid).
   float sh=surfaceLight(P,n);
   float nl=sat(dot(n,sun));
-  c*=ambientLight(n,P)+keyLight*(nl*.86+.08)*sh;
+  c*=skyLight(n)+keyLight*(nl*.92+.03)*sh;
   vec3 r=reflect(-v,n);
   c+=coord.x*(keyLight*pow(sat(dot(r,sun)),24.)*sh+mist*.16*smoothstep(-.1,.6,r.y));
   c+=C*coord.y;
@@ -424,7 +460,7 @@ void main(){
   c*=1.-.10*smoothstep(.55,.9,streak)*(1.-a.y);
   float sh=surfaceLight(P,n);
   float nl=sat(dot(n,sun));
-  c*=ambientLight(n,P)+keyLight*(nl*.86+.08)*sh;
+  c*=skyLight(n)+keyLight*(nl*.92+.03)*sh;
   vec3 r=reflect(-v,n);
   c+=G*(keyLight*pow(sat(dot(r,sun)),28.)*sh+mist*.18*smoothstep(-.1,.6,r.y));
   gl_FragColor=vec4(aerial(c,P),1.);
@@ -439,22 +475,52 @@ void main(){
   vec4 ink=texture2D(atlas,coord);
   if(ink.a<.4)discard;
   float sh=surfaceLight(P+n*.05,n);
-  vec3 c=ink.rgb*(ambientLight(n,P)*1.05+keyLight*(sat(dot(n,sun))*.62+.2)*sh+.06);
+  vec3 c=ink.rgb*(skyLight(n)*1.05+keyLight*(sat(dot(n,sun))*.62+.2)*sh+.06);
   c+=ink.rgb*C.x;
   gl_FragColor=vec4(aerial(min(c,vec3(1.08)),P),1.);
 }`
 
-// Malla de simple torsión: recorte por alfa.
+// Malla de simple torsión: alambre fino y oscuro. Con mipmaps el alfa es la
+// cobertura media; el recorte con ruido la respeta a cualquier distancia y el
+// TAA lo alisa, sin el velo claro de antes.
 const fenceFragment=head+/*glsl*/`
 uniform sampler2D wire;
 void main(){
-  float a=texture2D(wire,coord).a;
+  float cover=texture2D(wire,coord).a;
   float dist=length(cameraPosition-P);
-  // Lejos la malla se vuelve un velo tenue en vez de parpadear.
   float noise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-  if(dist<38.){if(a<.42)discard;}else if(noise>.13*(1.-smoothstep(120.,320.,dist)))discard;
-  vec3 c=C*(bounce*.95+keyLight*.55*surfaceLight(P,normalize(N)));
+  float cut=mix(.45,noise*.88+.06,smoothstep(5.,22.,dist));
+  if(cover*(1.-.4*smoothstep(45.,200.,dist))<cut)discard;
+  vec3 c=C*.55*(skyEdge+keyLight*.45*surfaceLight(P,normalize(N)));
   gl_FragColor=vec4(aerial(c,P),1.);
+}`
+
+// Pianos: pintura gastada, goma junto a la pista y polvo hacia fuera.
+// uv = (metros desde el borde de la calzada, s).
+const kerbFragment=head+carShade+/*glsl*/`
+uniform sampler2D chip,concrete,concreteN;
+void main(){
+  vec3 n=normalize(N);
+  vec3 v=normalize(cameraPosition-P);
+  if(dot(n,v)<0.)n=-n;
+  vec4 speck=texture2D(chip,P.xz*.9);
+  vec4 wear=texture2D(fields,P.xz*.21);
+  vec4 pore=texture2D(concreteN,P.xz*.7);
+  float lum=dot(texture2D(concrete,P.xz*.5).rgb,vec3(.33));
+  vec3 paint=mix(vec3(dot(C,vec3(.33))),C,.86)*(.72+.34*lum+(speck.b-.5)*.22);
+  // Desconchones que dejan ver el hormigón.
+  float flake=smoothstep(.64,.8,wear.r+.3*(speck.b-.5));
+  vec3 c=mix(paint,vec3(.5,.47,.42)*(.55+.62*lum),flake*.85);
+  float streak=texture2D(fields,vec2(coord.x*.9,coord.y*.07)).g;
+  float rubber=(1.-smoothstep(.1,.9,coord.x))*smoothstep(.35,.75,streak);
+  c=mix(c,vec3(.09,.085,.082),rubber*.6);
+  // Polvo del color del suelo, más hacia el borde exterior.
+  c=mix(c,earthBounce*1.2,smoothstep(.35,1.25,coord.x)*smoothstep(.35,.75,wear.g)*.55);
+  n=normalize(n+vec3(pore.x*2.-1.,0.,1.-pore.y*2.)*.2);
+  float sh=surfaceLight(P,n);
+  c*=skyLight(n)+keyLight*(sat(dot(n,sun))*.92+.03)*sh;
+  c+=keyLight*sunSpec(n,v,.46)*sh*(1.-flake);
+  gl_FragColor=vec4(aerial(c*carsShade(P),P),1.);
 }`
 
 // Palmeras y plantas modeladas: hojas con luz a contraluz, tronco con corteza.
@@ -478,7 +544,7 @@ void main(){
     vec3 b=texture2D(trunkN,vec2(coord.x,coord.y+40.)).xyz*2.-1.;
     n=normalize(n+vec3(b.x,b.y*.6,b.x)*.48);
     c*=.2+1.*bark*vec3(.96,.89,.79);
-    c*=ambientLight(n,P)+keyLight*(sat(dot(n,sun))+.08)*sh;
+    c*=skyLight(n)+keyLight*(sat(dot(n,sun))+.05)*sh;
   }
   gl_FragColor=vec4(aerial(c,P),1.);
 }`
@@ -489,7 +555,7 @@ void main(){
   if(dot(n,cameraPosition-P)<0.)n=-n;
   float band=step(.34,coord.y)*(1.-step(.66,coord.y));
   vec3 c=mix(C,vec3(.92),band*.9);
-  c*=ambientLight(n,P)+keyLight*(abs(dot(n,sun))*.6+.3)*surfaceLight(P,n);
+  c*=skyLight(n)+keyLight*(abs(dot(n,sun))*.6+.3)*surfaceLight(P,n);
   gl_FragColor=vec4(aerial(c,P),1.);
 }`
 
@@ -498,9 +564,10 @@ attribute vec3 tone;
 uniform float clock;
 varying vec3 P,N,C;
 varying vec2 coord;
+varying float Occ;
 void main(){
   vec3 p=position;
-  C=tone;coord=uv;
+  C=tone;coord=uv;Occ=0.;
   float wave=sin(uv.x*7.-clock*7.3+position.x*.7)*.14+sin(uv.x*13.-clock*11.)*.05;
   p+=normal*wave*uv.x;
   p.y-=uv.x*uv.x*.14;
@@ -528,6 +595,7 @@ export function circuitMaterials(u,maps){
     model:make(modelFragment,{defines:{MODEL:1},side:T.DoubleSide}),
     sign:make(signFragment,{side:T.DoubleSide}),
     fence:make(fenceFragment,{side:T.DoubleSide}),
+    kerb:make(kerbFragment,{side:T.DoubleSide}),
     palm:make(palmFragment,{defines:{TINT:1,SWAY:1},side:T.DoubleSide}),
     flag:new T.ShaderMaterial({uniforms,vertexShader:flagVertex,fragmentShader:flagFragment,side:T.DoubleSide})
   }

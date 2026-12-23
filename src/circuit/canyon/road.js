@@ -13,7 +13,9 @@ import {WHITE,YELLOW,RED} from './common.js'
 /** Cuánta tierra hay bajo las ruedas en la vuelta principal (0 asfalto). */
 export function dirtness(s){
   const u=wrap(s),d=def.dirt
-  return smooth(d.from-9,d.from+9,u)*(1-smooth(d.to-9,d.to+9,u))
+  // Rampa larga: el sombreador la deshace en huellas y parches. El agarre lo
+  // fija la física en from/to, donde la tierra ya cubre casi todo.
+  return smooth(d.from-22,d.from+14,u)*(1-smooth(d.to-14,d.to+22,u))
 }
 
 export function canyonRoad(materials,canyon,scenery){
@@ -120,7 +122,7 @@ export function canyonRoad(materials,canyon,scenery){
       let previous=null
       for(let k=0;k<=2;k++){
         const u=j+end*k/2,taper=clamp(Math.min(u,length-u)/3,0,1)
-        const row=profile.map(([x,y],i)=>m.point(path.point(from+u,side,x,y+(i===1?.058*taper:i===2?.026*taper:0)),tone,.12,0))
+        const row=profile.map(([x,y],i)=>m.point(path.point(from+u,side,x,y+(i===1?.058*taper:i===2?.026*taper:0)),tone,x,from+u))
         if(side<0)row.reverse()
         if(previous)for(let q=0;q<row.length-1;q++)m.quad(previous[q],previous[q+1],row[q+1],row[q])
         previous=row
@@ -141,7 +143,7 @@ export function canyonRoad(materials,canyon,scenery){
       }}
     for(const c of scenery.branchCurbs??[])block(branchPath,c.from,c.to,c.side)
   }
-  add(curbs,materials.solid,1)
+  add(curbs,materials.kerb,1)
 
   // ----- Rejilla de acero del puente -----
   {

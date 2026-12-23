@@ -54,9 +54,14 @@ function target(width,height,depth=false){
 // El sol del mapa fija rumbo y altura; el tema, el color de la luz y la bruma:
 // tarde clara en la costa o sol bajo y polvo cálido en el cañón.
 const canyon=map.theme==='canyon'
-const keyLight=canyon?[1.52,1.19,.84]:[1.52,1.34,.99]
+const keyLight=canyon?[1.68,1.31,.93]:[1.62,1.34,.88]
 const bounce=canyon?[.6,.57,.57]:[.5,.56,.64]
 const mist=canyon?[.84,.72,.6]:[.72,.83,.91]
+// Luz del cielo de los materiales del circuito: arriba, horizonte y rebote del
+// suelo. En el cañón las paredes rojas devuelven luz cálida.
+const skyTop=canyon?[.86,.78,.86]:[.58,.71,.93]
+const skyEdge=canyon?[.86,.68,.57]:[.6,.6,.58]
+const earthBounce=canyon?[.62,.35,.21]:[.42,.37,.27]
 
 export class CircuitRenderer{
   constructor(canvas,report){
@@ -110,6 +115,9 @@ export class CircuitRenderer{
     this.u=this.rig.u
     this.soil=new SoilView(this.u)
     this.u.sight.value=2400
+    this.u.skyTop={value:new T.Vector3(...skyTop)}
+    this.u.skyEdge={value:new T.Vector3(...skyEdge)}
+    this.u.earthBounce={value:new T.Vector3(...earthBounce)}
     this.light()
     this.materials=circuitMaterials(this.u,models?{modelAtlas:{value:models.atlas}}:{})
     this.materials.hard=surfaceMaterials(this.u).hard

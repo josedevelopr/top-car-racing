@@ -9,6 +9,7 @@ import {buildSigns} from './signs.js'
 import {buildStructures} from './structures.js'
 import {buildRocks} from './rocks.js'
 import {buildFlora} from './flora.js'
+import {bakeOcclusion} from './occlusion.js'
 
 export function buildCircuitWorld({materials,plants,habitat,u,models=null}){
   const {scenery}=map
@@ -19,5 +20,6 @@ export function buildCircuitWorld({materials,plants,habitat,u,models=null}){
   world.name=map.title
   world.add(terrain.group,buildRoad(materials,scenery),buildBarriers(materials,scenery),
     buildSigns(materials,scenery),buildStructures(materials,terrain,scenery,models),rocks.group,flora.group)
+  bakeOcclusion(world,terrain)
   return {world,terrain,flora}
 }

@@ -16,7 +16,7 @@ export function wireTexture(){
   return canvasTexture(128,128,(g,w,h)=>{
     g.clearRect(0,0,w,h)
     g.strokeStyle='rgba(255,255,255,1)'
-    g.lineWidth=7
+    g.lineWidth=3.5
     for(let x=-w;x<=w*2;x+=32){
       g.beginPath();g.moveTo(x,0);g.lineTo(x+h,h);g.stroke()
       g.beginPath();g.moveTo(x,0);g.lineTo(x-h,h);g.stroke()

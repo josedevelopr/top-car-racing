@@ -3,7 +3,7 @@
 // Referencias: docs/mapas/M02/ (plano, vista aérea y vistas por sector).
 export default {
   // Sol de media tarde desde el suroeste: sombras largas sobre la arenisca.
-  sun:{azimuth:4.36,elevation:.66},
+  sun:{azimuth:4.36,elevation:.74},
 
   // ----- Relieve -----
   zones:{

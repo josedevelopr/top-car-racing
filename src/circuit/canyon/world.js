@@ -18,6 +18,7 @@ import {canyonRocks,rng} from './rocks.js'
 import {canyonFlora} from './flora.js'
 import {canyonProps} from './props.js'
 import {Tiles} from './common.js'
+import {bakeOcclusion} from '../occlusion.js'
 
 const SHIRTS=[[.66,.1,.08],[.12,.2,.42],[.86,.84,.8],[.13,.13,.15],[.82,.5,.1],[.08,.36,.3],[.55,.55,.58]]
 
@@ -97,5 +98,6 @@ export function buildCanyonWorld({materials,canyon,models=null}){
   world.name=map.name
   world.add(terrain.group,road,barriers,works,people.build(),bridge,rocks.group,flora.group,props.group)
   if(tunnel)world.add(tunnel)
+  bakeOcclusion(world,terrain)
   return {world,terrain,flora,props,shape}
 }

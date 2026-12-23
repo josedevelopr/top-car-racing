@@ -16,26 +16,76 @@ const photo=(id,map,res='1k')=>loader.loadAsync(asset(`./assets/m01/textures/${i
   .catch(()=>{
     // Sin binarios, un píxel neutro: el mundo se ve plano pero se puede jugar.
     console.warn(`Falta la textura ${id}_${map}`)
-    const flat=map==='nor_gl'?[128,128,255,255]:[150,142,128,255]
-    const t=new T.DataTexture(new Uint8Array(flat),1,1)
+    const t=new T.DataTexture(new Uint8Array([150,142,128,255]),1,1)
     t.needsUpdate=true
     return tune(t)
   })
 
+// Los sombreadores solo usan x e y de cada normal, así que la rugosidad y la
+// oclusión de la foto viajan en los canales libres de la misma textura: no
+// gastan unidades de textura (el mínimo de WebGL2 es 16) ni memoria.
+// R,G = normal · B = rugosidad · A = oclusión relativa a su media (0.5 = media),
+// para dar volumen a las juntas sin oscurecer el conjunto.
+async function pixels(url){
+  const response=await fetch(url)
+  if(!response.ok)throw Error(url)
+  const image=await createImageBitmap(await response.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'})
+  const canvas=document.createElement('canvas')
+  canvas.width=image.width;canvas.height=image.height
+  const g=canvas.getContext('2d',{willReadFrequently:true})
+  g.drawImage(image,0,0)
+  image.close()
+  return g.getImageData(0,0,canvas.width,canvas.height)
+}
+function relief(data,width,height){
+  const t=new T.DataTexture(data,width,height)
+  t.magFilter=T.LinearFilter
+  t.minFilter=T.LinearMipmapLinearFilter
+  t.generateMipmaps=true
+  t.needsUpdate=true
+  return tune(t)
+}
+async function surface(id,res='1k'){
+  const url=map=>asset(`./assets/m01/textures/${id}/${id}_${res}_${map}.jpg`)
+  try{
+    const [nor,arm]=await Promise.all([pixels(url('nor_gl')),pixels(url('arm')).catch(()=>null)])
+    const {width,height}=nor,out=new Uint8Array(width*height*4)
+    let mean=0
+    if(arm){
+      for(let i=0;i<width*height;i++)mean+=arm.data[i*4]
+      mean/=width*height
+    }
+    // La fila 0 de la textura es la de abajo, como con TextureLoader.
+    for(let y=0;y<height;y++){
+      let from=(height-1-y)*width*4,to=y*width*4
+      for(let x=0;x<width;x++,from+=4,to+=4){
+        out[to]=nor.data[from]
+        out[to+1]=nor.data[from+1]
+        out[to+2]=arm?arm.data[from+1]:210
+        out[to+3]=arm&&mean>0?Math.min(255,Math.round(arm.data[from]/mean*127.5)):128
+      }
+    }
+    return relief(out,width,height)
+  }catch{
+    console.warn(`Falta la textura ${id}_nor_gl`)
+    return relief(new Uint8Array([128,128,210,128]),1,1)
+  }
+}
+
 export async function circuitTextures(step=()=>{}){
   const list={
-    asphalt:['asphalt_track','diff','2k'],asphaltN:['asphalt_track','nor_gl','2k'],
-    sand:['coast_sand_04','diff'],sandN:['coast_sand_04','nor_gl'],
-    shore:['coast_sand_rocks_02','diff'],shoreN:['coast_sand_rocks_02','nor_gl'],
-    gravel:['sandy_gravel_02','diff'],gravelN:['sandy_gravel_02','nor_gl'],
-    grass:['aerial_grass_rock','diff'],grassN:['aerial_grass_rock','nor_gl'],
-    cliff:['cliff_side','diff'],cliffN:['cliff_side','nor_gl'],
-    rockFace:['rock_face','diff'],rockFaceN:['rock_face','nor_gl'],
-    concrete:['rough_concrete','diff'],concreteN:['rough_concrete','nor_gl'],
-    trunk:['palm_tree_bark','diff'],trunkN:['palm_tree_bark','nor_gl']
+    asphalt:()=>photo('asphalt_track','diff','2k'),asphaltN:()=>surface('asphalt_track','2k'),
+    sand:()=>photo('coast_sand_04','diff'),sandN:()=>surface('coast_sand_04'),
+    shore:()=>photo('coast_sand_rocks_02','diff'),shoreN:()=>surface('coast_sand_rocks_02'),
+    gravel:()=>photo('sandy_gravel_02','diff'),gravelN:()=>surface('sandy_gravel_02'),
+    grass:()=>photo('aerial_grass_rock','diff'),grassN:()=>surface('aerial_grass_rock'),
+    cliff:()=>photo('cliff_side','diff'),cliffN:()=>surface('cliff_side'),
+    rockFace:()=>photo('rock_face','diff'),rockFaceN:()=>surface('rock_face'),
+    concrete:()=>photo('rough_concrete','diff'),concreteN:()=>surface('rough_concrete'),
+    trunk:()=>photo('palm_tree_bark','diff'),trunkN:()=>surface('palm_tree_bark')
   }
-  const entries=await Promise.all(Object.entries(list).map(async([key,args])=>{
-    const t=await photo(...args)
+  const entries=await Promise.all(Object.entries(list).map(async([key,load])=>{
+    const t=await load()
     step()
     return [key,{value:t}]
   }))
