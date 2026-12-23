@@ -29,9 +29,11 @@ for(let m=0;m<forkRoad.length;m+=.5){
 
 const named=name=>Object.assign(new T.MeshBasicMaterial(),{name})
 const proxy=()=>new Proxy({},{get:(cache,key)=>cache[key]??=named(key)})
-const pack=readFileSync(new URL('../public/assets/m01/models/pack.bin',import.meta.url))
-const models={geometries:parseModelPack(pack.buffer.slice(pack.byteOffset,pack.byteOffset+pack.byteLength))}
-const {world}=buildCanyonWorld({materials:proxy(),canyon:proxy(),models})
+const load=map=>{
+  const pack=readFileSync(new URL(`../public/assets/${map}/models/pack.bin`,import.meta.url))
+  return {geometries:parseModelPack(pack.buffer.slice(pack.byteOffset,pack.byteOffset+pack.byteLength))}
+}
+const {world}=buildCanyonWorld({materials:proxy(),canyon:proxy(),models:load('m01'),scans:load('m02')})
 world.updateMatrixWorld(true)
 
 const ON_TRACK=new Set(['Obstáculos','Potenciadores'])
@@ -54,7 +56,7 @@ test('Nothing solid or leafy stands on the M02 track or inside its tunnel',()=>{
     }
   }
   // Si el mundo saliera vacío, la revisión no probaría nada.
-  for(const name of ['Terreno','Calzada','Cierres','Obras','Puente','Rocas','Vegetación','Galería'])
+  for(const name of ['Terreno','Calzada','Cierres','Obras','Puente','Rocas','Vegetación','Escaneos','Galería'])
     assert(counted[name]>0,'sin mallas en '+name+': '+JSON.stringify(counted))
   assert.equal(road.worst().length,0,road.summary())
 })

@@ -15,7 +15,7 @@ const VERTEX=24 // pos i16x3, nor i8x3+pad, uv u16x2, tone u8x3, tint u8, gloss 
 export function parseModelPack(buffer){
   const bytes=new Uint8Array(buffer)
   const magic=String.fromCharCode(...bytes.subarray(0,5))
-  if(magic!=='TCRM1')throw Error('Pack de modelos M01 no reconocido')
+  if(magic!=='TCRM1')throw Error('Pack de modelos no reconocido')
   const view=new DataView(buffer)
   const headerLength=view.getUint32(5,true)
   const header=JSON.parse(new TextDecoder().decode(bytes.subarray(9,9+headerLength)))
@@ -54,22 +54,36 @@ export function parseModelPack(buffer){
   return geometries
 }
 
-/** Carga pack + atlas; si falta algo devuelve null y se usa el procedural. */
-export async function loadCircuitModels(step=()=>{}){
+async function loadPack(folder,images,step){
   try{
-    const [packResponse,atlas]=await Promise.all([
-      binary('./assets/m01/models/pack.bin'),
-      new T.TextureLoader().loadAsync(asset('./assets/m01/models/atlas.webp'))
+    const loader=new T.TextureLoader()
+    const [packResponse,...textures]=await Promise.all([
+      binary(folder+'pack.bin'),
+      ...images.map(name=>loader.loadAsync(asset(folder+name)))
     ])
     if(!packResponse.ok)throw Error('pack.bin '+packResponse.status)
     const geometries=parseModelPack(await packResponse.arrayBuffer())
-    atlas.colorSpace=T.NoColorSpace
-    atlas.anisotropy=8
+    for(const texture of textures){
+      texture.colorSpace=T.NoColorSpace
+      texture.anisotropy=8
+    }
     step()
-    return {geometries,atlas}
+    return {geometries,textures}
   }catch(error){
-    console.warn('Sin pack de modelos M01, fondo procedural:',error.message)
+    console.warn(`Sin los modelos de ${folder}, se usa el procedural:`,error.message)
     step()
     return null
   }
+}
+
+/** Carga pack + atlas; si falta algo devuelve null y se usa el procedural. */
+export async function loadCircuitModels(step=()=>{}){
+  const pack=await loadPack('./assets/m01/models/',['atlas.webp'],step)
+  return pack&&{geometries:pack.geometries,atlas:pack.textures[0]}
+}
+
+/** Escaneos del cañón (M02): pared, peñascos y matorral, con su relieve. */
+export async function loadScans(step=()=>{}){
+  const pack=await loadPack('./assets/m02/models/',['atlas.webp','normal.webp'],step)
+  return pack&&{geometries:pack.geometries,color:pack.textures[0],normal:pack.textures[1]}
 }

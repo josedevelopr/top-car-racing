@@ -25,7 +25,12 @@ export default {
   },
 
   // Peñascos [x, z, radio] en las islas entre la Ruta A y la Ruta B.
-  outcrops:[[175,-353,6],[197,-338,9],[227,-319,11],[262,-296,8],[731,-353,8],[777,-187,8],[770,-196,5]],
+  outcrops:[[731,-353,8],[777,-187,8],[770,-196,5]],
+  // Peñascos entre las dos rutas: con los escaneos son paredes de bloques.
+  bluffs:[[175,-353,6],[197,-338,9],[227,-319,11],[262,-296,8]],
+  // Bifurcación que se viste con los escaneos: Ruta A en s, Ruta B en m, y el
+  // giro con que las paredes miran a quien llega.
+  dressing:{face:-2.36,main:[400,760],branch:[0,118]},
 
   // Matorral apretado [x, z, radio, matas] sobre las lomas que se ven de cerca.
   patches:[[204,-284,42,60],[773,-190,22,90],[505,-277,60,70],[262,-96,30,40]],

@@ -11,25 +11,28 @@ function tune(t,repeat=true){
   t.anisotropy=8
   return t
 }
+function flat(rgba){
+  const t=new T.DataTexture(new Uint8Array(rgba),1,1)
+  t.needsUpdate=true
+  return tune(t)
+}
+// Sin binarios, un píxel neutro: el mundo se ve plano pero se puede jugar.
+const missing=name=>{console.warn('Falta la textura '+name);return flat([150,142,128,255])}
+
 const photo=(id,map,res='1k')=>loader.loadAsync(asset(`./assets/m01/textures/${id}/${id}_${res}_${map}.jpg`))
   .then(tune)
-  .catch(()=>{
-    // Sin binarios, un píxel neutro: el mundo se ve plano pero se puede jugar.
-    console.warn(`Falta la textura ${id}_${map}`)
-    const t=new T.DataTexture(new Uint8Array([150,142,128,255]),1,1)
-    t.needsUpdate=true
-    return tune(t)
-  })
+  .catch(()=>missing(`${id}_${map}`))
 
 // Los sombreadores solo usan x e y de cada normal, así que la rugosidad y la
 // oclusión de la foto viajan en los canales libres de la misma textura: no
 // gastan unidades de textura (el mínimo de WebGL2 es 16) ni memoria.
 // R,G = normal · B = rugosidad · A = oclusión relativa a su media (0.5 = media),
 // para dar volumen a las juntas sin oscurecer el conjunto.
-async function pixels(url){
+async function pixels(url,size){
   const response=await fetch(url)
   if(!response.ok)throw Error(url)
-  const image=await createImageBitmap(await response.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'})
+  const image=await createImageBitmap(await response.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none',
+    ...size&&{resizeWidth:size,resizeHeight:size,resizeQuality:'high'}})
   const canvas=document.createElement('canvas')
   canvas.width=image.width;canvas.height=image.height
   const g=canvas.getContext('2d',{willReadFrequently:true})
@@ -45,10 +48,10 @@ function relief(data,width,height){
   t.needsUpdate=true
   return tune(t)
 }
-async function surface(id,res='1k'){
-  const url=map=>asset(`./assets/m01/textures/${id}/${id}_${res}_${map}.jpg`)
+const surface=(id,res='1k')=>packed(map=>asset(`./assets/m01/textures/${id}/${id}_${res}_${map}.jpg`),id)
+async function packed(url,id,size){
   try{
-    const [nor,arm]=await Promise.all([pixels(url('nor_gl')),pixels(url('arm')).catch(()=>null)])
+    const [nor,arm]=await Promise.all([pixels(url('nor_gl'),size),pixels(url('arm'),size).catch(()=>null)])
     const {width,height}=nor,out=new Uint8Array(width*height*4)
     let mean=0
     if(arm){
@@ -70,6 +73,33 @@ async function surface(id,res='1k'){
     console.warn(`Falta la textura ${id}_nor_gl`)
     return relief(new Uint8Array([128,128,210,128]),1,1)
   }
+}
+
+// Texturas propias del cañón (M02). La tierra laterita ocupa el lugar de la
+// arena de costa; madera y chapa van a 512 para no pasar del tope de memoria.
+const canyonUrl=(id,map)=>asset(`./assets/m02/textures/${id}/${id}_${map}_1k.jpg`)
+async function canyonPhoto(id,size){
+  try{
+    const data=await pixels(canyonUrl(id,'diff'),size)
+    const {width,height}=data,out=new Uint8Array(data.data.length)
+    for(let y=0;y<height;y++)out.set(data.data.subarray((height-1-y)*width*4,(height-y)*width*4),y*width*4)
+    return relief(out,width,height)
+  }catch{return missing(id+'_diff')}
+}
+
+export async function canyonTextures(step=()=>{}){
+  const soil='red_laterite_soil_stones'
+  const list={
+    sand:()=>canyonPhoto(soil),sandN:()=>packed(map=>canyonUrl(soil,map),soil),
+    planks:()=>canyonPhoto('weathered_planks',512),planksN:()=>packed(map=>canyonUrl('weathered_planks',map),'weathered_planks',512),
+    rust:()=>canyonPhoto('rusty_metal_02',512),rustN:()=>packed(map=>canyonUrl('rusty_metal_02',map),'rusty_metal_02',512)
+  }
+  const entries=await Promise.all(Object.entries(list).map(async([key,load])=>{
+    const t=await load()
+    step()
+    return [key,{value:t}]
+  }))
+  return Object.fromEntries(entries)
 }
 
 export async function circuitTextures(step=()=>{}){

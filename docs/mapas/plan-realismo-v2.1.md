@@ -183,7 +183,7 @@ Lámina de antes y ahora: [bifurcación y horquilla](realismo/fase1b-m02.jpg).
 Frente a la fase 1, en las 4 vistas del M02: 13 a 16 llamadas de dibujo más por
 cuadro, triángulos ±2 % y el mismo tiempo por cuadro dentro del ruido.
 
-## 8. Lote propuesto para la fase 2 (sin descargar)
+## 8. Lote de la fase 2 (descargado el 2026-12-22)
 
 Muestra del M02 sector 2. Todo CC0, de `dl.polyhaven.org`, con tamaños según su
 API el 2026-12-22: **34 archivos, 29,5 MB**.
@@ -201,3 +201,39 @@ API el 2026-12-22: **34 archivos, 29,5 MB**.
 
 La reducción de las mallas se hace con Blender, ya instalado: esta muestra no
 necesita instalar herramientas.
+
+## 9. Fase 2: muestra del sector 2 (2026-12-22)
+
+Lámina con la referencia, antes y ahora:
+[bifurcación y boca del túnel](realismo/fase2-m02-sector2.jpg).
+
+- **Roca:** pared de bloques escaneada en las dos bocas, entre las rutas y al
+  pie de los paredones, con peñascos, cantos y matorral rooibos
+  (`src/circuit/canyon/scans.js`).
+- **Portal:** postes gemelos, tornapuntas y doble dintel de tablón, con chapas
+  oxidadas en las uniones.
+- **Mina:** silos, depósitos y aljibes en chapa oxidada.
+- **Suelo:** la tierra roja toma el grano de una foto de laterita.
+- **Pack:** `tools/m02-models/bake.py` deja los cinco modelos en 1,6 MB.
+
+### Medición en el Mac de desarrollo (M4)
+
+Frente al commit `f8f54df`, en las 4 vistas del M02 (`tools/realism/vistas.html`):
+
+| Vista | Llamadas de dibujo | Triángulos | Tiempo por cuadro |
+|---|---|---|---|
+| S1 salida | 243 → 257 | 2,53 → 2,69 M | igual |
+| S2 bifurcación | 295 → 346 | 2,64 → 3,21 M | igual |
+| S3 horquilla | 198 → 200 | 1,90 → 1,92 M | igual |
+| S4 puente | 307 → 315 | 3,05 → 3,11 M | igual |
+
+«Igual» es dentro del ruido (±1 ms) con el panel del navegador oculto. El M01 no
+cambia. **No se probó en el equipo de referencia.**
+
+### Lo que sigue lejos de la referencia
+
+- Las laderas lisas del terreno: falta una pared continua de estratos.
+- La boca es un portal delante de la loma, no un hueco excavado en la roca, y el
+  interior sigue siendo el de vigas.
+- Poca vegetación en las laderas.
+- Los autos y la composición (túnel a la derecha) no cambian.

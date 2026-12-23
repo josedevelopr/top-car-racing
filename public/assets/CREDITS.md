@@ -98,6 +98,28 @@ Crédito exigido por el autor, con modificaciones indicadas:
   CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH
   THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## Mapa 02 — lote de la fase 2 (`public/assets/m02/`)
+
+Descarga: 2026-12-22, desde `dl.polyhaven.org` (34 archivos, 29,5 MB; md5 y
+tamaño verificados). Todo CC0.
+
+Las tres texturas van tal cual (`_diff`, `_arm`, `_nor_gl`). Los cinco modelos
+**no** se guardan en el repositorio: `tools/m02-models/bake.py` los reduce,
+hornea su relieve, tiñe sus fotos con la arenisca del cañón, saca el recorte de
+las hojas del fondo negro y los reúne en `models/` (`pack.bin`, `atlas.webp` y
+`normal.webp`).
+
+| Asset | Tipo | Autor/es | Fuente | Licencia | Uso |
+|---|---|---|---|---|---|
+| `models/` ← `namaqualand_cliff_02` | Modelo | Dario Barresi, Rico Cilliers | https://polyhaven.com/a/namaqualand_cliff_02 | CC0 | Pared de bloques en las bocas y al pie de los paredones |
+| `models/` ← `namaqualand_boulder_03` | Modelo | Jenelle van Heerden, Dario Barresi | https://polyhaven.com/a/namaqualand_boulder_03 | CC0 | Peñascos |
+| `models/` ← `namaqualand_boulder_04` | Modelo | Jenelle van Heerden | https://polyhaven.com/a/namaqualand_boulder_04 | CC0 | Peñascos |
+| `models/` ← `namaqualand_rocks_01` | Modelo | Greg Zaal, Jenelle van Heerden | https://polyhaven.com/a/namaqualand_rocks_01 | CC0 | Piedra suelta |
+| `models/` ← `wild_rooibos_bush` | Modelo | James Ray Cock, Jenelle van Heerden | https://polyhaven.com/a/wild_rooibos_bush | CC0 | Matorral seco |
+| `textures/red_laterite_soil_stones/` | Textura 1K | Amal Kumar | https://polyhaven.com/a/red_laterite_soil_stones | CC0 | Grano de la tierra roja |
+| `textures/weathered_planks/` | Textura 1K | Dario Barresi, Dimitrios Savva | https://polyhaven.com/a/weathered_planks | CC0 | Portal de madera |
+| `textures/rusty_metal_02/` | Textura 1K | Rob Tuytel | https://polyhaven.com/a/rusty_metal_02 | CC0 | Chapas, silos y depósitos |
+
 ## Código de terceros
 
 - three.js (`three`, incluidos `Sky`, `Water`, `GLTFLoader`, `KTX2Loader`, pases de

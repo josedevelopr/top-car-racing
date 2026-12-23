@@ -25,10 +25,11 @@ void main(){
   #endif
   float slope=1.-abs(n.y);
   float soften=smoothstep(22.,110.,dist);
-  vec3 earth=mix(texture2D(sand,P.xz*.19).rgb,textureLod(sand,P.xz*.19,12.).rgb,soften);
-  float lum=dot(earth,vec3(.33));
-  vec3 soil=mix(vec3(.4,.26,.19),vec3(.54,.39,.3),sat(lum*1.5-.25+(big.r-.5)*.9));
+  // Grano y piedrecillas de la foto de laterita, relativos a su color medio.
+  vec3 stain=texture2D(sand,P.xz*.36).rgb/max(textureLod(sand,P.xz*.36,12.).rgb,vec3(.05));
+  vec3 soil=mix(vec3(.4,.26,.19),vec3(.54,.39,.3),sat(.28+(big.r-.5)*.9));
   soil=mix(soil,vec3(.62,.49,.37),smoothstep(.56,.86,mid.g)*.45);
+  soil*=mix(clamp(stain,.45,1.9),vec3(1.),soften*.85);
   soil*=mix(.84+.32*fine.g,1.,soften*.7);
   // Vetas anchas de tierra clara y manchas de matorral quemado.
   soil=mix(soil,vec3(.66,.47,.32),smoothstep(.55,.8,texture2D(fields,P.xz*.0113+.57).r)*.5);
@@ -44,7 +45,7 @@ void main(){
   vec3 bend=vec3(0.);
   // Relieve y oclusión de la grava y la tierra, que se apagan con la distancia.
   float closeUp=1.-smoothstep(50.,95.,dist);
-  vec4 pebbles=texture2D(gravelN,P.xz*.33),grain=texture2D(sandN,P.xz*.19);
+  vec4 pebbles=texture2D(gravelN,P.xz*.33),grain=texture2D(sandN,P.xz*.36);
   bend+=vec3(pebbles.x*2.-1.,0.,1.-pebbles.y*2.)*(.45+.55*gravelMix)*closeUp;
   bend+=vec3(grain.x*2.-1.,0.,1.-grain.y*2.)*.5*(1.-gravelMix)*closeUp;
   col*=mix(1.,mix(grain.a,pebbles.a,gravelMix)*2.,.8*closeUp);
@@ -166,9 +167,8 @@ void main(){
     tar=mix(tar,vec3(.5,.32,.23)+fine*.3,dust*.62*(1.-paint*.6));
   #endif
   // ----- tierra compactada -----
-  vec3 earth=texture2D(sand,uv*.16).rgb;
-  float el=dot(earth,vec3(.33));
-  vec3 soil=mix(vec3(.4,.275,.205),vec3(.54,.4,.3),sat(el*1.5-.25+large*.9));
+  vec3 stain=texture2D(sand,uv*.36).rgb/max(textureLod(sand,uv*.36,12.).rgb,vec3(.05));
+  vec3 soil=mix(vec3(.4,.275,.205),vec3(.54,.4,.3),sat(.28+large*.9))*mix(vec3(1.),clamp(stain,.45,1.9),.75);
   float swing=texture2D(fields,vec2(lane*.07+.5,d*.013)).r-.5;
   float ruts=exp(-sq((lane-line-.82-swing*.9)/.3))+exp(-sq((lane-line+.82-swing*.9)/.3))
     +.65*(exp(-sq((lane-line-3.2+swing*1.6)/.36))+exp(-sq((lane-line+3.1+swing)/.36)));
@@ -262,6 +262,86 @@ void main(){
   gl_FragColor=vec4(c,1.);
 }`
 
+// Marco tangente a partir de las derivadas de pantalla: ni los escaneos ni la
+// madera guardan tangentes. `m` es la normal del mapa.
+const relieved=/*glsl*/`
+vec3 relieved(vec3 n,vec3 m,vec2 uv){
+  vec3 dp1=dFdx(P),dp2=dFdy(P);
+  vec2 du1=dFdx(uv),du2=dFdy(uv);
+  vec3 a=cross(dp2,n),b=cross(n,dp1);
+  vec3 t=a*du1.x+b*du2.x,s=a*du1.y+b*du2.y;
+  float inv=inversesqrt(max(max(dot(t,t),dot(s,s)),1.e-20));
+  return safeNorm(mat3(t*inv,s*inv,n)*m);
+}
+`
+
+// Escaneos (pared, peñascos, piedra suelta): color y relieve salen del atlas.
+const scanFragment=head+carShade+relieved+/*glsl*/`
+uniform sampler2D scanColor,scanNormal;
+void main(){
+  vec3 n=normalize(N);
+  if(!gl_FrontFacing)n=-n;
+  float dist=length(cameraPosition-P);
+  vec3 col=texture2D(scanColor,coord).rgb*C;
+  n=relieved(n,texture2D(scanNormal,coord).xyz*2.-1.,coord);
+  // Polvo rojo sobre lo que mira arriba.
+  col=mix(col,vec3(.55,.35,.23),smoothstep(.55,.95,n.y)*.35);
+  float sh=surfaceLight(P,n);
+  col*=skyLight(n)+keyLight*(max(0.,dot(n,sun))*.9+.02)*sh;
+  if(dist<60.)col*=carsShade(P);
+  gl_FragColor=vec4(aerial(col,P),1.);
+}`
+
+// Matorral escaneado: hojas recortadas (alfa en el mapa normal), luz que
+// envuelve la mata y contraluz.
+const foliageFragment=head+/*glsl*/`
+uniform sampler2D scanColor,scanNormal;
+void main(){
+  if(texture2D(scanNormal,coord).a<.34)discard;
+  vec3 n=normalize(N);
+  vec3 v=normalize(cameraPosition-P);
+  vec3 col=texture2D(scanColor,coord).rgb*C*1.2;
+  float sh=surfaceLight(P,vec3(0.,1.,0.));
+  float wrap=sat(dot(n,sun)*.6+.4),back=sat(dot(-v,sun));
+  col*=skyLight(n)+keyLight*(wrap*.8+back*back*.45)*sh;
+  gl_FragColor=vec4(aerial(col,P),1.);
+}`
+
+// Madera vieja de la bocamina y chapa oxidada: foto en tres planos.
+// En la madera, uv.x = 1 en las piezas verticales, para que la veta las siga.
+const trimFragment=head+relieved+/*glsl*/`
+#ifdef IRON
+  uniform sampler2D rust,rustN;
+#else
+  uniform sampler2D planks,planksN;
+#endif
+void main(){
+  vec3 n=normalize(N);
+  vec3 v=normalize(cameraPosition-P);
+  if(dot(n,v)<0.)n=-n;
+  vec3 a=abs(n);
+  vec2 at=a.y>.7?P.xz:(a.x>a.z?P.zy:P.xy);
+  #ifdef IRON
+    at*=.45;
+    vec3 base=texture2D(rust,at).rgb*C;
+    vec4 relief=texture2D(rustN,at);
+  #else
+    // Las tablas de la foto van en vertical: en las vigas se tumban.
+    if(coord.x<.5&&a.y<=.7)at=at.yx;
+    at*=.55;
+    vec3 wood=texture2D(planks,at).rgb;
+    vec3 base=C*mix(vec3(dot(wood,vec3(.33))),wood,.65)*vec3(1.5,1.22,1.);
+    vec4 relief=texture2D(planksN,at);
+  #endif
+  vec2 lean=relief.xy*2.-1.;
+  n=relieved(n,vec3(lean,sqrt(max(.1,1.-dot(lean,lean)))),at);
+  base*=mix(1.,relief.a*2.,.6);
+  float sh=surfaceLight(P,n);
+  vec3 c=base*(skyLight(n)+keyLight*(sat(dot(n,sun))*.88+.04)*sh);
+  c+=keyLight*sunSpec(n,v,clamp(relief.b,.35,.9))*sh*.6;
+  gl_FragColor=vec4(aerial(c,P),1.);
+}`
+
 export function canyonMaterials(u,maps){
   const uniforms={...u,...maps}
   const make=(fragmentShader,extra={})=>new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader,side:T.FrontSide,...extra})
@@ -275,6 +355,10 @@ export function canyonMaterials(u,maps){
     mineRoad:make(roadFragment,{defines:{MINE:1}}),
     grate:make(grateFragment,offset(-4)),
     mine:make(mineFragment,{side:T.DoubleSide}),
-    glow:make(glowFragment,{side:T.DoubleSide})
+    glow:make(glowFragment,{side:T.DoubleSide}),
+    scan:make(scanFragment,{defines:{TINT:1},side:T.DoubleSide}),
+    foliage:make(foliageFragment,{defines:{TINT:1},side:T.DoubleSide}),
+    timber:make(trimFragment,{side:T.DoubleSide}),
+    iron:make(trimFragment,{defines:{IRON:1},side:T.DoubleSide})
   }
 }

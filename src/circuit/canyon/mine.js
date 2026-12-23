@@ -24,12 +24,13 @@ export function canyonMine(kit,terrain,scenery){
       m.tube(ring(a,radius*.92,base+.3),ring(b,radius*.92,base+4.2),.08,.08,3,IRON,.1,0,false)
       m.tube(ring(b,radius*.92,base+4.2),ring(a,radius*.92,floor),.08,.08,3,IRON,.1,0,false)
     }
-    m.tube(V(x,base+2.6,z),V(x,floor,z),1.3,radius,32,RUST,.2,0,false)
+    const sheet=kit.iron.at(x,z)
+    sheet.tube(V(x,base+2.6,z),V(x,floor,z),1.3,radius,32,[.62,.4,.32],.2,0,false)
     m.tube(V(x,base+.6,z),V(x,base+2.6,z),.75,.75,10,IRON,.2,0,false)
     const courses=Math.round(body/3.1),step=body/courses
     for(let k=0;k<courses;k++){
-      const tone=[.45,.23,.15].map((c,i)=>c*(.86+noise2(k*1.7+x,i*.3)*.34))
-      m.tube(V(x,floor+k*step,z),V(x,floor+(k+1)*step,z),radius,radius,34,k%4===2?RUSTY:tone,.22,0,false)
+      const tone=[.64,.42,.33].map((c,i)=>c*(.86+noise2(k*1.7+x,i*.3)*.34))
+      sheet.tube(V(x,floor+k*step,z),V(x,floor+(k+1)*step,z),radius,radius,34,k%4===2?[.74,.52,.4]:tone,.22,0,false)
       m.tube(V(x,floor+(k+1)*step-.18,z),V(x,floor+(k+1)*step+.02,z),radius+.13,radius+.13,34,IRON,.2,0,false)
     }
     // Refuerzos verticales.
@@ -37,7 +38,7 @@ export function canyonMine(kit,terrain,scenery){
       const a=i/12*Math.PI*2+.13
       m.tube(ring(a,radius+.08,floor),ring(a,radius+.08,top),.09,.09,4,IRON,.2,0,false)
     }
-    m.tube(V(x,top,z),V(x,top+3.6,z),radius+.4,.9,34,[.4,.22,.16],.3,0)
+    sheet.tube(V(x,top,z),V(x,top+3.6,z),radius+.4,.9,34,[.55,.38,.3],.3,0)
     m.tube(V(x,top+3.6,z),V(x,top+4.6,z),.9,.9,12,IRON,.2,0)
     // Baranda de remate y escala hacia la pista.
     for(let i=0;i<20;i++){
@@ -196,16 +197,18 @@ export function canyonMine(kit,terrain,scenery){
   // ----- Depósitos pequeños y aljibe elevado -----
   for(const [x,z,radius,height] of data.tanks){
     const m=M(x,z),base=ground(x,z)
-    m.tube(V(x,base,z),V(x,base+height,z),radius,radius,22,RUSTY,.25,0,false)
-    m.tube(V(x,base+height,z),V(x,base+height+radius*.45,z),radius+.12,.4,22,RUST,.3,0)
+    const sheet=kit.iron.at(x,z)
+    sheet.tube(V(x,base,z),V(x,base+height,z),radius,radius,22,[.74,.52,.4],.25,0,false)
+    sheet.tube(V(x,base+height,z),V(x,base+height+radius*.45,z),radius+.12,.4,22,[.62,.4,.32],.3,0)
     for(let y=1.4;y<height;y+=1.5)m.tube(V(x,base+y,z),V(x,base+y+.12,z),radius+.08,radius+.08,22,IRON,.2,0,false)
     shade(x,z,radius+1,radius+1,0,.45)
   }
   for(const [x,z,deck] of data.waterTowers){
     const m=M(x,z),base=ground(x,z)
     legs(m,x,z,base,base+deck,2.1,0,IRON,4)
-    m.tube(V(x,base+deck,z),V(x,base+deck+4.2,z),3,3,24,[.55,.34,.22],.25,0,false)
-    m.tube(V(x,base+deck+4.2,z),V(x,base+deck+5.6,z),3.2,.3,24,RUST,.3,0)
+    const sheet=kit.iron.at(x,z)
+    sheet.tube(V(x,base+deck,z),V(x,base+deck+4.2,z),3,3,24,[.78,.56,.42],.25,0,false)
+    sheet.tube(V(x,base+deck+4.2,z),V(x,base+deck+5.6,z),3.2,.3,24,[.62,.4,.32],.3,0)
     for(const y of [.2,1.4,2.8])m.tube(V(x,base+deck+y,z),V(x,base+deck+y+.14,z),3.08,3.08,24,IRON,.2,0,false)
     shade(x,z,3.5,3.5,0,.4)
   }

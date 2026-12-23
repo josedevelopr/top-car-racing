@@ -31,13 +31,13 @@ import {profiles,renderPixelCap,screenScale,effectPlan} from '../fidelity.js'
 import {handheld} from '../surface-images.js'
 import {roadPoint,crown,roadOf,mainRoad} from '../route.js'
 import {map} from './frame.js'
-import {circuitTextures} from './textures.js'
+import {circuitTextures,canyonTextures} from './textures.js'
 import {circuitMaterials} from './materials.js'
 import {circuitSky} from './sky.js'
 import {wireTexture} from './barriers.js'
 import {signAtlas} from './signs.js'
 import {buildCircuitWorld} from './world.js'
-import {loadCircuitModels} from './models.js'
+import {loadCircuitModels,loadScans} from './models.js'
 import {canyonMaterials} from './canyon/materials.js'
 import {buildCanyonWorld} from './canyon/world.js'
 import {canyonSky} from './canyon/sky.js'
@@ -91,7 +91,7 @@ export class CircuitRenderer{
     let count=0
     const notify=()=>this.report?.(Math.min(1,++count/(names.length+20)))
     const then=value=>{notify();return value}
-    const [maps,data,habitat,lite,loam,windTable,photos,models]=await Promise.all([
+    const [maps,data,habitat,lite,loam,windTable,photos,models,soil,scans]=await Promise.all([
       fetchMaps(names,notify),
       vehicleData(0).then(then),
       habitatData().then(then),
@@ -99,9 +99,12 @@ export class CircuitRenderer{
       boscoData().then(then),
       ondaData().then(then),
       circuitTextures(notify),
-      loadCircuitModels(notify)
+      loadCircuitModels(notify),
+      canyon?canyonTextures(notify):null,
+      canyon?loadScans(notify):null
     ])
     this.circuitModels=models
+    this.scans=scans
     Object.assign(maps,photos,{bosco:{value:loam},onda:{value:windTable},
       wire:{value:wireTexture()},atlas:{value:canyon?canyonAtlas():signAtlas()}})
     this.data[0]=data
@@ -121,7 +124,9 @@ export class CircuitRenderer{
     this.light()
     this.materials=circuitMaterials(this.u,models?{modelAtlas:{value:models.atlas}}:{})
     this.materials.hard=surfaceMaterials(this.u).hard
-    if(canyon)this.canyon=canyonMaterials(this.u,{})
+    // En el cañón la laterita ocupa el lugar de la arena y entran los escaneos.
+    if(canyon)this.canyon=canyonMaterials(this.u,{...soil,
+      ...scans&&{scanColor:{value:scans.color},scanNormal:{value:scans.normal}}})
     this.plants=plantMaterials(this.u,{coastal:true})
 
     this.buildWorld(habitat)
@@ -157,7 +162,7 @@ export class CircuitRenderer{
   buildWorld(habitat){
     const models=this.circuitModels
     const {world,terrain,flora,props}=canyon?
-      buildCanyonWorld({materials:this.materials,canyon:this.canyon,models}):
+      buildCanyonWorld({materials:this.materials,canyon:this.canyon,models,scans:this.scans}):
       buildCircuitWorld({materials:this.materials,plants:this.plants,habitat,u:this.u,models})
     this.terrain=terrain
     this.flora=flora

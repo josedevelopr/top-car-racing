@@ -6,6 +6,7 @@ import {forkRoad} from '../../route.js'
 import {Mesher} from '../geometry.js'
 import {noise2,fbm3,smooth,lerp} from '../noise.js'
 import {WOOD,DARK,IRON,YELLOW,BLACK} from './common.js'
+import {CLIFF,cliffFits} from './scans.js'
 
 const AMBER=[1,.67,.27],ROCK=[.37,.245,.18],FLOOR=[.27,.18,.135]
 // Perfil de la bóveda: (lateral, altura). Los muros quedan fuera del límite de
@@ -111,7 +112,8 @@ export function canyonTunnel(materials,canyon,kit,shape,terrain){
 
   // ----- Bocaminas: paño de roca con su arco -----
   const face=new Mesher({weights:true})
-  const frame=new Mesher()
+  const frame=new Mesher(),timber=new Mesher(),plates=new Mesher()
+  const SOUND=[1,1,1],WORN=[.8,.77,.74],PLATE=[.62,.46,.36]
   for(const [m,dir] of [[from,-1],[to,1]]){
     const a=forkRoad.angle(m),out=new T.Vector3(Math.sin(a)*dir,0,-Math.cos(a)*dir)
     const base=forkRoad.point(m,0,0).y
@@ -131,7 +133,9 @@ export function canyonTunnel(materials,canyon,kit,shape,terrain){
         const y=lerp(low,high,k/COURSES)
         // El relieve sale hacia fuera: nunca tapa la boca ni abre huecos.
         // Junto a la boca apenas sobresale, para no tapar marco ni señales.
-        const push=k===0||k===COURSES?0:Math.min(Math.abs(l)<9.5?.5:3,Math.max(0,fbm3(l*.27,y*.33,m*.11,3)-.3)*3.2)
+        // Con la pared escaneada delante, el paño casi no sobresale.
+        const reach=kit.scanned?.35:Math.abs(l)<9.5?.5:3
+        const push=k===0||k===COURSES?0:Math.min(reach,Math.max(0,fbm3(l*.27,y*.33,m*.11,3)-.3)*3.2)
         const p=point(m,l,0)
         return new T.Vector3(p.x+out.x*push,y,p.z+out.z*push)
       })
@@ -142,10 +146,23 @@ export function canyonTunnel(materials,canyon,kit,shape,terrain){
     }
     // Marco de madera y rótulo amarillo.
     const P=(l,h,f=.45)=>point(m,l,h).addScaledVector(out,f)
+    // En la madera, uv.x = 1 en las piezas verticales para que siga la veta.
+    const post=(a,b,r0,r1,tone=SOUND)=>timber.tube(a,b,r0,r1,8,tone,1,0)
+    const beam=(a,b,r0,r1,tone=SOUND)=>timber.tube(a,b,r0,r1,8,tone,0,0)
     for(const side of [-1,1]){
-      frame.tube(P(side*6.85,-.2),P(side*6.85,6.2),.34,.3,8,WOOD,.12,0)
-      frame.tube(P(side*6.85,4.5),P(side*4.7,6.75),.2,.2,6,WOOD,.12,0,false)
-      frame.tube(P(side*7.5,1.6,.6),P(side*7.5,3.2,.6),.16,.16,6,WOOD,.12,0)
+      // Poste gemelo, con tornapuntas y riostra hasta el exterior.
+      post(P(side*6.85,-.2),P(side*6.85,6.3),.34,.3)
+      post(P(side*8.6,-.3,.3),P(side*8.6,6.5,.3),.29,.26,WORN)
+      beam(P(side*7,4.3),P(side*8.45,6.3,.3),.16,.16,WORN)
+      beam(P(side*8.45,1.1,.3),P(side*7,3.5),.14,.14,WORN)
+      beam(P(side*6.85,3.6),P(side*8.6,3.6,.3),.13,.13)
+      beam(P(side*6.85,4.5),P(side*4.7,6.75),.2,.2)
+      post(P(side*7.5,1.6,.6),P(side*7.5,3.2,.6),.16,.16,WORN)
+      // Chapas oxidadas en las uniones con el dintel.
+      for(const l of [6.85,8.6]){
+        const joint=P(side*l,6.75,l>7?.85:1)
+        plates.box(joint.x,joint.y,joint.z,.62,.62,.08,Math.atan2(out.x,out.z),PLATE,0,0,false)
+      }
       // Balizas amarillas y negras: el pie del puntal y dos postes de aviso.
       for(let k=0;k<6;k++)frame.tube(P(side*7.5,-.2+k*.3,.6),P(side*7.5,.1+k*.3,.6),.19,.19,8,k%2?BLACK:YELLOW,.1,0,false)
       for(const reach of [4.5,9]){
@@ -153,18 +170,53 @@ export function canyonTunnel(materials,canyon,kit,shape,terrain){
         for(let k=0;k<5;k++)frame.tube(point(at,side*7.45,-.05+k*.25),point(at,side*7.45,.2+k*.25),.11,.11,6,k%2?BLACK:YELLOW,.1,0,k===4)
       }
     }
-    frame.tube(P(-7.5,6.85,.6),P(7.5,6.85,.6),.36,.36,8,WOOD,.12,0)
-    frame.tube(P(-7.1,7.55,.55),P(7.1,7.55,.55),.2,.2,6,WOOD,.12,0)
+    beam(P(-9.3,6.8,.6),P(9.3,6.8,.6),.36,.36)
+    beam(P(-9,7.55,.55),P(9,7.55,.55),.22,.22,WORN)
+    for(const l of [-8.2,-5.9,-4.2,4.2,5.9,8.2])post(P(l,6.95,.55),P(l,7.45,.55),.14,.14)
     kit.board.place('mine',P(0,8.55,1.35),out,7.4,1.85,{glow:.12})
     for(const side of [-1,1]){
       kit.board.place('warn',P(side*7.45,2.5,1.05),out,1.1,.98,{glow:.1})
       lamps.box(...P(side*5.9,6.2,.95).toArray(),.26,.4,.26,Math.atan2(out.x,out.z),AMBER,0,1,false)
     }
+    if(kit.scanned)rockwork(m,dir,out)
+  }
+
+  // Pared de bloques escaneada en torno a la boca: flancos, dos bancos sobre el
+  // arco y peñascos al pie. Todo nace del suelo o de la roca: nada en el aire.
+  function rockwork(m,dir,out){
+    const yaw=Math.atan2(out.x,out.z),entry=dir<0
+    const spot=(l,h,f)=>point(m,l,h).addScaledVector(out,f)
+    const cliff=(l,h,f,sx,sy,turn=0)=>{const p=spot(l,h,f);kit.scan('cliff',p.x,p.y,p.z,{yaw:yaw+turn,sx,sy,sz:Math.min(1,sx)})}
+    // Banco que arranca del suelo junto a la boca; se acorta donde pasa cerca
+    // la otra ruta.
+    const flank=(side,inner,f,sy,turn=0)=>{
+      for(const sx of [1,.8,.64,.5,.4]){
+        const l=side*(inner+CLIFF.width*sx/2),p=spot(l,0,f)
+        if(!cliffFits(p.x,p.z,yaw+turn,sx,1,(x,z)=>shape.clearance(x,z)>.6))continue
+        cliff(l,-.9,f,sx,sy,turn)
+        return
+      }
+    }
+    const boulder=(name,l,f,size)=>{
+      const p=spot(l,0,f)
+      if(shape.clearance(p.x,p.z)>size*1.5)kit.scan(name,p.x,Math.max(terrain.heightAt(p.x,p.z),p.y-.2)-size*.35,p.z,{size})
+    }
+    // A la derecha la loma llega hasta la boca: el flanco va más adelante y alto.
+    if(entry){flank(-1,8.9,2.4,1.3);flank(1,8.4,9.5,1.05,-.4);flank(1,8.6,6.5,1.7,-.12);flank(1,15,1.5,1.9,-.3)}
+    else flank(1,8.9,6,1.6,.12)
+    // Cargados hacia la derecha, donde la loma los sostiene.
+    cliff(.8,9.3,.5,.92,.9)
+    cliff(4.6,12.6,-3.2,.68,.95,.16)
+    for(const side of entry?[-1,1]:[1]){
+      boulder('boulder_a',side*10.6,side<0?3.8:8,1.6)
+      boulder('boulder_b',side*13.8,side<0?5:10,1.05)
+    }
   }
 
   // Bóveda y losa proyectan sombra: el auto se oscurece dentro.
   group.add(rock.mesh(canyon.mine,0),lamps.mesh(canyon.mine,1),lid.mesh(canyon.ground,0),
-    face.mesh(canyon.ground,0),frame.mesh(materials.solid,0))
+    face.mesh(canyon.ground,0),frame.mesh(materials.solid,0),timber.mesh(canyon.timber,0),
+    plates.mesh(canyon.iron,0))
   return group
 }
 

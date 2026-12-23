@@ -17,6 +17,7 @@ import {canyonBridge} from './bridge.js'
 import {canyonRocks,rng} from './rocks.js'
 import {canyonFlora} from './flora.js'
 import {canyonProps} from './props.js'
+import {canyonScans,dressFork} from './scans.js'
 import {Tiles} from './common.js'
 import {bakeOcclusion} from '../occlusion.js'
 
@@ -66,15 +67,17 @@ function crowd(materials,models){
   }
 }
 
-export function buildCanyonWorld({materials,canyon,models=null}){
+export function buildCanyonWorld({materials,canyon,models=null,scans=null}){
   const {scenery}=map
   const shape=canyonShape(scenery)
   const terrain=canyonTerrain(canyon.ground,shape)
   const people=crowd(materials,models)
+  const scanner=canyonScans(canyon,scans?.geometries??null)
   const kit={
-    solid:new Tiles(320),fine:new Tiles(320),contact:new Tiles(400),
+    solid:new Tiles(320),fine:new Tiles(320),contact:new Tiles(400),iron:new Tiles(320),
     board:new Board(CANYON_RECTS),
-    person:people.person,model:people.model,tyre:people.tyre
+    person:people.person,model:people.model,tyre:people.tyre,
+    scan:scanner.add,scanned:scanner.ready
   }
   const road=canyonRoad(materials,canyon,scenery)
   const barriers=canyonBarriers(materials,kit,scenery)
@@ -83,20 +86,26 @@ export function buildCanyonWorld({materials,canyon,models=null}){
   canyonVenue(kit,terrain,scenery)
   const tunnel=canyonTunnel(materials,canyon,kit,shape,terrain)
   const bridge=canyonBridge(materials,terrain)
-  const rocks=canyonRocks(canyon.rock,shape,terrain,scenery.outcrops)
-  const flora=canyonFlora(materials,shape,terrain,scenery.patches)
+  // Sin los escaneos, las paredes entre las rutas son bloques procedurales.
+  const outcrops=scanner.ready?scenery.outcrops:[...scenery.bluffs,...scenery.outcrops]
+  const rocks=canyonRocks(canyon.rock,shape,terrain,outcrops)
+  dressFork(scanner,shape,terrain,{...scenery.dressing,bluffs:scenery.bluffs})
+  const scanned=scanner.build()
+  const plants=canyonFlora(materials,shape,terrain,scenery.patches)
+  const flora={group:plants.group,update(position,density){plants.update(position,density);scanned.update(position,density)}}
   const props=canyonProps(canyon)
 
   const works=new T.Group()
   works.name='Obras'
   for(const mesh of kit.solid.meshes(materials.solid,0))works.add(mesh)
   for(const mesh of kit.fine.meshes(materials.solid,1))works.add(mesh)
+  for(const mesh of kit.iron.meshes(canyon.iron,0))works.add(mesh)
   for(const mesh of kit.board.meshes(materials))works.add(mesh)
   for(const mesh of kit.contact.meshes(materials.skid,4)){mesh.renderOrder=2;works.add(mesh)}
 
   const world=new T.Group()
   world.name=map.name
-  world.add(terrain.group,road,barriers,works,people.build(),bridge,rocks.group,flora.group,props.group)
+  world.add(terrain.group,road,barriers,works,people.build(),bridge,rocks.group,flora.group,scanned.group,props.group)
   if(tunnel)world.add(tunnel)
   bakeOcclusion(world,terrain)
   return {world,terrain,flora,props,shape}
