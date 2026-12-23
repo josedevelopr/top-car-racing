@@ -21,15 +21,17 @@ const vertexShader=/*glsl*/`
     vec3 center=origin.xyz+drift.xyz*t*(1.-life*.6);
     center.y+=t*.34;
     vec4 P=viewMatrix*vec4(center,1.);
-    float radius=shape.x*(1.+life*3.6);
+    float radius=shape.x*(1.+life*3.);
     float a=shape.y*6.28+life*(shape.y-.5)*1.7;
     float s=sin(a),c=cos(a);
     at=position.xy;
-    seed=vec3(mat2(c,s,-s,c)*position.xy*.11+vec2(shape.y,shape.y*7.3),life);
+    seed=vec3(mat2(c,s,-s,c)*position.xy*.2+vec2(shape.y,shape.y*7.3),life);
     P.xy+=position.xy*radius*vec2(1.18,.82);
     float fade=(1.-life)*smoothstep(-.02,.035,life);
-    vec3 lit=vec3(.86,.57,.38)*(bounce*.82+keyLight*.56);
-    tint=vec4(lit,shape.z*fade*smoothstep(.5,2.6,-P.z)*(1.-smoothstep(90.,150.,-P.z)));
+    // Más claro que la tierra: si no, la nube se pierde sobre la pista.
+    vec3 lit=vec3(.86,.6,.43)*(bounce*.82+keyLight*.56);
+    // Junto a la cámara la nube se desvanece: si no, tapa el auto con manchones.
+    tint=vec4(lit,shape.z*fade*smoothstep(1.5,5.5,-P.z)*(1.-smoothstep(90.,150.,-P.z)));
     gl_Position=projectionMatrix*P;
   }`
 
@@ -42,7 +44,7 @@ const fragmentShader=/*glsl*/`
     float shape=1.-dot(at,at);
     if(shape<=0.)discard;
     float n=texture2D(fields,seed.xy).r*.65+texture2D(fields,seed.xy*2.7+.3).g*.35;
-    float a=shape*(.35+.65*shape)*tint.a*smoothstep(.22,.72,n+.22*(1.-seed.z));
+    float a=min(.85,shape*(.35+.65*shape)*tint.a*1.3)*smoothstep(.28,.7,n+.2*(1.-seed.z));
     gl_FragColor=vec4(tint.rgb*(.86+.28*n),a);
   }`
 

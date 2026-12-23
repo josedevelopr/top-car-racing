@@ -10,26 +10,41 @@ import {beam} from '../barriers.js'
 import {forkNose,frameAt,STEEL,DARK,YELLOW,BLACK} from './common.js'
 
 const ZINC=[.36,.355,.35]
-// Pila de tres cubiertas con pocas caras: hay cientos a la vista.
-function lowStack(){
-  const position=[],normal=[],uv=[],index=[]
-  let base=0
-  for(let k=0;k<3;k++){
-    const ring=new T.TorusGeometry(.29,.13,5,9)
-    ring.rotateX(Math.PI/2);ring.rotateY(k*.4);ring.translate(0,.13+k*.245,0)
-    position.push(...ring.attributes.position.array)
-    normal.push(...ring.attributes.normal.array)
-    for(let i=0;i<ring.attributes.position.count;i++)uv.push(.12,0)
-    for(const i of ring.index.array)index.push(i+base)
-    base+=ring.attributes.position.count
-    ring.dispose()
+// Pila de tres neumáticos como un solo sólido de revolución: banda de rodadura
+// plana, juntas oscuras entre ruedas y el hueco de arriba. [radio, altura,
+// sombra, pintado]; lo no pintado queda negro aunque la pila sea de color.
+const TYRES=[
+  ...[0,.25,.5].flatMap(y=>[[.33,y+.004,.35,1],[.42,y+.05,.86,1],[.42,y+.2,1,1],[.33,y+.246,.55,1]]),
+  [.215,.752,.92,1],[.18,.6,.05,0],[0,.59,.03,0]
+]
+function lowStack(sides=10){
+  const position=[],normal=[],uv=[],tone=[],tint=[],index=[]
+  for(let band=1;band<TYRES.length;band++){
+    const [r0,y0]=TYRES[band-1],[r1,y1]=TYRES[band]
+    // Normal propia de cada franja: los cantos de la goma quedan marcados.
+    const length=Math.hypot(r1-r0,y1-y0)||1,out=(y1-y0)/length,up=(r0-r1)/length
+    const base=position.length/3
+    for(const [r,y,shade,paint] of [TYRES[band-1],TYRES[band]])for(let i=0;i<sides;i++){
+      const a=i/sides*Math.PI*2,c=Math.cos(a),d=Math.sin(a)
+      position.push(c*r,y,d*r)
+      normal.push(c*out,up,d*out)
+      uv.push(.12,0)
+      // Tacos de la banda y color propio de las partes sin pintar.
+      const v=paint?shade*(r===.42&&i%2?.9:1):shade
+      tone.push(v,v,v)
+      tint.push(paint)
+    }
+    for(let i=0;i<sides;i++){
+      const j=(i+1)%sides,p=base+i,q=base+j
+      index.push(p,p+sides,q+sides,p,q+sides,q)
+    }
   }
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(position,3))
   g.setAttribute('normal',new T.Float32BufferAttribute(normal,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-  g.setAttribute('tone',new T.Float32BufferAttribute(new Float32Array(base*3).fill(1),3))
-  g.setAttribute('tint',new T.Float32BufferAttribute(new Float32Array(base).fill(1),1))
+  g.setAttribute('tone',new T.Float32BufferAttribute(tone,3))
+  g.setAttribute('tint',new T.Float32BufferAttribute(tint,1))
   g.setIndex(index)
   g.computeBoundingSphere()
   return g
@@ -96,7 +111,7 @@ export function canyonBarriers(materials,kit,scenery){
   function tyreRow(path,a,b,color,back=.45){
     for(let u=Math.ceil(a/.86)*.86;u<b-1e-6;u+=.86){
       const p=path.point(u,back,-.03)
-      const tone=color==='black'?BLACK:Math.floor(u/2.58)%2?[.82,.8,.76]:[.62,.08,.05]
+      const tone=color==='black'?BLACK:Math.floor(u/2.58)%2?[.7,.66,.6]:[.56,.09,.06]
       tyres.push({x:p.x,y:p.y,z:p.z,yaw:u*2.3,color:tone})
     }
   }

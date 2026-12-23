@@ -72,9 +72,9 @@ export function canyonRocks(material,shape,terrain,outcrops=[]){
     const bridge=shape.bridgeAt(x,z)
     return !bridge||bridge.lat>11+size*1.3
   }
-  const rock=(list,x,y,z,size,squash=1)=>list.push({x,y,z,yaw:rand()*7,tilt:(rand()-.5)*.24,roll:(rand()-.5)*.24,
-    sx:size*(.85+rand()*.4),sy:size*(.7+rand()*.55)*squash,sz:size*(.85+rand()*.4),
-    color:TINTS[Math.floor(rand()*TINTS.length)]})
+  const rock=(list,x,y,z,size,squash=1,r=rand)=>list.push({x,y,z,yaw:r()*7,tilt:(r()-.5)*.24,roll:(r()-.5)*.24,
+    sx:size*(.85+r()*.4),sy:size*(.7+r()*.55)*squash,sz:size*(.85+r()*.4),
+    color:TINTS[Math.floor(r()*TINTS.length)]})
 
   // ----- Peñascos sueltos que separan las dos rutas -----
   for(const [x,z,radius] of outcrops){
@@ -90,7 +90,10 @@ export function canyonRocks(material,shape,terrain,outcrops=[]){
   // ----- Cantiles: bloques que rompen el perfil, con su derrubio al pie -----
   for(let z=DOMAIN.z0+4;z<DOMAIN.z1;z+=6.5)for(let x=DOMAIN.x0+4;x<DOMAIN.x1;x+=6.5){
     const px=x+(rand()-.5)*5,pz=z+(rand()-.5)*5
-    if(terrain.slopeAt(px,pz)<.85||rand()>.34)continue
+    // Solo en taludes: en pared casi vertical cualquier bloque se lee como una
+    // piedra flotando, y el relieve lo dan ya los estratos de la malla.
+    const slope=terrain.slopeAt(px,pz)
+    if(slope<.85||slope>1.6||rand()>.34)continue
     const size=1.2+rand()*rand()*3.6
     // Se empuja ladera adentro: asoma como saliente, no como un cubo pegado.
     const hx=terrain.heightAt(px+3,pz)-terrain.heightAt(px-3,pz),hz=terrain.heightAt(px,pz+3)-terrain.heightAt(px,pz-3)
@@ -112,10 +115,13 @@ export function canyonRocks(material,shape,terrain,outcrops=[]){
     rock(middle,x,terrain.heightAt(x,z)-size*.22,z,size)
   }
   // ----- Guijarros en los arcenes: bajos, no estorban -----
+  const open=new Set(['main','branch'])
   const scatter=(point,inner,outer)=>{
     const l=inner+rand()*Math.max(.05,outer-inner),size=.035+rand()*rand()*.11
     const p=point(l)
-    small.push({x:p.x,y:p.y+size*.2-.02,z:p.z,yaw:rand()*7,sx:size,sy:size*.75,sz:size*1.2,
+    // En las horquillas se solapan dos cotas: el guijarro va en la más baja.
+    const floor=Math.min(p.y,shape.query(p.x,p.z,open).y)
+    small.push({x:p.x,y:floor+size*.2-.02,z:p.z,yaw:rand()*7,sx:size,sy:size*.75,sz:size*1.2,
       color:TINTS[Math.floor(rand()*TINTS.length)]})
   }
   for(let s=0;s<lap;s+=.55)for(const side of [-1,1]){
@@ -127,6 +133,26 @@ export function canyonRocks(material,shape,terrain,outcrops=[]){
   if(forkRoad)for(let m=0;m<forkRoad.length;m+=1.1)for(const side of [-1,1]){
     if(rand()>.5)continue
     scatter(l=>forkRoad.point(m,side*l,0),5.7,6.6)
+  }
+
+  // ----- Derrubio al pie de las paredes: el suelo llano junto a un talud fuerte.
+  // Con su propio azar, para no mover el resto del decorado.
+  const fall=rng(1931)
+  for(let z=DOMAIN.z0+3;z<DOMAIN.z1;z+=4.5)for(let x=DOMAIN.x0+3;x<DOMAIN.x1;x+=4.5){
+    const px=x+(fall()-.5)*3,pz=z+(fall()-.5)*3
+    if(shape.clearance(px,pz)>55||shape.yard(px,pz)>.25||terrain.slopeAt(px,pz)>.55)continue
+    const h=terrain.heightAt(px,pz),turn=fall()*Math.PI/4
+    let toWall=null
+    for(let a=0;a<8&&!toWall;a++){
+      const ax=Math.cos(turn+a*Math.PI/4),az=Math.sin(turn+a*Math.PI/4)
+      if(terrain.heightAt(px+ax*4,pz+az*4)-h>3.5)toWall=[ax,az]
+    }
+    if(!toWall||fall()>.6)continue
+    for(let i=0;i<4;i++){
+      const reach=fall()*2.2,size=i===0?.4+fall()*fall()*1.1:.12+fall()*.3
+      const qx=px+toWall[0]*reach+(fall()-.5)*3,qz=pz+toWall[1]*reach+(fall()-.5)*3
+      if(clear(qx,qz,size,1.2))rock(i===0?middle:small,qx,terrain.heightAt(qx,qz)-size*.18,qz,size,1,fall)
+    }
   }
 
   const group=new T.Group()

@@ -52,6 +52,30 @@ function shrubGeometry(seed,base){
   return build(position,normal,tone)
 }
 
+/** Arbusto seco: solo ramillas quebradas, sin hoja. */
+function deadGeometry(seed){
+  const rand=rng(seed),position=[],normal=[],tone=[]
+  const twig=(from,to,width,shade)=>{
+    const side=new T.Vector3(to.z-from.z,0,from.x-to.x).normalize().multiplyScalar(width)
+    for(const p of [from.clone().add(side),from.clone().sub(side),to]){
+      position.push(p.x,p.y,p.z)
+      normal.push(from.x*.4,1,from.z*.4)
+      tone.push(.5*shade,.39*shade,.27*shade)
+    }
+  }
+  for(let k=0;k<22;k++){
+    const a=rand()*Math.PI*2,rise=.25+rand()*1.1,reach=.45+rand()*.45
+    const foot=new T.Vector3((rand()-.5)*.16,.02,(rand()-.5)*.16)
+    const mid=foot.clone().add(new T.Vector3(Math.cos(a)*Math.cos(rise),Math.sin(rise),Math.sin(a)*Math.cos(rise)).multiplyScalar(reach*.6))
+    twig(foot,mid,.018,.7+rand()*.3)
+    for(let j=0;j<3;j++){
+      const tip=mid.clone().add(new T.Vector3((rand()-.5)*.5,rand()*.36-.06,(rand()-.5)*.5))
+      twig(mid,tip,.009,.95+rand()*.45)
+    }
+  }
+  return build(position,normal,tone)
+}
+
 /** Mata de paja seca. */
 function tuftGeometry(seed){
   const rand=rng(seed),position=[],normal=[],tone=[]
@@ -101,13 +125,17 @@ export function canyonFlora(materials,shape,terrain,patches=[]){
     put(shrubs,x,z,scale,scale*.95,true)
     if(rand()<.6)put(tufts,x+1+rand(),z+rand()-.5,.7+rand()*.8,.4,true)
   }
-  // Paja en los arcenes, tras el cierre.
+  // Paja en los arcenes, tras el cierre: en corros, como crece.
   const verge=(point,wall)=>{
     const out=wall+.9+rand()*rand()*6,p=point(out),scale=.6+rand()*.8
     put(tufts,p.x,p.z,scale,.35*scale)
-    if(rand()<.12){const q=point(out+1.5),s=.4+rand()*.6;put(shrubs,q.x,q.z,s,s*.95)}
+    for(let i=0;i<2;i++)if(rand()<.5){
+      const small=scale*(.5+rand()*.4)
+      put(tufts,p.x+(rand()-.5)*1.7,p.z+(rand()-.5)*1.7,small,.35*small)
+    }
+    if(rand()<.2){const q=point(out+1.5),s=.4+rand()*.7;put(shrubs,q.x,q.z,s,s*.95)}
   }
-  for(let s=0;s<lap;s+=1.3)for(const side of [-1,1])if(rand()<.42)verge(l=>at(s,side*l),mainRoad.walls(s,side))
+  for(let s=0;s<lap;s+=1.3)for(const side of [-1,1])if(rand()<.55)verge(l=>at(s,side*l),mainRoad.walls(s,side))
   if(forkRoad)for(let m=0;m<forkRoad.length;m+=2)for(const side of [-1,1])if(rand()<.35)verge(l=>forkRoad.point(m,side*l),7)
 
   const group=new T.Group()
@@ -130,8 +158,8 @@ export function canyonFlora(materials,shape,terrain,patches=[]){
       }
     })
   }
-  // Dos variantes de matorral, como pide la especificación, y una de paja.
-  add(shrubs,[shrubGeometry(7,[.4,.42,.27]),shrubGeometry(19,[.52,.44,.3])],230,0)
+  // Dos variantes de matorral, como pide la especificación, una seca y la paja.
+  add(shrubs,[shrubGeometry(7,[.4,.42,.27]),shrubGeometry(19,[.52,.44,.3]),deadGeometry(5)],230,0)
   add(tufts,[tuftGeometry(3)],200,1)
   return {
     group,

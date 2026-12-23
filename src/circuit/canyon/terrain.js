@@ -7,6 +7,8 @@ import {horizonOcclusion} from '../occlusion.js'
 
 const CELL=3.5
 const TILE_X=96,TILE_Z=80
+// Celda del punto y sus vecinas: el descuadre no llega a media celda.
+const AROUND=[[0,0],[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]]
 
 export function canyonTerrain(material,shape){
   const {x0,x1,z0,z1}=DOMAIN
@@ -76,7 +78,28 @@ export function canyonTerrain(material,shape){
     const i=Math.floor(fx),k=Math.floor(fz),u=fx-i,v=fz-k
     return lerp(lerp(data[k*nx+i],data[k*nx+i+1],u),lerp(data[(k+1)*nx+i],data[(k+1)*nx+i+1],u),v)
   }
-  const heightAt=(x,z)=>grid(heights,x,z)
+  // Altura de la malla que se dibuja, con sus vértices descuadrados: con la
+  // rejilla ideal las piezas quedaban flotando delante de los cantiles.
+  const heightAt=(x,z)=>{
+    const ci=Math.floor((x-x0)/CELL),ck=Math.floor((z-z0)/CELL)
+    for(const [di,dk] of AROUND){
+      const i=ci+di,k=ck+dk
+      if(i<0||k<0||i>=nx-1||k>=nz-1)continue
+      const a=k*nx+i,b=a+1,c=a+nx+1,d=a+nx
+      const flat=Math.abs(heights[a]-heights[c])<=Math.abs(heights[b]-heights[d])
+      const y=flat?inTriangle(x,z,a,c,b)??inTriangle(x,z,a,d,c):inTriangle(x,z,a,d,b)??inTriangle(x,z,b,d,c)
+      if(y!==null)return y
+    }
+    return grid(heights,x,z)
+  }
+  const inTriangle=(x,z,a,b,c)=>{
+    const det=(pz[b]-pz[c])*(px[a]-px[c])+(px[c]-px[b])*(pz[a]-pz[c])
+    if(Math.abs(det)<1e-6)return null
+    const u=((pz[b]-pz[c])*(x-px[c])+(px[c]-px[b])*(z-pz[c]))/det
+    const v=((pz[c]-pz[a])*(x-px[c])+(px[a]-px[c])*(z-pz[c]))/det
+    const w=1-u-v
+    return u>-1e-6&&v>-1e-6&&w>-1e-6?u*heights[a]+v*heights[b]+w*heights[c]:null
+  }
   const occAt=(x,z)=>grid(shaded,x,z)
   const edgeAt=(x,z)=>grid(edges,x,z)
   const slopeAt=(x,z)=>Math.hypot(heightAt(x+CELL,z)-heightAt(x-CELL,z),heightAt(x,z+CELL)-heightAt(x,z-CELL))/(2*CELL)
