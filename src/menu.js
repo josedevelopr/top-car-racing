@@ -14,6 +14,7 @@ import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
 import {MAPS,activeMap,circuit,recordKey} from './maps/registry.js'
 import {tracks} from './audio.js'
+import {brandLogo,carSpecMeta,renderStatBars,carCardSvg,mapMeta,mapPreviewSvg,drawStageTelemetryMap,sparkGlyph} from './ui/identity.js'
 const $=id=>document.getElementById(id)
 const row=(id,label,pic,right='')=>'<button class="row" data-action="'+id+'">'+(pic?.startsWith('#')?'<span class="ordinal">'+pic.slice(1)+'</span>':pic?icon(pic):'')+'<span>'+label+'</span>'+(right?'<span class="end">'+right+'</span>':'')+'</button>'
 const adjust=(id,label,right,pic)=>row(id,label,pic,icon('left',14)+right+icon('arrow',14))
@@ -147,13 +148,18 @@ export class Menu {
     this.index=select
     this.root.hidden=false
     $('hud').hidden=true
-    const narrow=['pause','photo'].includes(page)
-    this.root.className=page+(narrow?'':' wide')
+    const narrow=['home','pause','photo'].includes(page)
+    const finishRace=page==='finish'&&this.app.state.competing
+    this.root.className=page+(narrow?'':' wide')+(finishRace?' raceResults':'')
     if(page==='photo'){
       this.photoIndex=this.app.prefs.camera===4?interiorFirst:0
       this.orbit=photoView(this.photoIndex,shellOf(this.app.state.carId))
+    }else if(page==='home'){
+      this.orbit={azimuth:-.56,pitch:.19,radius:5.55,height:.88,fov:40,shift:-.22}
     }else if(page==='garage'||page==='workshop'){
-      if(!this.orbit?.garage)this.orbit={azimuth:.759,pitch:.205,radius:7.78,height:.66,fov:37,shift:.193,garage:true}
+      if(!this.orbit?.garage)this.orbit={azimuth:.759,pitch:.365,radius:7.45,height:.62,fov:36,shift:.15,garage:true}
+    }else if(page==='race'){
+      this.orbit={azimuth:-.28,pitch:.21,radius:5.9,height:.98,fov:44,shift:-.16}
     }else if(page==='finish'){
       this.orbit={azimuth:-.412,pitch:.176,radius:5.72,height:1.04,fov:46,shift:.186,finish:true}
     }else this.orbit={azimuth:.137,pitch:.246,radius:5.89,height:.966,fov:43,shift:.194}
@@ -187,21 +193,43 @@ export class Menu {
   build(){
     const {state:s,prefs:p}=this.app
     const event=s.racing||s.competing
-    const labelsMap={lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
+    const labelsMap={home:'TopCar Racing',lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
     const car=lineup[s.carId]
+    const activeIndex=Math.max(0,MAPS.indexOf(activeMap))
+    const stageInfo=mapMeta(activeMap,activeIndex)
     const mark=this.app.journey.option(s)
     const bookmark=mark?row('bookmark','Saved drive','pin',km(mark/1000)):''
     const times=s.sectorTimes.length?row('splits','Sector times','flag'):''
     const normalHints=hints(['resume','Drive','W'],['select','Select','Enter'],['back','Back','Esc'])
     const backHint=hints(['select','Select','Enter'],['back','Back','Esc'])
-    let body='',footer=normalHints
+    let body='',footer=normalHints,customFrame=false
+    if(this.page==='home'){
+      const spec=carSpecMeta(s.carId)
+      const stageCards='<div class="homeStages"><div class="homeStagesHead"><span>STAGES // TRACKS</span><b>'+MAPS.length+'</b></div><div class="stageCards">'+
+        MAPS.map((m,i)=>{
+          const info=mapMeta(m,i)
+          return '<button class="stageCard '+info.theme+(m.id===activeMap.id?' active':'')+'" data-action="map-'+m.id+'">'+
+            '<span class="stageTag">'+info.stageCode+'</span>'+mapPreviewSvg(m)+
+            '<span class="stageName">'+m.name+'</span>'+
+            '<span class="stageSub">'+info.modeBadge+' · '+km(m.length/1000)+'</span></button>'
+        }).join('')+'</div></div>'
+      const nav='<nav>'+row('race','Race','chequers')+row('resume','Free drive','resume')+row('trial','Time trial','timer')+
+        row('garage','Garage','car')+(circuit?'':row('route','Route map','pin'))+
+        (!circuit&&this.app.duo.online?row('lobby','Multiplayer','duo'):'')+
+        row('settings','Settings','tune')+row('controls','Controls','controls')+'</nav>'
+      const heroMeta='<div class="homeHeroMeta"><div><div class="heroKicker">'+spec.subtitle+'</div><div class="heroCar">'+car.name+'</div></div>'+
+        '<div class="heroStage">'+stageInfo.stageCode+' · '+activeMap.name+'</div></div>'
+      footer=hints(['garage','Garage','G'],['photo','Photo mode','P'],['select','Select','Enter'])
+      body='<div class="panel">'+brandLogo()+nav+stageCards+'</div>'+heroMeta+footer
+      customFrame=true
+    }
     if(this.page==='pause'){
       const challenge=s.competing?row('standings','Standings','chequers',s.race.place+' / '+s.race.total)+row('endRace','Leave race','road'):
         (s.racing?'':row('race','Road race','chequers'))+row('trial',s.racing?'Leave time trial':'Time trial','timer')
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
         (!event&&!circuit&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+(circuit?'':row('route','Route map','pin'))+mapRow()+challenge+times+
-        row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
+        row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+row('home','Main menu','flag')+'</nav>'
       if(s.pair){
         const t=s.pair.peer
         body='<nav>'+row('resume','Resume','resume')+
@@ -247,12 +275,29 @@ export class Menu {
     }
     if(this.page==='garage'){
       const paint=p.paints[s.carId]
-      body='<div class="stack"><div class="kicker">Verona &nbsp; / &nbsp; '+car.year+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
-       stats([['Power',car.power+' hp'],['Curb weight',car.weight.toLocaleString('en-US')+' kg'],['Top speed',Math.round(car.speed*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
-       '<div class="kicker">'+colours[paint][0]+'</div><div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
-       garage.map((i,n)=>row('car-'+i,lineup[i].name,'#0'+(n+1),s.carId===i?icon('check'):'')).join('')+
-       row('workshop','Customise','tune',icon('arrow',15))+'</div>'
+      const spec=carSpecMeta(s.carId)
+      const topSpeed=Math.round(car.speed*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')
+      const topBar='<div class="garageTopBar">'+brandLogo()+'<div class="garageRibbon"><span>SELECT CAR <b>//</b> GARAGE</span></div></div>'
+      const card='<div class="garageMain"><div class="garageCard">'+
+        '<div class="garageTitleRow"><div class="garageCarName">'+car.name+'</div><span class="garageDorsal">'+spec.dorsal+'</span></div>'+
+        '<div class="garageSub">'+spec.subtitle+'</div>'+
+        '<div class="garageSpecsLine">'+car.power+' HP · '+car.weight.toLocaleString('en-US')+' KG · '+topSpeed+'</div>'+
+        renderStatBars(s.carId,p.imperial)+
+        '<div class="garageLiveryBox"><div class="garageLiveryHead"><span>LIVERY</span><b>'+colours[paint][0]+'</b></div>'+
+        '<div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div></div>'+
+        '</div></div>'
+      const strip='<div class="garageBottom"><div class="carStrip">'+
+        garage.map((i,n)=>{
+          const item=lineup[i],hex=colours[p.paints[i]]?.[1]??'#c81d25',on=s.carId===i
+          return '<button class="row carCard'+(on?' activeCar':'')+'" data-action="car-'+i+'">'+
+            (on?'<span class="carSelectedTag">SELECTED // '+item.name+'</span>':'')+
+            carCardSvg(i,hex)+
+            '<div class="carCardMeta"><span>'+item.name+'</span><small>#0'+(n+1)+'</small></div></button>'
+        }).join('')+
+        '</div><button class="row workshopBtn" data-action="workshop">'+icon('tune',16)+'<span>Customise</span></button></div>'
       footer=hints(['decrease','Paint','←'],['increase','Paint','→'],['front','Rotate','C'],['back','Done','Esc'])
+      body='<div class="panel">'+topBar+card+strip+'</div>'+footer
+      customFrame=true
     }
     if(this.page==='workshop'){
       const paint=p.paints[s.carId]
@@ -283,10 +328,27 @@ export class Menu {
       footer=backHint
     }
     if(this.page==='race'){
-      body='<div class="stack"><div class="kicker">'+activeMap.name+' &nbsp; / &nbsp; '+km(LENGTH/1000)+'</div><div class="subhead">'+(circuit?'Six cars, '+sections.length+' laps':'Six cars to '+finishName)+'</div>'+
-        '<div class="detail">Start on throttle. The first car across the line wins. '+(circuit?'Brake early for the hairpins.':'Watch for wet braking zones and slower cars in the tunnels.')+'</div>'+
-        raceTable(s,p)+row('raceNow','Start race','chequers')+adjust('set-difficulty','Difficulty',difficultyNames[p.difficulty])+row('back','Back','left')+'</div>'
-      footer=backHint
+      const briefingLeft='<div class="briefingCard">'+
+        '<div class="briefingLogoTab">'+brandLogo()+'</div>'+
+        '<div class="briefingStage">'+stageInfo.stageCode+' · '+activeMap.name.toUpperCase()+'</div>'+
+        '<div class="briefingTitle">CARRERA</div>'+
+        '<div class="briefingPill">CONDICIONES</div>'+
+        '<div class="briefingCond">'+
+          '<div class="condRow"><span>DISTANCIA</span><span class="condArrow">-&gt;</span><strong>'+km(LENGTH/1000)+'</strong><span class="condBadge">'+stageInfo.modeBadge+'</span></div>'+
+          '<div class="condRow"><span>SUPERFICIE</span><span class="condArrow">-&gt;</span><strong>'+stageInfo.surface+'</strong><span class="condBadge">'+stageInfo.elevBadge+'</span></div>'+
+          '<div class="condRow"><span>CLIMA</span><span class="condArrow">-&gt;</span><strong>'+stageInfo.weather+'</strong><span class="condBadge">'+stageInfo.timeBadge+'</span></div>'+
+        '</div>'+
+        '<div class="briefingPill">PARRILLA DE SALIDA</div>'+
+        raceTable(s,p,'briefing')+
+        '<div class="briefingControls">'+
+          '<div class="briefingFooter">'+row('raceNow','Iniciar carrera','chequers')+row('back','Volver','left')+'</div>'+
+          '<div class="briefingDifficulty">'+adjust('set-difficulty','Difficulty',difficultyNames[p.difficulty])+'</div>'+
+        '</div></div>'
+      const briefingRight='<div class="briefingRight">'+
+        '<div class="telemetryBanner"><span>TELEMETRÍA <b>//</b> MAPA DE ETAPA</span></div>'+
+        '<canvas id="stageTelemetryMap" width="620" height="390"></canvas></div>'
+      body='<div class="panel">'+briefingLeft+briefingRight+'</div>'
+      customFrame=true
     }
     if(this.page==='standings'){
       body='<div class="stack"><div class="kicker">'+difficultyNames[s.race.difficulty]+' &nbsp; / &nbsp; '+km(LENGTH/1000)+'</div><div class="subhead">'+(s.finished?raceResult(s):timeStr(s.timing))+'</div>'+
@@ -317,10 +379,15 @@ export class Menu {
     if(this.page==='finish'&&s.competing){
       const h=s.race.place===1?'Winner':s.race.place+' of '+s.race.total
       labelsMap.finish=h
-      body='<div class="stack"><div class="kicker">'+difficultyNames[s.race.difficulty]+' &nbsp; / &nbsp; '+finishName+' &nbsp; / &nbsp; '+km(LENGTH/1000)+'</div>'+
-        '<div class="subhead">'+timeStr(s.timing)+(s.race.place>1?' &nbsp; <small>+'+s.race.leaderGapTime.toFixed(3)+' s</small>':'')+'</div>'+
-        raceTable(s,p)+row('restartNow','Race again','restart')+times+row('freeNow','Free drive','road')+row('photo','Photo mode','photo')+'</div>'
-      footer=hints(['select','Select','Enter'])
+      const header='<div class="resultsHeader">'+
+        '<div class="resultsOver">RESULTADOS DE</div>'+
+        '<div class="resultsMain">CARRERA</div>'+
+        '<div class="resultsStrip">'+sparkGlyph()+'<span class="accentTxt">TOP '+s.race.total+' · STANDINGS</span><span>//</span><span>'+stageInfo.stageCode+': '+activeMap.name.toUpperCase()+'</span>'+sparkGlyph()+'</div>'+
+        '</div>'
+      const board='<div class="resultsBoardWrap">'+raceTable(s,p,'finish')+'</div>'
+      const actions='<div class="resultsActions">'+row('restartNow','Continuar','restart')+times+row('freeNow','Free drive','road')+row('photo','Photo mode','photo')+row('home','Main menu','flag')+'</div>'
+      body='<div class="panel">'+header+board+actions+'</div>'
+      customFrame=true
     }else if(this.page==='finish'){
       body='<div class="stack"><div class="kicker">'+(s.racing?(this.app.record?'New personal best':'Time trial'):'Drive complete')+'</div><div class="subhead">'+finishName+'</div>'+
         stats([['Distance',km((LENGTH-s.entry)/1000)],['Time',timeStr(s.timing)],['Peak speed',Math.round(s.peak*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')],s.racing?['Penalties','+'+s.penalty+' s']:['Overtakes',String(s.passes)]])+
@@ -337,12 +404,15 @@ export class Menu {
         (this.orbit.aperture?'<button data-action="focus" aria-label="Focus distance" title="Focus distance (G)">'+icon('view',17)+focus[this.orbit.focus]+'</button>':'')+'</div>')+'<div class="hints">'+
         [['front','view','Camera'],['set-sky','sun','Light'],['download','save','Save photo'],['back','close','Exit']].filter(([a])=>!(circuit&&a==='set-sky'))
           .map(([a,glyph,label])=>'<button data-action="'+a+'">'+icon(glyph)+' '+label+'</button>').join('')+'</div>'
+    }else if(customFrame){
+      this.root.innerHTML=body
     }else{
       const meta=car.name+'<i></i><span class="dim">'+km(s.d/1000)+'</span>'
       this.root.innerHTML='<div class="panel">'+brand+'<h1>'+labelsMap[this.page]+'</h1>'+body+'</div><div class="breadcrumb">'+meta+'</div>'+footer
     }
     if(this.page==='lobby')this.app.duo.bind()
     if(this.page==='route')drawRoute(s,p.imperial,mark)
+    if(this.page==='race')drawStageTelemetryMap($('stageTelemetryMap'),activeMap)
     this.items=Array.from(this.root.querySelectorAll('.row'))
     // Keep headings visible on short screens when opening a page. Otherwise
     // scrolling the first action into view skips the brief above a race grid.
@@ -383,6 +453,9 @@ export class Menu {
     if(this.page==='photo'&&(code==='KeyF'||code==='KeyG')){
       this.act(code==='KeyF'?'aperture':'focus');return
     }
+    if(this.page==='home'&&(code==='KeyG'||code==='KeyP')){
+      this.act(code==='KeyG'?'garage':'photo');return
+    }
     if(code==='KeyC'&&['photo','garage','workshop'].includes(this.page)){this.act('front');return}
     if(code==='KeyW'&&this.page==='pause'){this.act('resume');return}
     if(code==='ArrowDown'||code==='KeyS')this.move(1)
@@ -411,6 +484,16 @@ export class Menu {
       return
     }
     if(name==='lobby'&&(event||s.pair||circuit||!app.duo.online))return
+    if(name==='home'){
+      this.history=[]
+      this.show('home')
+      return
+    }
+    if(name.startsWith('map-')){
+      const id=name.slice(4)
+      if(MAPS.some(m=>m.id===id)&&id!==activeMap.id)location.assign('?map='+id)
+      return
+    }
     if(name==='nextMap'){
       const next=MAPS[(MAPS.indexOf(activeMap)+1)%MAPS.length]
       location.assign('?map='+next.id)

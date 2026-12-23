@@ -115,8 +115,10 @@ export class Strada {
     this.hud.root.hidden=staging&&!params.has('hud')
     if(staging)loader.hidden=true
     else{
+      document.title='TopCar Racing — '+activeMap.name
       loader.classList.add('done')
       setTimeout(()=>loader.hidden=true,470)
+      this.menu.show('home')
     }
     this.ready=true
     this.duo.ready()
@@ -472,7 +474,7 @@ export class Strada {
 
 // The loading photographs are of Passo Sera; other maps show their name.
 function nameLoader(){
-  document.title='STRADA — '+activeMap.name
+  document.title='TopCar Racing — '+activeMap.name
   loader.querySelector('.routeName').textContent=activeMap.name
   loader.querySelector('#plates').hidden=true
   loader.querySelector('.photoNote').hidden=true

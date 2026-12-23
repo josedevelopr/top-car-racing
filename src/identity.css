@@ -1,0 +1,1124 @@
+/* TopCar Racing visual identity layer.
+   Applies the crimson/carbon/indigo motorsport design system across the
+   loader, Main Menu (home), Pause, Garage, Pre-Race Briefing, and Post-Race Results. */
+
+:root{
+  --tc-red:#d81f2a;
+  --tc-red-deep:#8e111a;
+  --tc-red-bright:#ff343f;
+  --tc-indigo:#14122b;
+  --tc-indigo-2:#1d193d;
+  --tc-carbon:#0c0d13;
+  --tc-white:#f8f9fc;
+  --tc-gold:#f6c445;
+  --tc-silver:#cfd6e4;
+  --tc-bronze:#d58a54;
+}
+
+/* ---------- Brand Logo Image ---------- */
+.brand img{display:block;height:100%;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 4px 14px #00000099)}
+
+/* ---------- Textured Carbon Loading Screen (#load) ---------- */
+#load{
+  background:
+    radial-gradient(ellipse 68% 64% at 50% 44%,rgba(216,31,42,.18),transparent 70%),
+    linear-gradient(180deg,#0b0b10,#09090d);
+}
+#load #plates:after{
+  background:
+    linear-gradient(180deg,rgba(8,8,14,.74),rgba(10,9,18,.48) 38%,rgba(8,7,14,.86) 100%),
+    repeating-linear-gradient(135deg,transparent 0 18px,rgba(216,31,42,.05) 18px 20px);
+}
+#loadPoster{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  opacity:.42;
+  z-index:-2;
+  pointer-events:none;
+}
+#load #plates{background:transparent}
+#load .plate{opacity:0}
+#load .plate.visible{opacity:.38}
+#load .bootBlock{
+  gap:.55em;
+}
+#load .brand{
+  width:clamp(210px,min(26vw,44vh),460px);
+  height:auto;
+}
+#load .brand img{width:100%;height:auto}
+#load .routeName{
+  letter-spacing:.36em;
+  font-weight:700;
+  color:#f5f6fa;
+  border-left:3px solid var(--tc-red);
+  padding-left:.75em;
+  margin-left:.1em;
+}
+#bar{height:4px;background:#ffffff24;border-radius:2px;overflow:hidden}
+#bar:after{background:linear-gradient(90deg,var(--tc-red-deep),var(--tc-red-bright))}
+.loadNumber{color:var(--tc-red-bright)}
+
+/* ---------- Shared Tire-Track & Grunge Overlays ---------- */
+#overlay .brand{height:clamp(48px,7.2vh,96px);width:auto}
+#overlay .brand img{height:100%;width:auto}
+
+/* ---------- MAIN MENU (home) & PAUSE: Torn Crimson Left Panel ---------- */
+#overlay.home,
+#overlay.pause{
+  --panel:clamp(355px,35vw,560px);
+  background:
+    radial-gradient(ellipse 56% 72% at 72% 54%,transparent 35%,rgba(7,6,14,.76) 100%),
+    linear-gradient(180deg,rgba(9,8,16,.44),transparent 26%,transparent 72%,rgba(8,7,14,.72));
+}
+#overlay.home:before,
+#overlay.pause:before{
+  content:"";
+  position:absolute;
+  inset:0 auto 0 -4vw;
+  width:calc(var(--panel) + 12vw);
+  left:0;
+  transform:none;
+  clip-path:polygon(0 0,76% 0,79% 8%,77% 14%,81% 22%,79% 30%,84% 39%,81% 46%,86% 55%,84% 63%,89% 73%,87% 81%,93% 91%,97% 100%,0 100%);
+  border:0;
+  z-index:-1;
+  background:
+    /* subtle tire tread & hex grit */
+    repeating-linear-gradient(162deg,rgba(12,6,10,.34) 0 6px,transparent 6px 14px),
+    repeating-linear-gradient(18deg,rgba(255,255,255,.04) 0 2px,transparent 2px 12px),
+    radial-gradient(circle at 22% 24%,rgba(255,65,65,.28),transparent 54%),
+    linear-gradient(165deg,#cc1d27 0%,#9e121b 52%,#630910 100%);
+  box-shadow:18px 0 48px rgba(0,0,0,.62);
+}
+#overlay.home .panel,
+#overlay.pause .panel{
+  padding:clamp(18px,3.6vh,44px) 0 clamp(16px,2.8vh,30px) clamp(20px,3.2vw,54px);
+  width:calc(var(--panel) + 2vw);
+  justify-content:flex-start;
+}
+#overlay.home .panel .brand,
+#overlay.pause .panel .brand{
+  height:clamp(62px,10.5vh,122px);
+  margin:0 0 clamp(10px,2.2vh,26px);
+}
+#overlay.home .panel h1{display:none}
+#overlay.pause .panel h1{
+  font-size:clamp(22px,3.2vh,36px);
+  font-weight:800;
+  letter-spacing:.14em;
+  color:#fff;
+  margin:0 0 clamp(8px,1.5vh,18px);
+  padding:.18em .65em;
+  background:#0c0c12d9;
+  border-left:4px solid #fff;
+  transform:skewX(-10deg);
+}
+#overlay.home .panel nav,
+#overlay.pause .panel nav{
+  margin-top:clamp(6px,1.2vh,16px);
+  gap:clamp(6px,1vh,12px);
+  max-height:none;
+  overflow:visible;
+  width:min(92%,390px);
+}
+#overlay.pause .panel nav{
+  max-height:66vh;
+  overflow-y:auto;
+  gap:clamp(4px,.7vh,8px);
+  padding-right:10px;
+}
+
+/* Black brush-stroke menu buttons matching Main Menu reference */
+#overlay.home .panel .row,
+#overlay.pause .panel .row{
+  min-height:clamp(40px,5.5vh,58px);
+  padding:0 1.25em 0 .95em;
+  border:0;
+  border-left:4px solid transparent;
+  background:linear-gradient(95deg,#09090fe8 0%,#12121cd9 76%,transparent 100%);
+  clip-path:polygon(0 5%,96% 0,100% 24%,94% 52%,99% 78%,92% 100%,1% 96%,0 48%);
+  color:#f5f6fa;
+  font-weight:800;
+  font-style:italic;
+  text-transform:uppercase;
+  letter-spacing:.07em;
+  font-size:clamp(14px,min(1.35vw,2.35vh),24px);
+  transform:skewX(-5deg);
+  transition:transform .16s var(--ease),background .16s ease,color .16s ease;
+}
+#overlay.pause .panel .row{
+  min-height:clamp(34px,4.5vh,46px);
+  font-size:clamp(13px,min(1.12vw,1.95vh),19px);
+}
+#overlay.home .panel .row:before,
+#overlay.pause .panel .row:before,
+#overlay.home .panel .row:after,
+#overlay.pause .panel .row:after{display:none}
+#overlay.home .panel .row>svg,
+#overlay.pause .panel .row>svg{
+  width:1.25em;
+  height:1.25em;
+  color:#ff4c56;
+  stroke-width:1.85;
+  transform:skewX(5deg);
+}
+#overlay.home .panel .row>span,
+#overlay.pause .panel .row>span{transform:skewX(5deg)}
+#overlay.home .panel .row.selected,
+#overlay.home .panel .row:hover,
+#overlay.home .panel .row:focus-visible,
+#overlay.pause .panel .row.selected,
+#overlay.pause .panel .row:hover,
+#overlay.pause .panel .row:focus-visible{
+  background:linear-gradient(95deg,#ffffff 0%,#f5f6fa 78%,rgba(255,255,255,.1) 100%);
+  color:#0f1018;
+  border-left-color:#0f1018;
+  transform:skewX(-5deg) translateX(8px);
+}
+#overlay.home .panel .row.selected>svg,
+#overlay.home .panel .row:hover>svg,
+#overlay.pause .panel .row.selected>svg,
+#overlay.pause .panel .row:hover>svg{color:var(--tc-red)}
+
+/* Bottom-left Map / Stage Feed strip in Main Menu */
+.homeStages{
+  margin-top:auto;
+  padding-top:clamp(12px,2.2vh,22px);
+  width:min(94vw,540px);
+  z-index:2;
+}
+.homeStagesHead{
+  display:flex;
+  align-items:center;
+  gap:.6em;
+  font-size:clamp(11px,1.35vh,14px);
+  font-weight:800;
+  font-style:italic;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:#fff;
+  margin-bottom:.65em;
+  text-shadow:0 2px 6px #000a;
+}
+.homeStagesHead b{
+  background:#0d0d15;
+  color:#fff;
+  padding:.18em .55em;
+  border-radius:3px;
+  font-style:normal;
+  font-size:.82em;
+}
+.stageCards{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:clamp(8px,.8vw,14px);
+}
+.stageCard{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  text-align:left;
+  padding:8px 10px 9px;
+  background:linear-gradient(155deg,#121222ee,#090910f0);
+  border:2px solid #ffffff38;
+  transform:skewX(-6deg);
+  transition:transform .16s var(--ease),border-color .16s ease,box-shadow .16s ease;
+  overflow:hidden;
+}
+.stageCard>*{transform:skewX(6deg)}
+.stageCard.alpine{background:linear-gradient(155deg,#181934ee,#0b0c16f2)}
+.stageCard.coast{background:linear-gradient(155deg,#10263cee,#09121ef2)}
+.stageCard.canyon{background:linear-gradient(155deg,#3b1d12ee,#160b09f2)}
+.stageCard.active{
+  border-color:#ff3b47;
+  box-shadow:0 0 0 2px #ff3b4755,0 10px 24px #00000099;
+}
+.stageCard:hover{border-color:#fff;transform:skewX(-6deg) translateY(-3px)}
+.stageCard .stageTag{
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.12em;
+  color:#ff5d66;
+  text-transform:uppercase;
+}
+.stageCard .mapMiniSvg{width:100%;height:38px;margin:2px 0 3px}
+.stageCard .stageName{
+  font-size:clamp(11px,1.02vw,14px);
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  color:#fff;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.stageCard .stageSub{
+  font-size:10px;
+  color:#cbd2e6;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+
+/* Home right-side active car pill & quick actions */
+.homeHeroMeta{
+  position:absolute;
+  top:clamp(22px,4vh,42px);
+  right:var(--edge);
+  display:flex;
+  align-items:center;
+  gap:1em;
+  padding:.55em 1.2em;
+  background:#0e0e18cc;
+  border-left:4px solid var(--tc-red);
+  transform:skewX(-8deg);
+  box-shadow:0 8px 26px #00000080;
+}
+.homeHeroMeta>*{transform:skewX(8deg)}
+.homeHeroMeta .heroKicker{font-size:10px;font-weight:700;letter-spacing:.18em;color:#ff4c56;text-transform:uppercase}
+.homeHeroMeta .heroCar{font-size:clamp(15px,1.5vw,22px);font-weight:800;font-style:italic;letter-spacing:.04em;text-transform:uppercase;color:#fff}
+.homeHeroMeta .heroStage{font-size:12px;color:#d6dcef;letter-spacing:.08em;text-transform:uppercase;border-left:1px solid #ffffff30;padding-left:1em}
+
+#overlay.home .hints{
+  gap:.9em;
+}
+#overlay.home .hints button{
+  padding:.52em 1.15em;
+  background:linear-gradient(95deg,#0c0c13e8,#191926d9);
+  border-left:3px solid var(--tc-red);
+  transform:skewX(-10deg);
+  font-weight:800;
+  font-style:italic;
+  letter-spacing:.08em;
+}
+#overlay.home .hints button>*{transform:skewX(10deg)}
+#overlay.home .hints button:hover{background:#fff;color:#0e0f17}
+
+/* ---------- GARAGE & WORKSHOP: SELECT CAR // GARAGE ---------- */
+#overlay.garage{
+  background:
+    radial-gradient(ellipse 56% 52% at 62% 46%,transparent 30%,rgba(16,8,14,.62) 86%,rgba(10,6,12,.86) 100%),
+    linear-gradient(125deg,rgba(164,18,28,.44) 0%,transparent 42%,transparent 76%,rgba(155,16,26,.34) 100%);
+}
+#overlay.garage:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  width:100%;
+  left:0;
+  transform:none;
+  border:0;
+  clip-path:none;
+  pointer-events:none;
+  background:
+    repeating-linear-gradient(148deg,transparent 0 28px,rgba(0,0,0,.18) 28px 34px),
+    linear-gradient(90deg,rgba(16,12,24,.88) 0%,rgba(18,13,28,.56) 28%,transparent 52%);
+}
+#overlay.garage .panel{
+  width:100%;
+  height:100%;
+  padding:clamp(16px,3vh,34px) clamp(20px,3vw,48px) clamp(16px,2.8vh,30px);
+  display:grid;
+  grid-template-rows:auto 1fr auto;
+  align-items:stretch;
+  pointer-events:none;
+}
+#overlay.garage .panel *{pointer-events:auto}
+#overlay.garage .panel .garageTopBar{
+  display:flex;
+  align-items:center;
+  gap:clamp(12px,1.5vw,24px);
+  pointer-events:none;
+}
+#overlay.garage .panel .garageTopBar .brand{
+  height:clamp(54px,8.5vh,96px);
+  margin:0;
+}
+.garageRibbon{
+  background:#0e0e18e8;
+  border-left:4px solid var(--tc-red);
+  padding:.42em 1.4em;
+  transform:skewX(-12deg);
+  box-shadow:0 8px 24px #00000080;
+}
+.garageRibbon span{
+  display:inline-block;
+  transform:skewX(12deg);
+  font-size:clamp(15px,1.8vw,28px);
+  font-weight:800;
+  font-style:italic;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:#fff;
+}
+.garageRibbon b{color:var(--tc-red-bright);margin:0 .2em}
+
+.garageMain{
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  pointer-events:none!important;
+  min-height:0;
+}
+.garageCard{
+  width:clamp(290px,28vw,430px);
+  padding:clamp(14px,2.2vh,24px) clamp(16px,1.8vw,24px);
+  background:linear-gradient(160deg,rgba(19,17,37,.92),rgba(12,11,22,.88));
+  border:1px solid #ffffff26;
+  border-left:4px solid var(--tc-red);
+  box-shadow:0 18px 44px rgba(0,0,0,.62);
+  pointer-events:auto!important;
+}
+.garageTitleRow{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.8em;
+}
+.garageCarName{
+  font-size:clamp(22px,2.5vw,38px);
+  font-weight:900;
+  font-style:italic;
+  letter-spacing:.03em;
+  text-transform:uppercase;
+  line-height:1.05;
+  color:#fff;
+}
+.garageDorsal{
+  background:var(--tc-red);
+  color:#fff;
+  font-size:clamp(13px,1.2vw,18px);
+  font-weight:900;
+  font-style:italic;
+  padding:.18em .55em;
+  transform:skewX(-10deg);
+  flex-shrink:0;
+}
+.garageSub{
+  margin-top:.35em;
+  font-size:clamp(11px,.95vw,14px);
+  font-weight:700;
+  letter-spacing:.14em;
+  color:#d7ddef;
+  text-transform:uppercase;
+}
+.garageSpecsLine{
+  margin-top:.55em;
+  padding-bottom:.85em;
+  border-bottom:1px solid #ffffff22;
+  font-size:clamp(11px,.9vw,13px);
+  color:#a8b2cc;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+
+/* 4 Segmented skewed crimson stat bars */
+.statBars{
+  display:flex;
+  flex-direction:column;
+  gap:clamp(8px,1.25vh,14px);
+  margin:clamp(12px,1.8vh,20px) 0;
+}
+.statRow{
+  display:grid;
+  grid-template-columns:clamp(62px,5.4vw,84px) 1fr;
+  align-items:center;
+  gap:.7em;
+}
+.statLabel{
+  font-size:clamp(11px,1vw,14px);
+  font-weight:800;
+  font-style:italic;
+  letter-spacing:.1em;
+  color:#f0f2f8;
+  text-transform:uppercase;
+}
+.statSegs{
+  display:grid;
+  grid-template-columns:repeat(14,1fr);
+  gap:4px;
+  align-items:center;
+}
+.statSegs i{
+  display:block;
+  height:clamp(13px,2vh,20px);
+  transform:skewX(-14deg);
+}
+.statSegs i.lit{
+  background:linear-gradient(180deg,#ff3b47,#c81622);
+  box-shadow:0 0 8px rgba(255,48,60,.45);
+}
+.statSegs i.dim{
+  height:5px;
+  width:5px;
+  margin:0 auto;
+  border-radius:50%;
+  background:#ffffff3b;
+  transform:none;
+}
+
+.garageLiveryBox{
+  padding-top:.8em;
+  border-top:1px solid #ffffff20;
+}
+.garageLiveryHead{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:#d7ddef;
+  margin-bottom:.5em;
+}
+.garageLiveryHead b{color:#ff5862}
+#overlay.garage .swatches{
+  margin:0;
+  padding:3px 2px;
+  gap:6px;
+  flex-wrap:wrap;
+}
+#overlay.garage .swatch{
+  width:clamp(24px,2.1vw,34px);
+  height:clamp(18px,1.7vw,26px);
+  aspect-ratio:auto;
+  transform:skewX(-12deg);
+  border:2px solid #ffffff45;
+}
+#overlay.garage .swatch.on{
+  border-color:#fff;
+  outline:2px solid var(--tc-red-bright);
+  outline-offset:2px;
+}
+
+/* Bottom horizontal car card carousel matching Garage reference */
+.garageBottom{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:18px;
+  pointer-events:none!important;
+}
+.carStrip{
+  display:flex;
+  align-items:flex-end;
+  gap:clamp(8px,.9vw,14px);
+  pointer-events:auto!important;
+  max-width:min(74vw,920px);
+  overflow-x:auto;
+  padding:24px 6px 4px;
+  scrollbar-width:none;
+}
+.carStrip::-webkit-scrollbar{display:none}
+#overlay.garage .row.carCard{
+  position:relative;
+  width:clamp(146px,13.5vw,210px);
+  min-height:clamp(82px,11.5vh,118px);
+  padding:8px 10px 7px;
+  flex:0 0 auto;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:space-between;
+  gap:2px;
+  background:linear-gradient(165deg,rgba(24,22,48,.92),rgba(12,11,22,.94));
+  border:2px solid #ffffff36;
+  transform:skewX(-8deg);
+  transition:transform .16s var(--ease),border-color .16s ease,box-shadow .16s ease;
+  overflow:visible;
+}
+#overlay.garage .row.carCard:before,
+#overlay.garage .row.carCard:after{display:none}
+#overlay.garage .row.carCard>*{transform:skewX(8deg)}
+#overlay.garage .row.carCard.activeCar,
+#overlay.garage .row.carCard.selected{
+  border-color:var(--tc-red-bright);
+  background:linear-gradient(165deg,rgba(46,16,32,.95),rgba(18,12,26,.96));
+  box-shadow:0 0 0 2px rgba(255,52,63,.35),0 14px 30px rgba(0,0,0,.72);
+  transform:skewX(-8deg) translateY(-4px);
+}
+.carSelectedTag{
+  position:absolute;
+  top:-22px;
+  left:4px;
+  right:4px;
+  padding:2px 7px;
+  background:var(--tc-red);
+  color:#fff;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  text-align:center;
+}
+.carThumb{width:100%;height:clamp(46px,6.8vh,68px)}
+.carCardMeta{
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:clamp(10px,.9vw,13px);
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  color:#f5f6fa;
+}
+.carCardMeta small{color:#ff5b65;font-size:.86em}
+
+#overlay.garage .row.workshopBtn{
+  width:auto;
+  min-height:clamp(42px,5.4vh,54px);
+  padding:0 1.25em;
+  margin-bottom:4px;
+  background:linear-gradient(95deg,#121222f0,#261326e8);
+  border:2px solid #ffffff38;
+  border-left:4px solid var(--tc-red);
+  transform:skewX(-10deg);
+  font-size:clamp(12px,1.05vw,16px);
+  font-weight:800;
+  font-style:italic;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  flex-shrink:0;
+}
+#overlay.garage .row.workshopBtn:before,
+#overlay.garage .row.workshopBtn:after{display:none}
+#overlay.garage .row.workshopBtn>*{transform:skewX(10deg)}
+#overlay.garage .row.workshopBtn.selected,
+#overlay.garage .row.workshopBtn:hover{
+  background:var(--tc-red);
+  border-color:#fff;
+  color:#fff;
+}
+#overlay.garage .breadcrumb{display:none}
+#overlay.garage .hints{
+  bottom:clamp(16px,2.8vh,30px);
+  right:clamp(20px,3vw,48px);
+}
+#overlay.garage .hints button{
+  padding:.35em .85em;
+  background:#0e0e18d9;
+  border-left:3px solid var(--tc-red);
+  transform:skewX(-10deg);
+  font-weight:700;
+}
+#overlay.garage .hints button>*{transform:skewX(10deg)}
+
+/* ---------- PRE-RACE BRIEFING (race) ---------- */
+#overlay.race{
+  --panel:100vw;
+  background:
+    linear-gradient(90deg,rgba(14,11,30,.72) 0%,rgba(14,11,30,.28) 48%,rgba(12,10,24,.36) 100%),
+    radial-gradient(circle at 80% 45%,transparent 28%,rgba(8,7,18,.68) 100%);
+}
+#overlay.race:before{
+  width:100%;
+  left:0;
+  transform:none;
+  border:0;
+  background:
+    repeating-linear-gradient(-38deg,transparent 0 24px,rgba(255,48,60,.04) 24px 27px),
+    linear-gradient(90deg,rgba(14,11,28,.75) 0%,rgba(14,11,28,.45) 38%,transparent 65%);
+}
+#overlay.race .panel{
+  width:100%;
+  height:100%;
+  padding:clamp(22px,4.2vh,48px) clamp(24px,3.6vw,64px) clamp(20px,3.4vh,38px);
+  display:grid;
+  grid-template-columns:minmax(350px,39vw) 1fr;
+  gap:clamp(20px,3.5vw,64px);
+  align-items:center;
+}
+#overlay.race .panel>.brand,
+#overlay.race .panel>h1,
+#overlay.race .breadcrumb{display:none}
+
+.briefingCard{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  background:
+    linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/36px 36px,
+    linear-gradient(0deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/36px 36px,
+    linear-gradient(165deg,rgba(24,20,52,.94),rgba(14,12,32,.95));
+  border:1px solid #ffffff2e;
+  border-radius:14px;
+  box-shadow:0 24px 58px rgba(0,0,0,.7);
+  padding:clamp(26px,4vh,42px) clamp(18px,2.2vw,30px) 0;
+  overflow:visible;
+  max-height:88vh;
+}
+.briefingLogoTab{
+  position:absolute;
+  top:-26px;
+  left:50%;
+  transform:translateX(-50%);
+  padding:8px 18px;
+  background:#191922;
+  border:1px solid #ffffff28;
+  border-radius:10px;
+  box-shadow:0 10px 26px rgba(0,0,0,.65);
+}
+.briefingLogoTab .brand{height:clamp(34px,5.2vh,52px);margin:0}
+.briefingStage{
+  font-size:clamp(11px,1vw,14px);
+  font-weight:700;
+  letter-spacing:.18em;
+  color:#cdd3ec;
+  text-transform:uppercase;
+  margin-top:6px;
+}
+.briefingTitle{
+  font-size:clamp(32px,4.4vw,64px);
+  font-weight:900;
+  letter-spacing:.04em;
+  line-height:.96;
+  color:#fff;
+  text-transform:uppercase;
+  margin:4px 0 clamp(10px,1.8vh,18px);
+}
+.briefingPill{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:#fff;
+  padding:3px 12px;
+  border:1px solid #ff3442cc;
+  border-radius:99px;
+  background:#ff34421a;
+  margin-bottom:8px;
+}
+.briefingCond{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  margin-bottom:clamp(10px,1.6vh,18px);
+}
+.condRow{
+  display:grid;
+  grid-template-columns:108px 20px 1fr auto;
+  align-items:center;
+  gap:6px;
+  font-size:clamp(12px,1.02vw,15px);
+  letter-spacing:.05em;
+  color:#eef1fa;
+}
+.condRow span:first-child{color:#a8b0cf;font-weight:700}
+.condRow .condArrow{color:#ff5360;font-weight:700}
+.condRow strong{font-weight:700;color:#fff;text-transform:uppercase}
+.condBadge{
+  padding:2px 8px;
+  border-radius:4px;
+  background:#ffffff16;
+  border:1px solid #ffffff24;
+  font-size:.78em;
+  font-weight:700;
+  letter-spacing:.08em;
+  color:#d9dff5;
+  text-transform:uppercase;
+}
+
+/* Pre-Race Grid table styled cleanly while keeping .places tbody tr intact */
+.briefingCard .places{
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0 4px;
+  margin:2px 0 8px;
+  font-size:clamp(12px,.98vw,15px);
+}
+.briefingCard .places thead{display:none}
+.briefingCard .places tr{background:#ffffff08}
+.briefingCard .places tr td,
+.briefingCard .places tr th{
+  padding:6px 8px;
+  border:0;
+  text-align:left;
+  font-weight:600;
+  color:#edf0fa;
+}
+.briefingCard .places tr td:first-child{display:none}
+.briefingCard .places tr td:last-child{text-align:right;width:44px}
+.briefingCard .places .posPill{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:30px;
+  padding:2px 7px;
+  border-radius:4px;
+  font-size:.82em;
+  font-weight:800;
+  color:#fff;
+  background:var(--slot-badge,#d81f2a);
+}
+.briefingCard .places tr.playerRow{
+  background:linear-gradient(90deg,#e01d28 0%,#b1131e 65%,#820e17 100%);
+  box-shadow:0 4px 16px rgba(216,31,42,.45);
+}
+.briefingCard .places tr.playerRow th,
+.briefingCard .places tr.playerRow td{color:#fff;font-weight:800}
+
+.briefingControls{display:flex;flex-direction:column-reverse}
+.briefingDifficulty{margin:2px 0 10px}
+#overlay.race .briefingDifficulty .row{
+  min-height:36px;
+  font-size:clamp(12px,.98vw,15px);
+  padding:0 10px;
+  background:#ffffff0d;
+  border-left:3px solid #ffffff30;
+  border-radius:4px;
+}
+#overlay.race .briefingDifficulty .row:before,
+#overlay.race .briefingDifficulty .row:after{display:none}
+#overlay.race .briefingDifficulty .row.selected{
+  background:#ffffff1c;
+  border-left-color:var(--tc-red-bright);
+}
+
+.briefingFooter{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:6px calc(-1 * clamp(18px,2.2vw,30px)) 0;
+  padding:10px clamp(18px,2.2vw,30px);
+  background:linear-gradient(90deg,#c91924,#e62430);
+  border-radius:0 0 13px 13px;
+}
+#overlay.race .briefingFooter .row{
+  min-height:38px;
+  width:auto;
+  flex:1;
+  justify-content:center;
+  padding:0 14px;
+  font-size:clamp(12px,1.05vw,16px);
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:#fff;
+  background:#0c0c1544;
+  border:1px solid #ffffff40;
+  border-radius:6px;
+}
+#overlay.race .briefingFooter .row:before,
+#overlay.race .briefingFooter .row:after{display:none}
+#overlay.race .briefingFooter .row.selected,
+#overlay.race .briefingFooter .row:hover{
+  background:#fff;
+  color:#11101f;
+  border-color:#fff;
+}
+
+/* Right-side 2D Stage Telemetry Map */
+.briefingRight{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+}
+.telemetryBanner{
+  padding:.5em 1.6em;
+  background:linear-gradient(95deg,#13112ae8,#1e1842e6);
+  border-left:4px solid var(--tc-red-bright);
+  transform:skewX(-12deg);
+  box-shadow:0 12px 32px rgba(0,0,0,.55);
+}
+.telemetryBanner span{
+  display:inline-block;
+  transform:skewX(12deg);
+  font-size:clamp(14px,1.45vw,23px);
+  font-weight:900;
+  font-style:italic;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:#fff;
+}
+.telemetryBanner b{color:var(--tc-red-bright);margin:0 .2em}
+#stageTelemetryMap{
+  width:min(100%,640px);
+  height:auto;
+  aspect-ratio:620/390;
+  filter:drop-shadow(0 0 18px rgba(255,255,255,.32));
+}
+
+/* ---------- POST-RACE RESULTS BOARD (finish when competing) ---------- */
+#overlay.finish.raceResults{
+  --panel:100vw;
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 45%,rgba(28,18,48,.78),rgba(10,9,18,.94) 100%),
+    linear-gradient(160deg,#151228,#0b0b12);
+}
+#overlay.finish.raceResults:before{
+  width:100%;
+  left:0;
+  transform:none;
+  border:0;
+  background:
+    repeating-linear-gradient(135deg,transparent 0 26px,rgba(216,31,42,.045) 26px 30px),
+    radial-gradient(circle at 12% 14%,rgba(216,31,42,.24),transparent 36%),
+    radial-gradient(circle at 88% 86%,rgba(216,31,42,.2),transparent 36%);
+}
+#overlay.finish.raceResults .panel{
+  width:100%;
+  height:100%;
+  padding:clamp(14px,2.8vh,34px) clamp(16px,4vw,64px) clamp(14px,2.5vh,26px);
+  align-items:center;
+  justify-content:space-between;
+}
+#overlay.finish.raceResults .panel>.brand,
+#overlay.finish.raceResults .panel>h1,
+#overlay.finish.raceResults .breadcrumb,
+#overlay.finish.raceResults .hints{display:none}
+
+.resultsHeader{
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+}
+.resultsOver{
+  font-size:clamp(14px,1.8vw,26px);
+  font-weight:900;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:#f5f6fa;
+  line-height:1;
+}
+.resultsMain{
+  font-size:clamp(34px,5.2vw,74px);
+  font-weight:900;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:#fff;
+  line-height:.92;
+  text-shadow:0 6px 26px rgba(0,0,0,.65);
+}
+.resultsStrip{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  margin-top:6px;
+  padding:4px 16px;
+  background:#0b0b14d9;
+  border:1px solid #ffffff24;
+  font-size:clamp(11px,1.05vw,15px);
+  font-weight:800;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:#f5f6fa;
+}
+.resultsStrip .accentTxt{color:var(--tc-red-bright)}
+.resultsStrip .spark{width:14px;height:14px;color:var(--tc-red-bright)}
+
+/* Full-width horizontal podium board styled over <table class="lapChart places podiumBoard"> */
+.resultsBoardWrap{
+  position:relative;
+  width:min(94vw,1060px);
+  margin:clamp(8px,1.6vh,18px) auto;
+  flex:1;
+  display:flex;
+  align-items:center;
+  overflow-y:auto;
+}
+/* Vertical tire tracks running behind the top-down cars on the left */
+.resultsBoardWrap:before{
+  content:"";
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:34px;
+  width:98px;
+  pointer-events:none;
+  opacity:.32;
+  background:
+    repeating-linear-gradient(0deg,#ffffff38 0 6px,transparent 6px 12px) 0 0/18px 100% no-repeat,
+    repeating-linear-gradient(0deg,#ffffff38 0 6px,transparent 6px 12px) 80px 0/18px 100% no-repeat;
+}
+.podiumBoard{
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0 clamp(7px,1.15vh,12px);
+  margin:0;
+}
+.podiumBoard thead{display:none}
+.podiumBoard tbody tr{
+  background:linear-gradient(90deg,#161522 0%,#161522 25%,var(--row-a,#165c48) 38%,var(--row-b,#1c8d6a) 100%);
+  box-shadow:0 8px 24px rgba(0,0,0,.52);
+  position:relative;
+}
+.podiumBoard tbody tr.playerRow{
+  outline:2px solid #fff;
+  box-shadow:0 0 0 3px rgba(255,52,63,.55),0 10px 28px rgba(0,0,0,.65);
+}
+.podiumBoard tbody td,
+.podiumBoard tbody th{
+  border:0;
+  padding:clamp(4px,.8vh,9px) clamp(8px,1.2vw,16px);
+  vertical-align:middle;
+  text-align:left;
+}
+.podiumBoard .carPosCell{
+  width:clamp(210px,28vw,310px);
+  padding-left:6px;
+}
+.carPosInner{
+  display:flex;
+  align-items:center;
+  gap:clamp(8px,1.2vw,16px);
+}
+.podiumBoard .topCar{
+  width:clamp(108px,14vw,166px);
+  height:auto;
+  filter:drop-shadow(0 6px 10px rgba(0,0,0,.72));
+}
+.podiumPos{
+  font-size:clamp(16px,2vw,28px);
+  font-weight:900;
+  font-style:italic;
+  letter-spacing:.04em;
+  color:#e4e8f4;
+  white-space:nowrap;
+}
+.podiumPos.p1{color:var(--tc-gold)}
+.podiumPos.p2{color:var(--tc-silver)}
+.podiumPos.p3{color:var(--tc-bronze)}
+
+.podiumBoard .driverCell{
+  text-align:right;
+  padding-right:6px;
+}
+.driverLine{
+  display:inline-flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+  font-size:clamp(15px,1.85vw,26px);
+  font-weight:800;
+  color:#fff;
+  letter-spacing:.02em;
+}
+.driverLine .trophy{width:.85em;height:.85em;color:var(--tc-gold)}
+.podiumBoard .metaCell{
+  text-align:right;
+  width:clamp(170px,24vw,290px);
+  white-space:nowrap;
+}
+.metaLine{
+  font-size:clamp(11px,1.08vw,16px);
+  font-weight:700;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:#ffffffdf;
+}
+.metaLine .sep{color:#ffffff7a;margin:0 .32em}
+.metaLine .gapVal{font-weight:800;color:#fff}
+.podiumBoard .crestCell{
+  width:clamp(46px,5.2vw,64px);
+  text-align:center;
+  padding-right:clamp(10px,1.4vw,18px);
+}
+.teamBadge{width:clamp(34px,4vw,48px);height:clamp(34px,4vw,48px);filter:drop-shadow(0 3px 8px rgba(0,0,0,.55))}
+
+.resultsActions{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:10px;
+  padding:8px 18px;
+  background:#0e0d1ae6;
+  border:1px solid #ffffff26;
+  border-radius:8px;
+  box-shadow:0 12px 30px rgba(0,0,0,.55);
+}
+#overlay.finish.raceResults .resultsActions .row{
+  width:auto;
+  min-height:38px;
+  padding:0 16px;
+  font-size:clamp(12px,1.02vw,15px);
+  font-weight:800;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:#f5f6fa;
+  background:#ffffff12;
+  border-left:3px solid transparent;
+  border-radius:4px;
+}
+#overlay.finish.raceResults .resultsActions .row:before,
+#overlay.finish.raceResults .resultsActions .row:after{display:none}
+#overlay.finish.raceResults .resultsActions .row.selected,
+#overlay.finish.raceResults .resultsActions .row:hover{
+  background:var(--tc-red);
+  color:#fff;
+  border-left-color:#fff;
+}
+
+/* ---------- Unified Indigo/Crimson Accents for Secondary Overlays ---------- */
+#overlay:is(.settings,.controls,.route,.lookouts,.viewpoint,.trial,.splits,.standings,.workshop,.restart,.endTrial,.endRace,.travel,.bookmark,.lobby,.duoFinish,.exitPair):not(.photo):before{
+  background:linear-gradient(108deg,#0c0b19fa 0%,#141229f0 58%,#1a1530c9 86%,transparent);
+  border-right:1px solid rgba(255,52,63,.32);
+}
+#overlay:is(.settings,.controls,.route,.lookouts,.viewpoint,.trial,.splits,.standings,.workshop,.restart,.endTrial,.endRace,.travel,.bookmark,.lobby,.duoFinish,.exitPair) .kicker{
+  color:#ff4c56;
+}
+#overlay:is(.settings,.controls,.route,.lookouts,.viewpoint,.trial,.splits,.standings,.workshop,.restart,.endTrial,.endRace,.travel,.bookmark,.lobby,.duoFinish,.exitPair) .row.selected,
+#overlay:is(.settings,.controls,.route,.lookouts,.viewpoint,.trial,.splits,.standings,.workshop,.restart,.endTrial,.endRace,.travel,.bookmark,.lobby,.duoFinish,.exitPair) .row:focus-visible{
+  border-left-color:var(--tc-red-bright);
+  background:linear-gradient(90deg,rgba(216,31,42,.36),rgba(216,31,42,.1) 66%,transparent);
+}
+#overlay:is(.settings,.controls,.route,.lookouts,.viewpoint,.trial,.splits,.standings,.workshop,.restart,.endTrial,.endRace,.travel,.bookmark,.lobby,.duoFinish,.exitPair) .row.selected>svg{
+  color:#ff535d;
+}
+#overlay.settings .settingTabs button[aria-pressed=true]{color:#ff535d}
+#overlay.settings .settingTabs button[aria-pressed=true]:after{background:var(--tc-red-bright)}
+#overlay.settings .row[aria-checked=true] .switch{background:var(--tc-red)}
+#overlay.settings .soundLevel input{background:linear-gradient(90deg,var(--tc-red-bright) var(--volume),#eef1f344 var(--volume)) center/100% 4px no-repeat}
+#overlay.settings .soundLevel output,
+#overlay.settings .row .end.options{color:#ff848b}
+
+/* ---------- Responsive Rules for TopCar Identity ---------- */
+@media (max-width:960px){
+  #overlay.race .panel{
+    grid-template-columns:1fr;
+    align-content:start;
+    overflow-y:auto;
+  }
+  .briefingRight{display:none}
+  .homeHeroMeta{display:none}
+  .stageCards{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:720px){
+  #overlay.home:before,
+  #overlay.pause:before{
+    width:100%;
+    clip-path:none;
+  }
+  .homeStages{width:100%}
+  .garageCard{width:100%}
+  .garageBottom{flex-direction:column;align-items:stretch}
+  .carStrip{max-width:100%}
+  .podiumBoard .carPosCell{width:auto}
+  .podiumBoard .topCar{width:76px}
+  .podiumBoard .metaCell{display:none}
+  .resultsBoardWrap:before{display:none}
+}
+@media (max-height:560px){
+  #overlay.home .panel .brand,
+  #overlay.pause .panel .brand{height:48px;margin-bottom:8px}
+  .homeStages{display:none}
+  .garageCard{padding:10px 14px}
+  .statBars{gap:5px;margin:8px 0}
+  .statSegs i{height:11px}
+  .briefingTitle{font-size:28px}
+}
