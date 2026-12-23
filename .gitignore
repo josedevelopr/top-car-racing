@@ -11,3 +11,4 @@ coverage/
 # Fuentes Blender de Strada (54 MB): se quedan en local
 art/*.blend
 *.blend[0-9]*
+__pycache__/

@@ -17,6 +17,7 @@ import {clamp,sections,roadOf} from './route.js'
 import {Input} from './input.js'
 import {HUD} from './hud.js'
 import {Menu} from './menu.js'
+import {prepareMenu} from './ui/home.js'
 import {Duo} from './duo.js'
 import {AudioDirector,tracks} from './audio.js'
 
@@ -91,6 +92,7 @@ export class Strada {
   }
   async prepare(){
     const report=loaderProgress(loader,document.getElementById('loadMessage'),!!window.__stradaFiles)
+    const artwork=staging?null:prepareMenu(()=>loader.classList.add('dressed'))
     report(0,'Opening the route')
     const World=await worlds[activeMap.world??'strada']()
     const game=this.game=new World(canvas,v=>report(.54*v,v<.49?'Loading the '+(circuit?'circuit':'landscape'):'Preparing the road'))
@@ -110,6 +112,7 @@ export class Strada {
     report(.97,'Ready at '+activeMap.place)
     game.draw(this.state,0,null,true)
     this.samples=1;this.dirty=false
+    await artwork
     this.hud.update(this.state,performance.now(),0)
     report(1,'Ready at '+activeMap.place)
     this.hud.root.hidden=staging&&!params.has('hud')
@@ -118,7 +121,7 @@ export class Strada {
       document.title='TopCar Racing — '+activeMap.name
       loader.classList.add('done')
       setTimeout(()=>loader.hidden=true,470)
-      this.menu.show('home')
+      this.menu.open()
     }
     this.ready=true
     this.duo.ready()
@@ -458,6 +461,7 @@ export class Strada {
         if(!this.hud.root.hidden)this.hud.update(s,now,0)
       }
       this.hud.expire(now)
+      if(this.menu.covered)return
       if(!this.dirty){
         if(this.samples<stillSamples(this.menu.page==='photo'?this.menu.orbit:null))g.refine(s,this.samples++)
         return

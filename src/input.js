@@ -11,7 +11,7 @@ const directions={
   KeyW:'throttle',KeyS:'brake',KeyA:'left',KeyD:'right',Space:'hand',
   KeyQ:'lookLeft',KeyE:'lookRight',KeyB:'back',ShiftLeft:'boost',ShiftRight:'boost'
 }
-const menuKeys=new Set(['KeyG','Enter','Equal','Minus','NumpadAdd','NumpadSubtract'])
+const menuKeys=new Set(['KeyG','KeyY','Enter','Equal','Minus','NumpadAdd','NumpadSubtract'])
 const padButtons=['Space','Escape','KeyR','KeyC',null,null,null,null,'KeyP','Escape','KeyV',null,'ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
 const deadZone=x=>Math.sign(x)*clamp((Math.abs(x)-.098)/.902,0,1)
 export class Input {

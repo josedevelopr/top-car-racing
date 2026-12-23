@@ -101,59 +101,6 @@ export function mapMeta(map,index=0){
   return {stageCode:'STAGE '+stageNum,...info}
 }
 
-// Clean side-3/4 silhouette SVG for bottom Garage carousel cards (zero duplicate IDs).
-export function carCardSvg(carId,colorHex='#c81d25'){
-  const shell=shellOf(carId)
-  // 0: modern GT coupe (Corsa), 1: low mid-engine exotic (Falco), 2: classic wedge rally (Strale)
-  if(shell===1){
-    return '<svg class="carThumb" viewBox="0 0 180 78" aria-hidden="true">'+
-      '<ellipse cx="90" cy="67" rx="74" ry="6" fill="#00000066"/>'+
-      '<path d="M18 52 24 38 56 32 82 20 124 21 150 34 166 41 168 54 152 57H26Z" fill="'+colorHex+'" stroke="#ffffff26" stroke-width="1.2"/>'+
-      '<path d="M62 33 84 22.5 119 23.5 135 33Z" fill="#0d111a" stroke="#ffffff33" stroke-width="1"/>'+
-      '<path d="M84 22.5 96 33" stroke="#ffffff24" stroke-width="1.2"/>'+
-      '<path d="M16 40 28 38 30 43 18 44Z" fill="#181b24"/>'+
-      '<path d="M154 41 165 44 163 48 151 45Z" fill="#ffd9a8"/>'+
-      '<path d="M22 44 33 44 32 47 21 47Z" fill="#ff2c2c"/>'+
-      '<path d="M56 46 128 45 124 51 60 51Z" fill="#00000044"/>'+
-      '<circle cx="48" cy="56" r="12.5" fill="#11141c" stroke="#2c3342" stroke-width="2"/>'+
-      '<circle cx="48" cy="56" r="7" fill="#6f7887"/><circle cx="48" cy="56" r="3" fill="#151923"/>'+
-      '<circle cx="136" cy="56" r="12.5" fill="#11141c" stroke="#2c3342" stroke-width="2"/>'+
-      '<circle cx="136" cy="56" r="7" fill="#6f7887"/><circle cx="136" cy="56" r="3" fill="#151923"/>'+
-      '</svg>'
-  }
-  if(shell===2){
-    return '<svg class="carThumb" viewBox="0 0 180 78" aria-hidden="true">'+
-      '<ellipse cx="90" cy="67" rx="72" ry="6" fill="#00000066"/>'+
-      '<path d="M20 53 24 34 48 31 66 20 116 20 140 33 163 39 164 53 150 56H28Z" fill="'+colorHex+'" stroke="#ffffff26" stroke-width="1.2"/>'+
-      '<path d="M54 32 69 22 113 22 132 33Z" fill="#0d111a" stroke="#ffffff33" stroke-width="1"/>'+
-      '<path d="M90 22v11" stroke="#ffffff24" stroke-width="1.4"/>'+
-      '<path d="M18 33 32 30 33 34 19 36Z" fill="#11141c"/>'+
-      '<rect x="155" y="40" width="8" height="5" rx="1" fill="#ffe6b5"/>'+
-      '<rect x="21" y="39" width="7" height="6" rx="1" fill="#ff2c2c"/>'+
-      '<path d="M38 48h104v3H38z" fill="#ffffff28"/>'+
-      '<circle cx="50" cy="55" r="12" fill="#11141c" stroke="#2c3342" stroke-width="2"/>'+
-      '<circle cx="50" cy="55" r="6.8" fill="#c7cbd4"/><circle cx="50" cy="55" r="3" fill="#181c24"/>'+
-      '<circle cx="134" cy="55" r="12" fill="#11141c" stroke="#2c3342" stroke-width="2"/>'+
-      '<circle cx="134" cy="55" r="6.8" fill="#c7cbd4"/><circle cx="134" cy="55" r="3" fill="#181c24"/>'+
-      '</svg>'
-  }
-  // Shell 0 (Corsa GT / Drift) and default sports coupe
-  return '<svg class="carThumb" viewBox="0 0 180 78" aria-hidden="true">'+
-    '<ellipse cx="90" cy="67" rx="73" ry="6" fill="#00000066"/>'+
-    '<path d="M18 52 24 37 46 33 72 21 114 21 142 33 165 40 166 54 150 56H28Z" fill="'+colorHex+'" stroke="#ffffff26" stroke-width="1.2"/>'+
-    '<path d="M55 34 74 23.5 112 23.5 134 34Z" fill="#0d111a" stroke="#ffffff33" stroke-width="1"/>'+
-    '<path d="M94 23.5 92 34" stroke="#ffffff24" stroke-width="1.3"/>'+
-    '<path d="M16 34 31 32 32 36 18 38Z" fill="#141822"/>'+
-    '<path d="M153 40 164 43 162 47 151 44Z" fill="#e8f3ff"/>'+
-    '<path d="M22 41 32 41 31 45 21 45Z" fill="#ff2c2c"/>'+
-    '<path d="M46 47h88v3H46z" fill="#00000044"/>'+
-    '<circle cx="49" cy="55" r="12.2" fill="#11141c" stroke="#2c3342" stroke-width="2"/>'+
-    '<circle cx="49" cy="55" r="7" fill="#8892a3"/><circle cx="49" cy="55" r="3" fill="#151923"/>'+
-    '<circle cx="135" cy="55" r="12.2" fill="#11141c" stroke="#2c3342" stroke-width="2"/>'+
-    '<circle cx="135" cy="55" r="7" fill="#8892a3"/><circle cx="135" cy="55" r="3" fill="#151923"/>'+
-    '</svg>'
-}
-
 // Top-down race car SVG facing right, matching the post-race standings rows.
 export function carTopDownSvg(carId,colorHex='#c81d25'){
   const shell=shellOf(carId)
@@ -239,39 +186,6 @@ export function teamBadgeSvg(slot=0){
   return badges[i]
 }
 
-// Mini track SVG for map selector cards on the Main Menu.
-export function mapPreviewSvg(map){
-  const pts=[]
-  if(map.loop?.points?.length){
-    for(const [x,,z] of map.loop.points)pts.push([x,z])
-  }else{
-    // Stylized mountain switchback silhouette for point-to-point Passo Sera
-    return '<svg class="mapMiniSvg" viewBox="0 0 160 66" aria-hidden="true">'+
-      '<path d="M14 54 C30 52 38 36 52 38 C68 40 62 20 82 22 C100 24 96 42 114 36 C128 31 132 14 148 12" fill="none" stroke="#ffffff33" stroke-width="6" stroke-linecap="round"/>'+
-      '<path d="M14 54 C30 52 38 36 52 38 C68 40 62 20 82 22 C100 24 96 42 114 36 C128 31 132 14 148 12" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>'+
-      '<circle cx="14" cy="54" r="3.5" fill="#e62b35"/><circle cx="148" cy="12" r="3.5" fill="#ffffff"/>'+
-      '</svg>'
-  }
-  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity
-  for(const [x,z] of pts){
-    if(x<minX)minX=x;if(x>maxX)maxX=x
-    if(z<minZ)minZ=z;if(z>maxZ)maxZ=z
-  }
-  const span=Math.max(maxX-minX,maxZ-minZ,1)
-  const scaleX=128/Math.max(maxX-minX,span*0.45)
-  const scaleZ=44/Math.max(maxZ-minZ,span*0.45)
-  const scale=Math.min(scaleX,scaleZ)
-  const ox=80-((minX+maxX)/2)*scale
-  const oz=33-((minZ+maxZ)/2)*scale
-  const d='M'+pts.map(([x,z])=>(ox+x*scale).toFixed(1)+' '+(oz+z*scale).toFixed(1)).join(' L')+' Z'
-  const sx=(ox+pts[0][0]*scale).toFixed(1),sz=(oz+pts[0][1]*scale).toFixed(1)
-  return '<svg class="mapMiniSvg" viewBox="0 0 160 66" aria-hidden="true">'+
-    '<path d="'+d+'" fill="none" stroke="#ffffff33" stroke-width="6" stroke-linejoin="round"/>'+
-    '<path d="'+d+'" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round"/>'+
-    '<circle cx="'+sx+'" cy="'+sz+'" r="3.6" fill="#e62b35"/>'+
-    '</svg>'
-}
-
 // Draw the glowing white 2D stage/circuit spline on the Pre-Race Briefing canvas.
 // Uses only Pen-compatible Canvas 2D primitives (no roundRect/shadowBlur/quadraticCurveTo).
 export function drawStageTelemetryMap(canvas,map){
@@ -286,10 +200,11 @@ export function drawStageTelemetryMap(canvas,map){
   if(closed){
     for(const [x,,z] of map.loop.points)pts.push([x,z])
   }else{
-    const steps=140
+    // Each point averages its surroundings: single bends are too short to draw.
+    const steps=140,near=[-1.6,-.8,0,.8,1.6]
     for(let i=0;i<=steps;i++){
-      const p=roadPoint(LENGTH*(i/steps),0)
-      pts.push([p.x,p.z])
+      const around=near.map(o=>roadPoint(LENGTH*clamp((i+o)/steps,0,1),0))
+      pts.push([around.reduce((n,p)=>n+p.x,0)/near.length,around.reduce((n,p)=>n+p.z,0)/near.length])
     }
   }
   if(pts.length<2)return
@@ -304,10 +219,20 @@ export function drawStageTelemetryMap(canvas,map){
   forkPts.forEach(include)
 
   const padX=68,padY=56
-  const scale=Math.min((W-padX*2)/Math.max(1,maxX-minX),(H-padY*2)/Math.max(1,maxZ-minZ))
-  const cx=W/2-((minX+maxX)/2)*scale
-  const cy=H/2-((minZ+maxZ)/2)*scale
-  const project=([x,z])=>[cx+x*scale,cy+z*scale]
+  const fit=(room,lo,hi)=>room/Math.max(1,hi-lo)
+  let project
+  if(closed){
+    const scale=Math.min(fit(W-padX*2,minX,maxX),fit(H-padY*2,minZ,maxZ))
+    project=([x,z])=>[W/2+(x-(minX+maxX)/2)*scale,H/2+(z-(minZ+maxZ)/2)*scale]
+  }else{
+    // A long stage is almost a straight line at true scale. Draw it from left to
+    // right and stretch its bends to use the height of the canvas.
+    const along=maxZ-minZ>maxX-minX?1:0
+    const [lo,hi,lo2,hi2]=along?[minZ,maxZ,minX,maxX]:[minX,maxX,minZ,maxZ]
+    const dir=pts[pts.length-1][along]<pts[0][along]?-1:1
+    const scale=fit(W-padX*2,lo,hi),bend=fit(H-padY*2-40,lo2,hi2)
+    project=p=>[W/2+dir*(p[along]-(lo+hi)/2)*scale,H/2+14+(p[1-along]-(lo2+hi2)/2)*bend]
+  }
   const screen=pts.map(project)
   const forkScreen=forkPts.map(project)
 
@@ -350,7 +275,7 @@ export function drawStageTelemetryMap(canvas,map){
 
   // Subtle dark center tick marks for sectors
   const markers=closed?3:5
-  c.fillStyle='#141229'
+  c.fillStyle='#0b0b0d'
   c.strokeStyle='#ffffff'
   c.lineWidth=2
   for(let m=1;m<markers;m++){
@@ -379,7 +304,7 @@ export function drawStageTelemetryMap(canvas,map){
   const cw=5.5,ch=4.5
   for(let row=0;row<3;row++){
     for(let col=0;col<4;col++){
-      c.fillStyle=(row+col)%2===0?'#ffffff':'#141229'
+      c.fillStyle=(row+col)%2===0?'#ffffff':'#0b0b0d'
       c.fillRect(ox+col*cw,oy-30+row*ch,cw,ch)
     }
   }

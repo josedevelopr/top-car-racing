@@ -9,12 +9,13 @@ import {OrbitGesture} from './orbit.js'
 import {lookouts} from './lookouts.js'
 import {sections,LENGTH,STAGE,bridges,tunnels,altitude,clamp,timeStr,finishName} from './route.js'
 import {lineup,colours} from './motor.js'
-import {garage,shellOf} from './cars/registry.js'
+import {garage,shellOf,carIndex} from './cars/registry.js'
 import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
 import {MAPS,activeMap,circuit,recordKey} from './maps/registry.js'
 import {tracks} from './audio.js'
-import {brandLogo,carSpecMeta,renderStatBars,carCardSvg,mapMeta,mapPreviewSvg,drawStageTelemetryMap,sparkGlyph} from './ui/identity.js'
+import {brandLogo,carSpecMeta,renderStatBars,mapMeta,drawStageTelemetryMap,sparkGlyph} from './ui/identity.js'
+import {facePages,inked,dressing,news,homeMarkup,playMarkup,messageMarkup,carThumb} from './ui/home.js'
 const $=id=>document.getElementById(id)
 const row=(id,label,pic,right='')=>'<button class="row" data-action="'+id+'">'+(pic?.startsWith('#')?'<span class="ordinal">'+pic.slice(1)+'</span>':pic?icon(pic):'')+'<span>'+label+'</span>'+(right?'<span class="end">'+right+'</span>':'')+'</button>'
 const adjust=(id,label,right,pic)=>row(id,label,pic,icon('left',14)+right+icon('arrow',14))
@@ -29,6 +30,12 @@ const labels={
   track:tracks,assist:['Tour','Sport'],gearbox:['Automatic','Paddles'],rival:['Auto','Pace car','Off']
 }
 // Changing map reloads the page: the route is laid out once, at start.
+// The page to show after that reload travels in this session key.
+const resumeKey='topcar-menu-page'
+function changeMap(id,page){
+  if(page)try{sessionStorage.setItem(resumeKey,page)}catch{}
+  location.assign('?map='+id)
+}
 function mapRow(){
   return MAPS.length>1?row('nextMap','Map · '+activeMap.name,'road'):''
 }
@@ -140,6 +147,28 @@ export class Menu {
     this.orbit.fov=clamp(this.orbit.fov+step,18,72)
     this.app.invalidate()
   }
+  // First page after loading: the main menu, or the page left before a map change.
+  open(){
+    let page
+    try{
+      page=sessionStorage.getItem(resumeKey)
+      sessionStorage.removeItem(resumeKey)
+    }catch{}
+    this.show('home')
+    if(page==='play')this.go('play')
+    if(page==='lobby')this.act('multiplayer')
+  }
+  // The photograph hides the 3D view, so the renderer can rest.
+  get covered(){return !!this.front&&!!dressing(this.page,false,true)?.includes('front')}
+  dress(page,racing){
+    if(page==='home')this.front=true
+    if(!page||page==='pause'||page==='finish'||page==='duoFinish')this.front=false
+    const backdrop=$('backdrop')
+    if(!backdrop)return
+    const classes=dressing(page,racing,this.front)
+    backdrop.hidden=!classes
+    backdrop.className=classes?.join(' ')??''
+  }
   show(page,select=0){
     this.app.clearInput()
     this.app.audio.paused(true)
@@ -150,7 +179,9 @@ export class Menu {
     $('hud').hidden=true
     const narrow=['home','pause','photo'].includes(page)
     const finishRace=page==='finish'&&this.app.state.competing
-    this.root.className=page+(narrow?'':' wide')+(finishRace?' raceResults':'')
+    this.dress(page,finishRace)
+    this.root.className=page+(narrow?'':' wide')+(finishRace?' raceResults':'')+
+      (inked(page,finishRace)?' ink '+(facePages.has(page)?'face':'sheet')+(this.front?' fromHome':''):'')
     if(page==='photo'){
       this.photoIndex=this.app.prefs.camera===4?interiorFirst:0
       this.orbit=photoView(this.photoIndex,shellOf(this.app.state.carId))
@@ -163,12 +194,16 @@ export class Menu {
     }else if(page==='finish'){
       this.orbit={azimuth:-.412,pitch:.176,radius:5.72,height:1.04,fov:46,shift:.186,finish:true}
     }else this.orbit={azimuth:.137,pitch:.246,radius:5.89,height:.966,fov:43,shift:.194}
-    this.build()
+    this.build(true)
     this.app.invalidate()
   }
   go(page,select=0){
     this.history.push([this.page,this.index])
     this.show(page,select)
+  }
+  tell(title,text,rows){
+    this.notice=[title,text,rows]
+    this.go('notice')
   }
   back(){
     if(!this.page)return
@@ -182,6 +217,7 @@ export class Menu {
   }
   close(){
     this.page=''
+    this.dress('')
     this.history=[]
     this.root.hidden=true
     this.root.replaceChildren()
@@ -190,10 +226,11 @@ export class Menu {
     $('hud').hidden=this.app.hideHud
     this.app.invalidate()
   }
-  build(){
+  build(entering=false){
     const {state:s,prefs:p}=this.app
     const event=s.racing||s.competing
-    const labelsMap={home:'TopCar Racing',lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
+    this.root.classList.toggle('enter',entering)
+    const labelsMap={lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
     const car=lineup[s.carId]
     const activeIndex=Math.max(0,MAPS.indexOf(activeMap))
@@ -205,23 +242,31 @@ export class Menu {
     const backHint=hints(['select','Select','Enter'],['back','Back','Esc'])
     let body='',footer=normalHints,customFrame=false
     if(this.page==='home'){
-      const spec=carSpecMeta(s.carId)
-      const stageCards='<div class="homeStages"><div class="homeStagesHead"><span>STAGES // TRACKS</span><b>'+MAPS.length+'</b></div><div class="stageCards">'+
-        MAPS.map((m,i)=>{
-          const info=mapMeta(m,i)
-          return '<button class="stageCard '+info.theme+(m.id===activeMap.id?' active':'')+'" data-action="map-'+m.id+'">'+
-            '<span class="stageTag">'+info.stageCode+'</span>'+mapPreviewSvg(m)+
-            '<span class="stageName">'+m.name+'</span>'+
-            '<span class="stageSub">'+info.modeBadge+' · '+km(m.length/1000)+'</span></button>'
-        }).join('')+'</div></div>'
-      const nav='<nav>'+row('race','Race','chequers')+row('resume','Free drive','resume')+row('trial','Time trial','timer')+
-        row('garage','Garage','car')+(circuit?'':row('route','Route map','pin'))+
-        (!circuit&&this.app.duo.online?row('lobby','Multiplayer','duo'):'')+
-        row('settings','Settings','tune')+row('controls','Controls','controls')+'</nav>'
-      const heroMeta='<div class="homeHeroMeta"><div><div class="heroKicker">'+spec.subtitle+'</div><div class="heroCar">'+car.name+'</div></div>'+
-        '<div class="heroStage">'+stageInfo.stageCode+' · '+activeMap.name+'</div></div>'
-      footer=hints(['garage','Garage','G'],['photo','Photo mode','P'],['select','Select','Enter'])
-      body='<div class="panel">'+brandLogo()+nav+stageCards+'</div>'+heroMeta+footer
+      body=homeMarkup()
+      customFrame=true
+    }
+    if(this.page==='play'){
+      const rows=s.pair?[['resume','Keep driving','wheel'],['exitPair','End drive','power']]:
+        event?[['resume',s.competing?'Resume race':'Resume trial','flags'],[s.competing?'endRace':'endTrial',s.competing?'Leave race':'Leave trial','power']]:
+        [['race','Road race','flags'],['trial','Time trial','stopwatch'],['resume','Free drive','wheel'],
+          ...(mark?[['bookmark','Saved drive','pin',km(mark/1000)]]:[]),...(circuit?[]:[['route','Route map','pin']])]
+      body=playMarkup([...rows,['back','Back','tyre']],MAPS.map(m=>({id:m.id,name:m.name,note:km(m.length/1000),active:m===activeMap})))
+      customFrame=true
+    }
+    if(this.page==='shop'){
+      body=messageMarkup('Online shop','The shop is not open yet. Every car, paint and livery is already free in the garage.',[['customize','Open garage','turbo'],['back','Back','tyre']])
+      customFrame=true
+    }
+    if(this.page==='notice'){
+      body=messageMarkup(...this.notice)
+      customFrame=true
+    }
+    if(this.page==='quit'){
+      body=messageMarkup('Quit','Leave the paddock? Your garage, settings and best times are saved on this device.',[['back','Stay','flags'],['quitNow','Quit game','power']])
+      customFrame=true
+    }
+    if(this.page==='bye'){
+      body=messageMarkup('See you on track','Everything is saved. You can close this tab now.',[['home','Main menu','tyre']],false)
       customFrame=true
     }
     if(this.page==='pause'){
@@ -271,14 +316,14 @@ export class Menu {
     }
     if(this.page==='settings'){
       body=preferenceRows(this.app,labels,this.group)
-      footer=hints(['nextTab','Category','Q / E'],['decrease','Less','←'],['increase','More','→'],['back','Back','Esc'])
+      footer=hints(['nextTab','Category','Q / E'],['decrease','Less','←'],['increase','More','→'],['controls','Controls','C'],['back','Back','Esc'])
     }
     if(this.page==='garage'){
       const paint=p.paints[s.carId]
       const spec=carSpecMeta(s.carId)
       const topSpeed=Math.round(car.speed*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')
-      const topBar='<div class="garageTopBar">'+brandLogo()+'<div class="garageRibbon"><span>SELECT CAR <b>//</b> GARAGE</span></div></div>'
-      const card='<div class="garageMain"><div class="garageCard">'+
+      const topBar='<div class="frameTop">'+brandLogo()+'<h1 class="titleStroke">Select car <b>//</b> Garage</h1></div>'
+      const card='<div class="garageMain"><div class="garageCard inkFrame">'+
         '<div class="garageTitleRow"><div class="garageCarName">'+car.name+'</div><span class="garageDorsal">'+spec.dorsal+'</span></div>'+
         '<div class="garageSub">'+spec.subtitle+'</div>'+
         '<div class="garageSpecsLine">'+car.power+' HP · '+car.weight.toLocaleString('en-US')+' KG · '+topSpeed+'</div>'+
@@ -291,7 +336,7 @@ export class Menu {
           const item=lineup[i],hex=colours[p.paints[i]]?.[1]??'#c81d25',on=s.carId===i
           return '<button class="row carCard'+(on?' activeCar':'')+'" data-action="car-'+i+'">'+
             (on?'<span class="carSelectedTag">SELECTED // '+item.name+'</span>':'')+
-            carCardSvg(i,hex)+
+            carThumb(i,hex)+
             '<div class="carCardMeta"><span>'+item.name+'</span><small>#0'+(n+1)+'</small></div></button>'
         }).join('')+
         '</div><button class="row workshopBtn" data-action="workshop">'+icon('tune',16)+'<span>Customise</span></button></div>'
@@ -328,10 +373,9 @@ export class Menu {
       footer=backHint
     }
     if(this.page==='race'){
-      const briefingLeft='<div class="briefingCard">'+
-        '<div class="briefingLogoTab">'+brandLogo()+'</div>'+
-        '<div class="briefingStage">'+stageInfo.stageCode+' · '+activeMap.name.toUpperCase()+'</div>'+
-        '<div class="briefingTitle">CARRERA</div>'+
+      const briefingLeft='<div class="briefingSide"><div class="frameTop">'+brandLogo()+'<h1 class="titleStroke">Carrera</h1></div>'+
+        '<div class="briefingCard inkFrame">'+
+        '<div class="briefingStage">'+stageInfo.stageCode+' · '+activeMap.name+'</div>'+
         '<div class="briefingPill">CONDICIONES</div>'+
         '<div class="briefingCond">'+
           '<div class="condRow"><span>DISTANCIA</span><span class="condArrow">-&gt;</span><strong>'+km(LENGTH/1000)+'</strong><span class="condBadge">'+stageInfo.modeBadge+'</span></div>'+
@@ -339,13 +383,13 @@ export class Menu {
           '<div class="condRow"><span>CLIMA</span><span class="condArrow">-&gt;</span><strong>'+stageInfo.weather+'</strong><span class="condBadge">'+stageInfo.timeBadge+'</span></div>'+
         '</div>'+
         '<div class="briefingPill">PARRILLA DE SALIDA</div>'+
-        raceTable(s,p,'briefing')+
+        raceTable(s,p,'briefing')+'</div>'+
         '<div class="briefingControls">'+
           '<div class="briefingFooter">'+row('raceNow','Iniciar carrera','chequers')+row('back','Volver','left')+'</div>'+
           '<div class="briefingDifficulty">'+adjust('set-difficulty','Difficulty',difficultyNames[p.difficulty])+'</div>'+
         '</div></div>'
       const briefingRight='<div class="briefingRight">'+
-        '<div class="telemetryBanner"><span>TELEMETRÍA <b>//</b> MAPA DE ETAPA</span></div>'+
+        '<div class="titleStroke">Telemetría <b>//</b> Mapa de etapa</div>'+
         '<canvas id="stageTelemetryMap" width="620" height="390"></canvas></div>'
       body='<div class="panel">'+briefingLeft+briefingRight+'</div>'
       customFrame=true
@@ -430,9 +474,30 @@ export class Menu {
       const text=this.root.querySelector('.optionHelp')
       if(text)text.textContent=help
     }
-    if(scroll&&this.page!=='splits')this.items[i].scrollIntoView({block:'nearest'})
+    if(scroll&&this.page!=='splits'&&!facePages.has(this.page))this.items[i].scrollIntoView({block:'nearest'})
+  }
+  // On the full-screen pages up and down walk the list. The cards and the
+  // corner buttons share one line below it, walked with left and right.
+  roam(dx,dy){
+    const {items,index}=this
+    const list=[],line=[]
+    items.forEach((b,i)=>{
+      // Small screens hide some of them.
+      if(b.checkVisibility?.()!==false)(b.closest('.feed,.social')?line:list).push(i)
+    })
+    const at=list.indexOf(index),last=list[list.length-1]
+    if(at<0){
+      const next=line[line.indexOf(index)+dx]
+      if(dy)this.highlight(dy<0?last:list[0])
+      else if(next!==undefined)this.highlight(next)
+      else if(dx<0)this.highlight(last)
+    }else if(line.length&&(dx>0||dy>0&&index===last)){
+      const active=line.find(i=>items[i].classList.contains('active'))
+      this.highlight(active??(line.length>3?line[1]:line[0]))
+    }else if(dy)this.highlight(list[(at+dy+list.length)%list.length])
   }
   move(step){
+    if(facePages.has(this.page)){this.roam(0,step);return}
     if(this.page==='photo'){
       if(this.app.saving)return
       this.orbit.pitch+=step*.055
@@ -454,8 +519,20 @@ export class Menu {
       this.act(code==='KeyF'?'aperture':'focus');return
     }
     if(this.page==='home'&&(code==='KeyG'||code==='KeyP')){
-      this.act(code==='KeyG'?'garage':'photo');return
+      this.act(code==='KeyG'?'customize':'photo');return
     }
+    // The badges on screen are the buttons of a pad; the same letters work on
+    // a keyboard. A pad reports X, Y and B as KeyR, KeyC and Escape.
+    if(facePages.has(this.page)){
+      const pad=this.app.input?.controller
+      if(this.page==='home'){
+        if(code==='KeyB'||pad&&code==='Escape'){this.act('news');return}
+        if(code==='KeyY'||pad&&code==='KeyC'){this.act('friends');return}
+        if(code==='KeyX'||pad&&code==='KeyR'){this.act('shop');return}
+      }else if(code==='KeyB'){this.act('back');return}
+      if(code==='KeyA'){this.act('select');return}
+    }
+    if(code==='KeyC'&&this.page==='settings'){this.act('controls');return}
     if(code==='KeyC'&&['photo','garage','workshop'].includes(this.page)){this.act('front');return}
     if(code==='KeyW'&&this.page==='pause'){this.act('resume');return}
     if(code==='ArrowDown'||code==='KeyS')this.move(1)
@@ -483,7 +560,54 @@ export class Menu {
       await app.duo.act(name.slice(4),step)
       return
     }
+    if(name==='multiplayer'||name==='friends'){
+      const passo=MAPS[0]
+      if(event||s.pair)this.tell('Multiplayer',s.pair?'You are already in a private drive.':'Finish or leave the event before opening a private drive.',[['play','Back to the race','flags'],['back','Back','tyre']])
+      else if(!app.duo.online)this.tell('Multiplayer','Private drives need the online version of the game.',[['play','Race solo','flags'],['back','Back','tyre']])
+      else if(circuit)this.tell('Multiplayer','Private drives for two run on '+passo.name+'. Change track to invite a friend or join with a code.',[['privateDrive','Go to '+passo.name,'pin'],['back','Back','tyre']])
+      else{
+        if(name==='friends'&&!app.duo.link)app.duo.joinForm=true
+        this.go('lobby')
+      }
+      return
+    }
+    if(name==='privateDrive'){changeMap(MAPS[0].id,'lobby');return}
     if(name==='lobby'&&(event||s.pair||circuit||!app.duo.online))return
+    if(name==='customize'){
+      if(s.pair||event&&s.started)this.tell('Customize','The car is locked while an event is running. Finish or leave it to open the garage.',[['play','Back to the race','flags'],['back','Back','tyre']])
+      else this.act('garage')
+      return
+    }
+    if(name==='news'){
+      const start=this.items.findIndex(b=>b.classList.contains('news'))
+      const now=this.index-start
+      this.highlight(start+(now>=0&&now<news.length?(now+1)%news.length:1))
+      return
+    }
+    if(name.startsWith('news-')){
+      const item=news[Number(name.slice(5))]
+      if(!item)return
+      if(item.map){
+        if(item.map===activeMap.id)this.go('play')
+        else changeMap(item.map,'play')
+      }else{
+        if(!(s.pair||event&&s.started)){
+          this.busy=true
+          try{await app.select(carIndex(item.car))}finally{this.busy=false}
+        }
+        this.act('customize')
+      }
+      return
+    }
+    if(name==='quitNow'){
+      app.save()
+      window.close()
+      // Browsers only close tabs opened by a script.
+      this.show('bye')
+      return
+    }
+    if(name==='back'&&this.page==='home'){app.audio.cue('back');this.go('quit');return}
+    if(name==='back'&&this.page==='bye')name='home'
     if(name==='home'){
       this.history=[]
       this.show('home')
@@ -491,12 +615,13 @@ export class Menu {
     }
     if(name.startsWith('map-')){
       const id=name.slice(4)
-      if(MAPS.some(m=>m.id===id)&&id!==activeMap.id)location.assign('?map='+id)
+      if(id===activeMap.id)this.highlight(0)
+      else if(MAPS.some(m=>m.id===id))changeMap(id,'play')
       return
     }
     if(name==='nextMap'){
       const next=MAPS[(MAPS.indexOf(activeMap)+1)%MAPS.length]
-      location.assign('?map='+next.id)
+      changeMap(next.id)
       return
     }
     if(s.pair&&['set-traffic','set-sky','set-weather','set-cinematic','set-rival','garage','route','race','trial','restart','restartNow'].includes(name))return
@@ -506,7 +631,8 @@ export class Menu {
     }
     if(name==='increase'||name==='decrease'){
       const right=name==='increase'
-      if(this.page==='garage'){
+      if(facePages.has(this.page))this.roam(right?1:-1,0)
+      else if(this.page==='garage'){
         this.act('paint-'+((p.paints[s.carId]+colours.length+(right?1:-1))%colours.length))
       }else if(this.page==='photo'){
         this.orbit.azimuth+=right?.139:-.139;limitView(this.orbit);app.invalidate()

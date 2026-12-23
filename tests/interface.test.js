@@ -2,7 +2,7 @@
 // The drawing context is a numeric argument validator which stores no pixels.
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {readFile} from 'node:fs/promises'
+import {readFile,access} from 'node:fs/promises'
 import {parseHTML} from 'linkedom'
 import {lineup,colours} from '../src/motor.js'
 import {Drive} from '../src/drive.js'
@@ -18,6 +18,9 @@ import {Trial} from '../src/trial.js'
 import {loadFunivia} from '../src/funivia.js'
 import {loadVillages} from '../src/villages.js'
 import {TextureLoader,Texture} from 'three'
+import {MAPS} from '../src/maps/registry.js'
+import {carIndex} from '../src/cars/registry.js'
+import {news,dressing} from '../src/ui/home.js'
 
 const by=id=>document.getElementById(id)
 const {window,document}=parseHTML(await readFile(new URL('../index.html',import.meta.url),'utf8'))
@@ -653,4 +656,104 @@ test('The puncture indicator locates all four corners, separates the warning fro
   h.update(s,426,60)
   assert.equal(button.hidden,true)
   assert.equal(button.hasAttribute('aria-label'),false)
+})
+
+// The main menu. Its layout lives in menu.css, out of reach here.
+const chosen=()=>document.querySelector('#overlay .selected')?.dataset.action
+const listed=where=>[...document.querySelectorAll('#overlay '+where+' [data-action]')].map(b=>b.dataset.action)
+
+test('The main menu lists its entries in order and the letters on its badges open their pages',async()=>{
+  const a=app(),m=a.menu
+  m.open()
+  assert.equal(m.page,'home')
+  assert.deepEqual(listed('.strokes'),['play','multiplayer','customize','settings','quit'])
+  assert.deepEqual(listed('.social'),['friends','shop'])
+  assert.equal(by('backdrop').hidden,false)
+  assert(m.covered,'the 3D view rests behind the photograph')
+  uniqueIds()
+  // Offline, Friends explains itself instead of opening an empty lobby.
+  for(const [letter,page,exit] of [['KeyX','shop','KeyB'],['KeyY','notice','KeyB'],['Escape','quit','Escape']]){
+    key(letter);assert.equal(m.page,page)
+    uniqueIds()
+    key(exit);assert.equal(m.page,'home')
+  }
+  key('KeyB');assert.equal(chosen(),'news-1')
+  key('KeyB');assert.equal(chosen(),'news-2')
+  await m.act('customize')
+  assert.equal(m.page,'garage')
+  assert(!m.covered,'the garage shows the car itself')
+  key('Escape');assert.equal(m.page,'home')
+  m.close()
+  assert(by('backdrop').hidden)
+})
+
+test('Arrow keys walk the main menu, step into the news and come back',()=>{
+  const a=app(),path=[]
+  a.menu.open()
+  for(const code of ['Down','Up','Up','Down','Right','Right','Left','Left','Left','Up']){
+    key('Arrow'+code)
+    path.push(chosen())
+  }
+  assert.deepEqual(path,['multiplayer','play','quit','news-1','news-2','friends','news-2','news-1','news-0','quit'])
+})
+
+test('Changing track reloads the page and comes back to the race menu only once',async()=>{
+  const trips=[],session=new Map()
+  globalThis.sessionStorage={setItem:(k,v)=>session.set(k,v),getItem:k=>session.get(k)??null,removeItem:k=>session.delete(k)}
+  location.assign=url=>trips.push(url)
+  const a=app()
+  a.menu.open()
+  await a.menu.act('play')
+  assert.deepEqual(listed('.strokes'),['race','trial','resume','route','back'])
+  assert.deepEqual(listed('.tracks'),MAPS.map(map=>'map-'+map.id))
+  await a.menu.act('map-'+MAPS[0].id)
+  assert.deepEqual(trips,[],'the track in use does not reload')
+  await a.menu.act('map-'+MAPS[2].id)
+  assert.deepEqual(trips,['?map='+MAPS[2].id])
+  const b=app()
+  b.menu.open()
+  assert.equal(b.menu.page,'play')
+  b.menu.open()
+  assert.equal(b.menu.page,'home')
+  await b.menu.act('play');await b.menu.act('resume')
+  assert.equal(b.menu.page,'')
+})
+
+test('Every news card and track has its picture and leads somewhere real',async()=>{
+  const file=src=>access(new URL('../public/'+src.replace(/^\.\//,''),import.meta.url))
+  for(const item of news)assert(item.map?MAPS.some(map=>map.id===item.map):carIndex(item.car)>=0,item.lead)
+  const a=app(),m=a.menu
+  m.open()
+  for(const page of ['home','play','shop','quit','bye','garage']){
+    m.show(page)
+    for(const img of document.querySelectorAll('#overlay img'))await file(img.getAttribute('src'))
+  }
+  await m.act('home')
+  const at=news.findIndex(item=>item.car==='falco')
+  await m.act('news-'+at)
+  assert.equal(m.page,'garage')
+  assert.equal(a.state.carId,carIndex('falco'))
+})
+
+test('Quitting saves, and a tab the browser keeps open says goodbye',async()=>{
+  const a=app(),m=a.menu
+  let closed=0
+  window.close=()=>{closed++}
+  m.open()
+  await m.act('quit')
+  assert.equal(chosen(),'back','staying is the safe default')
+  await m.act('quitNow')
+  assert.equal(closed,1)
+  assert.equal(m.page,'bye')
+  key('Enter')
+  assert.equal(m.page,'home')
+})
+
+test('The cover photograph steps aside wherever the car itself is on show',()=>{
+  assert(dressing('home',false,true).includes('front'))
+  assert(dressing('settings',false,true).includes('front'))
+  assert(!dressing('settings',false,false).includes('front'),'paused, the road stays visible')
+  for(const page of ['garage','workshop','race'])assert(!dressing(page,false,true).includes('front'),page)
+  assert.equal(dressing('photo',false,true),null)
+  assert.equal(dressing('',false,true),null)
 })

@@ -120,6 +120,17 @@ las hojas del fondo negro y los reúne en `models/` (`pack.bin`, `atlas.webp` y
 | `textures/weathered_planks/` | Textura 1K | Dario Barresi, Dimitrios Savva | https://polyhaven.com/a/weathered_planks | CC0 | Portal de madera |
 | `textures/rusty_metal_02/` | Textura 1K | Rob Tuytel | https://polyhaven.com/a/rusty_metal_02 | CC0 | Chapas, silos y depósitos |
 
+## Menú (`public/menu/`, `public/fonts/`)
+
+Todas las imágenes de `public/menu/` son propias: texturas y renders generados
+con `tools/menu-art/` a partir de los autos de Strada, y capturas del juego para
+las pistas. El suelo de la portada usa `red_laterite_soil_stones` y
+`sandy_gravel_02` (Poly Haven, CC0).
+
+- `public/fonts/noto-sans.woff2`: Noto Sans Khmer variable, © 2022 The Noto
+  Project Authors, SIL Open Font License 1.1 (texto en `public/fonts/OFL-1.1.txt`).
+  Es la copia que distribuye Blender 5.2, sin cambios; el juego usa sus letras latinas.
+
 ## Código de terceros
 
 - three.js (`three`, incluidos `Sky`, `Water`, `GLTFLoader`, `KTX2Loader`, pases de

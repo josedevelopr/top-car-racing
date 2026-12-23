@@ -26,7 +26,7 @@ function remember(area,name,value){
 const row=(action,label,art,primary=false)=>'<button data-action="duo-'+action+'" class="row duplex'+(primary?' entry':'')+'">'+
   icon(art)+'<span>'+label+'</span></button>'
 function pairCode(code){return '<strong class="pairCode">'+code.slice(0,2)+' '+code.slice(2)+'</strong>'}
-const offline='Open the online version of Strada to join a private drive.'
+const offline='Open the online version of TopCar Racing to join a private drive.'
 export class Duo{
   constructor(app,staging=false){
     this.app=app
@@ -262,7 +262,7 @@ export class Duo{
       this.refresh(true);$('inviteUrl')?.select();return
     }
     if(name==='share'&&this.waiting){
-      try{await navigator.share({title:'Strada · Private drive',url:this.invitation})}
+      try{await navigator.share({title:'TopCar Racing · Private drive',url:this.invitation})}
       catch(e){if(e.name!=='AbortError')return this.act('copy')}
       return
     }

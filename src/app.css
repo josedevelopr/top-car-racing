@@ -1,0 +1,6 @@
+/* Orden de las hojas: cada capa manda sobre la anterior sin competir por especificidad,
+   y menu.css, que va sin capa, manda sobre todas. */
+@layer base,identity;
+@import './style.css' layer(base);
+@import './identity.css' layer(identity);
+@import './menu.css';

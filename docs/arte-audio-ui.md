@@ -100,6 +100,19 @@ dificultad, récord), Garaje (mejoras y precio), pausa (continuar,
 reiniciar, ajustes, abandonar), ajustes (cámara, controles,
 volumen, calidad) y Resultados.
 
+**Aspecto (2026-12-23).** Sigue la imagen de referencia de Jose: panel rojo de
+rodadura rasgada a la izquierda, filas como brochazos negros con icono en placa
+dorada, noticias en la franja inferior y la foto de un derrape en tierra a la
+derecha. La fila elegida pasa a rojo. Letra: Noto Sans, cursiva y muy gruesa.
+
+- **Portada:** Race, Multiplayer, Customize, Settings y Quit. Con las letras del
+  mando: Ⓐ elegir, Ⓑ noticias, Ⓨ amigos y Ⓧ tienda.
+- **Carrera, avisos y pantalla de carga:** la misma foto y el mismo panel.
+- **Pausa, garaje, parrilla y resultados:** el panel rojo tiñe la escena 3D, sin foto.
+- **Medidas:** la composición es de 2000 × 1125 y `--u` es uno de sus píxeles
+  (`src/menu.css`). Hay variantes para vertical y para teléfono apaisado.
+- **Arte:** se genera con [tools/menu-art](../tools/menu-art/README.md).
+
 ### Resultados
 
 Tabla de posiciones, tiempos, créditos ganados con desglose y **las tres
