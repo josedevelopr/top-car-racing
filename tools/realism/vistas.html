@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vistas de referencia</title>
+<style>
+  body{margin:0;padding:16px;background:#111;color:#ddd;font:14px/1.4 system-ui,sans-serif}
+  h2{margin:24px 0 8px}
+  .vista{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+  .vista img{width:100%;display:block;border-radius:4px}
+  p{margin:0 0 16px;color:#999}
+  iframe{position:fixed;left:0;top:0;border:0;opacity:0;pointer-events:none;z-index:-1}
+</style>
+</head>
+<body>
+  <h1>Vistas de referencia</h1>
+  <p>Referencia a la izquierda, juego a la derecha. Opciones: <code>?map=red-canyon</code>, <code>?vista=S2</code>.
+  Clic en la captura para guardarla.</p>
+  <main id="out"></main>
+  <script type="module" src="./vistas.js"></script>
+</body>
+</html>
