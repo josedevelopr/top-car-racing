@@ -1,11 +1,14 @@
 // Cambio de camino en las narices de un ramal. El auto conserva su posición y su
 // rumbo en el mundo: solo cambian las coordenadas en las que se le mide.
 import {Vector3} from 'three'
-import {forkRoad,mainRoad,STAGE,clamp} from './route.js'
+import {forkRoad,mainRoad,STAGE,clamp,smooth} from './route.js'
 
 const p=new Vector3(),q=new Vector3()
 
-function shift(s,delta){
+// Anticipación de curva de la cámara de persecución, tal como la calcula ella.
+const lead=(road,d,vel)=>road.heading(d+12+smooth(2,70,Math.abs(vel))*8)-road.heading(d)
+
+function shift(s,delta,leadDelta=0){
   s.yaw+=delta
   if(s.camYaw!=null){
     s.camYaw+=delta
@@ -14,6 +17,10 @@ function shift(s,delta){
     // cámara saltaba ~12° en un cuadro, con el auto barriéndose del
     // historial temporal. El offset cancela el salto y se deshace solo.
     s.camOffset=(s.camOffset||0)+delta*.58
+    // A la salida pasa lo mismo con la anticipación de curva: el ramal viene
+    // girando para reincorporarse y la vía principal va recta, así que la
+    // mirada saltaba ~1,4° de golpe. Se compensa igual y se deshace solo.
+    s.camLead=(s.camLead||0)+leadDelta
   }
 }
 // Deja el auto dentro del corredor de destino, por si estaba rozando un muro.
@@ -21,18 +28,18 @@ function settle(s,road){
   s.l=clamp(s.l,1-road.walls(s.d,-1),road.walls(s.d,1)-1)
 }
 function toFork(s,u){
-  const f=forkRoad,a=mainRoad.heading(s.d)
+  const f=forkRoad,a=mainRoad.heading(s.d),before=lead(mainRoad,s.d,s.vel)
   mainRoad.roadPoint(s.d,s.l,0,p)
   const d=s.d-u+f.split+f.back(f.nearestMetre(p)),b=f.heading(d)
   f.roadPoint(d,0,0,q)
   s.d=d
   s.l=(p.x-q.x)*Math.cos(b)+(p.z-q.z)*Math.sin(b)
-  shift(s,a-b)
+  shift(s,a-b,before-lead(f,d,s.vel))
   s.alt=1
   settle(s,f)
 }
 function toMain(s){
-  const a=forkRoad.heading(s.d)
+  const a=forkRoad.heading(s.d),before=lead(forkRoad,s.d,s.vel)
   forkRoad.roadPoint(s.d,s.l,0,p)
   let d=s.d
   for(let i=0;i<3;i++){
@@ -44,7 +51,7 @@ function toMain(s){
   mainRoad.roadPoint(d,0,0,q)
   s.d=d
   s.l=(p.x-q.x)*Math.cos(b)+(p.z-q.z)*Math.sin(b)
-  shift(s,a-b)
+  shift(s,a-b,before-lead(mainRoad,d,s.vel))
   s.alt=0
   settle(s,mainRoad)
 }

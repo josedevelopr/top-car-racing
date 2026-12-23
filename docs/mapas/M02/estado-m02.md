@@ -11,7 +11,10 @@ npm run dev
 Abre `http://127.0.0.1:5173/?map=red-canyon`, o usa **Pausa → Map**.
 El nitro se dispara con **Shift** (mando: LB en automático o R3; táctil:
 botón N₂O). Se sale con una carga y las bombonas reponen hasta dos; el
-nitro empuja también sin acelerador y se nota en el FOV y en la barra del HUD.
+nitro empuja también sin acelerador y se nota en el FOV, en la barra del
+HUD y en el escape: disco incandescente blanco→amarillo→naranja con halo,
+cono de llama corto y parpadeo, al estilo arcade clásico (referencia de
+Jose: Rumble Racing), también en los rivales. Entra de golpe y se apaga seco.
 
 ## Qué hay
 

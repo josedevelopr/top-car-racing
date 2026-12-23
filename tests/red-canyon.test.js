@@ -134,12 +134,15 @@ test('The chase camera does not jump when the car takes or leaves the shortcut',
   let prev=null,worst=0,switches=0,was=0
   for(let i=0;i<HZ*240&&s.d<1500;i++){
     throughTunnel(s)
-    const rot=route.roadOf(s).heading(s.d)+s.camYaw*.42+(s.camOffset||0)
+    const road=route.roadOf(s),a=road.heading(s.d)
+    const lead=road.heading(s.d+12+route.smooth(2,70,Math.abs(s.vel))*8)-a
+    // Posición y mirada de la cámara de persecución, como en chase-camera.js.
+    const rot=a+s.camYaw*.42+(s.camOffset||0)+.196*(lead+(s.camLead||0))
     if(prev!==null&&s.alt!==was){worst=Math.max(worst,Math.abs(rot-prev));switches++}
     was=s.alt;prev=rot
   }
   assert.equal(switches,2)
-  assert(worst<.06,'camera jump of '+(worst*57.3).toFixed(1)+' degrees at the fork')
+  assert(worst<.015,'camera jump of '+(worst*57.3).toFixed(2)+' degrees at the fork')
 })
 
 test('The 3×4 grid holds twelve cars on the asphalt without overlap',async()=>{

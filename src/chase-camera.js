@@ -38,7 +38,7 @@ export function chaseCamera(view,s,orbit){
     const rot=a+(s.camYaw??s.yaw??0)*(look?.87:.42)+(s.camOffset||0)*(look?.224:1)
     const z=v.z+(look?0:(relAspect-1)*1.13+speed*.28)
     const y=v.y+(!look?(relAspect-1)*.52:0)
-    const da=rot+(look?.04:.196)*lead
+    const da=rot+(look?.04:.196)*(lead+(s.camLead||0))
     cam.position.copy(view.car.position)
     cam.position.x-=Math.sin(rot)*z
     cam.position.z+=Math.cos(rot)*z

@@ -1,0 +1,34 @@
+// El efecto de nitro: discos en los escapes, entrada de golpe, apagado seco
+// y sin escribir el canal alfa que la óptica usa como etiqueta.
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+const {attachNitroFx}=await import('../src/nitro-fx.js')
+
+test('Nitro glow sits on both exhausts, flickers and switches off abruptly',()=>{
+  const car=new T.Group()
+  car.data={tail:2.27,offset:.84}
+  const fx=attachNitroFx(car,2)
+  assert.equal(attachNitroFx(car,2),fx,'attached twice')
+  assert.equal(fx.parts.length,2)
+  for(const {glow,flame,side} of fx.parts){
+    assert(Math.abs(glow.position.x-side*.37)<.01)
+    assert(Math.abs(glow.position.z-2.3)<.01)
+    assert(flame.position.z>glow.position.z,'flame does not trail backwards')
+    for(const mesh of [glow,flame]){
+      assert.equal(mesh.material.blendSrcAlpha,T.ZeroFactor)
+      assert.equal(mesh.material.blendDstAlpha,T.OneFactor)
+      assert.equal(mesh.material.depthWrite,false)
+      assert.equal(mesh.layers.mask,1<<2)
+    }
+  }
+  assert(!fx.group.visible)
+  fx.update(2.6,0)
+  for(let i=1;i<=6;i++)fx.update(2.6-i/60,i/60)
+  assert(fx.group.visible&&fx.intensity>.9,'did not ignite at once: '+fx.intensity)
+  const sizes=new Set()
+  for(let i=0;i<30;i++){fx.update(2-i*.05,.1+i/60);sizes.add(fx.parts[0].glow.scale.x.toFixed(3))}
+  assert(sizes.size>10,'no flicker')
+  for(let i=0;i<=6;i++)fx.update(0,1+i/60)
+  assert(!fx.group.visible,'did not switch off abruptly')
+})

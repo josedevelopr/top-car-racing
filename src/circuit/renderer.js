@@ -27,6 +27,7 @@ import {setCoat} from '../patina.js'
 import {Glance} from '../glance.js'
 import {chaseCamera} from '../chase-camera.js'
 import {syncTraffic} from '../car-views.js'
+import {attachNitroFx} from '../nitro-fx.js'
 import {profiles,renderPixelCap,screenScale,effectPlan} from '../fidelity.js'
 import {handheld} from '../surface-images.js'
 import {roadPoint,crown,roadOf,mainRoad} from '../route.js'
@@ -199,6 +200,7 @@ export class CircuitRenderer{
     }
     this.car=car
     car.setPaint(tint)
+    attachNitroFx(car,2).reset()
     this.scene.add(car)
     this.trails?.reset()
     this.dust?.reset()
@@ -312,6 +314,8 @@ export class CircuitRenderer{
 
   async warm(progress){
     progress?.(.1,'Preparing the circuit')
+    // El efecto de nitro se compila ahora, no en el primer Shift.
+    if(this.car?.userData.nitroFx)this.car.userData.nitroFx.group.visible=true
     this.r.setRenderTarget(this.mainTarget)
     const linked=this.r.compileAsync(this.scene,this.camera)
     this.r.setRenderTarget(null)
@@ -326,6 +330,7 @@ export class CircuitRenderer{
     const request=this.sunCache.begin(0,-Infinity,this.scale,0,true,true)
     if(request)this.shadow(request)
     this.reflections(true)
+    this.car?.userData.nitroFx?.reset()
     this.force=true
     progress?.(1,'Circuit ready')
   }
@@ -357,6 +362,7 @@ export class CircuitRenderer{
     this.u.eyePos.value.copy(this.camera.position)
     this.lens.set(this.camera,this.car,orbit,this.cockpit)
     syncTraffic(this,s,orbit,shutter)
+    this.car.userData.nitroFx?.update(still||orbit?0:s.boost,s.time)
     this.rival.update(s,orbit,this.look.rear)
     this.trails.update(s,this.car,this.trafficPool)
     this.dust?.update(s)
@@ -369,17 +375,14 @@ export class CircuitRenderer{
       orbit?null:{vx:Math.sin(headingA)*(s.vel??0)+Math.cos(headingA)*(s.sideVel??0),
         vz:-Math.cos(headingA)*(s.vel??0)+Math.sin(headingA)*(s.sideVel??0)})
     this.scene.updateMatrixWorld()
-    // Al tomar o dejar el ramal, el atlas de sombras y el historial temporal
-    // quedan referidos al otro camino: se rehacen en vez de arrastrar el
-    // cuadro anterior sobre el auto.
-    const branchChanged=(s.alt?1:0)!==(this.prevAlt?1:0)
-    if(branchChanged)this.lightMark=-Infinity
-    this.prevAlt=s.alt
+    // Al tomar o dejar el ramal la cámara ya es continua (branch.js), así
+    // que el historial temporal sigue válido: rehacerlo aquí se leía como
+    // un parpadeo de un cuadro a la salida del atajo.
     this.shadowRoad=roadOf(s)
     const request=this.sunCache.begin(d,this.lightMark,this.scale,this.u.clock.value,this.force,still||!!orbit)
     this.sunCache.advance(this.u,d,this.u.clock.value,!!request)
     if(request)this.shadow(request)
-    const reframe=this.force||branchChanged||this.prevView!==this.camIndex||!!orbit!==this.hadOrbit||
+    const reframe=this.force||this.prevView!==this.camIndex||!!orbit!==this.hadOrbit||
       this.look.cut||this.incident!==this.wasIncident||this.camIndex>=2&&this.look.enabled!==this.wasLooking
     if(this.force||Math.abs(this.probeMark-d)>30){
       this.reflections(true)

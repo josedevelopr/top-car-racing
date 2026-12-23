@@ -7,6 +7,7 @@ import {shellOf} from './cars/registry.js'
 import {fleetKey} from './fleet.js'
 import {setCoat} from './patina.js'
 import {crown,roadOf} from './route.js'
+import {attachNitroFx} from './nitro-fx.js'
 
 const V=T.Vector3
 
@@ -70,6 +71,8 @@ export function syncTraffic(view,s,orbit,shutter=false){
       car.updateAero?.({time:t.time,vel:t.speed,brake:t.brake,ride:t.visualRide})
     }
     car.poseTraffic(t,view.u.lampsOn.value,shutter)
+    // Los rivales de circuito también queman nitro a la vista.
+    attachNitroFx(car,5).update(t.boost??0,s.time)
     car.updateMatrixWorld()
     if(count<lights.length){
       view.localCars[count]=car

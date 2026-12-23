@@ -145,7 +145,7 @@ export function resetChassis(s){
     vel:0,sideVel:0,lat:0,yaw:0,rot:0,steer:0,slide:0,angle:0,wheel:0,
     gear:1,rpm:934,shift:0,shiftLength:0,request:0,downshift:false,driveLoad:0,throttle:0,brake:0,hand:0,reverseHold:0,
     brakeLight:0,reverseLight:0,frontWheel:0,rearWheel:0,
-    pitch:0,roll:0,heave:0,shake:0,slip:0,camYaw:0,camRoll:0,camOffset:0,lamps:0,
+    pitch:0,roll:0,heave:0,shake:0,slip:0,camYaw:0,camRoll:0,camOffset:0,camLead:0,lamps:0,
     ax:0,ay:0,normalG:1,abs:0,tcs:0,pitchRate:0,rollRate:0,heaveRate:0,
     scrape:0,grinding:0,damage:0,bodyWear:0,alignment:0,hitTimer:0,contact:null,wrecked:false,wreckTime:0,incident:null,
     curb:0,steerDemand:0,frontSlip:0,rearSlip:0,slipRatio:0,
@@ -374,6 +374,7 @@ export function suspension(s,dt){
   // Compensación del cambio de ramal (branch.js): se deshace en ~0,8 s, así
   // la cámara gira con el camino en vez de saltar en un cuadro.
   if(s.camOffset)s.camOffset*=Math.exp(-2.6*dt)
+  if(s.camLead)s.camLead*=Math.exp(-2.6*dt)
   s.camRoll=damp(s.camRoll,clamp(s.ay*.00107,-.032,.032),5.41,dt)
   const scrape=s.scrape*.018*sin(s.time*62.9)
   s.shake=s.damage*.064*sin(s.time*82.3)+scrape+ride.vibration
