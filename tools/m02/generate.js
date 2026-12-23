@@ -8,7 +8,7 @@
  * Convención lateral: la de la simulación (l>0 = derecha del sentido de marcha).
  */
 import {mkdirSync,writeFileSync} from 'node:fs'
-import {layout,pointAt,TUNNEL_X,BRIDGE_X,START_PX} from './layout.js'
+import {layout,pointAt,TUNNEL_M,BRIDGE_X,START_PX} from './layout.js'
 
 const {k,main,branch,split,merge}=layout()
 const problems=[...main.warn,...branch.warn]
@@ -62,11 +62,7 @@ for(let i=0;i<=count;i++){
   const t=Math.min(1,Math.max(0,(s-90)/(branch.L-180)))
   branchPoints.push({x:round(p.x),y:round(y0+(y1-y0)*ease(t)),z:round(p.z)})
 }
-// Boca y salida del túnel, en metros del ramal.
-const inRoute=(px)=>{const x=wx(px);let best=0,score=Infinity
-  for(let s=260;s<=branch.marks['b4:in'];s+=.5){const d=Math.abs(pointAt(branch,s).x-x);if(d<score){score=d;best=s}}
-  return best}
-const tunnel={from:round(inRoute(TUNNEL_X[0])),to:round(inRoute(TUNNEL_X[1]))}
+const tunnel={from:TUNNEL_M[0],to:TUNNEL_M[1]}
 
 // ------------------------------------------------------------ ancho y peralte
 const widthProfile=[

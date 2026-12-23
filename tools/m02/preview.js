@@ -1,7 +1,7 @@
 // @ts-nocheck — herramienta de diseño
 /** Previsualización y métricas del layout del M02. Uso: node tools/m02/preview.js [salida.svg] */
 import {writeFileSync} from 'node:fs'
-import {layout,TUNNEL_X,BRIDGE_X,START_PX} from './layout.js'
+import {layout,pointAt,TUNNEL_M,BRIDGE_X,START_PX} from './layout.js'
 
 const out=process.argv[2]??'/tmp/m02-layout.svg'
 const {k,main,branch,split,merge}=layout()
@@ -22,7 +22,7 @@ writeFileSync(out,`<svg xmlns="http://www.w3.org/2000/svg" width="1344" height="
 <polyline fill="none" stroke="#7a8699" stroke-width="${11*k}" stroke-linejoin="round" opacity=".7" points="${line(branch.pts)}"/>
 <polyline fill="none" stroke="#fff" stroke-width="3" points="${line(main.pts)}"/><polyline fill="none" stroke="#ffd400" stroke-width="3" points="${line(branch.pts)}"/>
 ${mark(near(0),'#e33','start')}${mark(near(split),'#0f0','split')}${mark(near(merge),'#0ff','merge')}
-<line x1="${TUNNEL_X[0]}" y1="500" x2="${TUNNEL_X[0]}" y2="900" stroke="#f80" stroke-width="3"/><line x1="${TUNNEL_X[1]}" y1="450" x2="${TUNNEL_X[1]}" y2="850" stroke="#f80" stroke-width="3"/>
+${TUNNEL_M.map((m,i)=>mark(pointAt(branch,m),'#f80',i?'salida':'boca')).join('')}
 <line x1="${BRIDGE_X[0]}" y1="1150" x2="${BRIDGE_X[0]}" y2="1350" stroke="#f80" stroke-width="3"/><line x1="${BRIDGE_X[1]}" y1="1100" x2="${BRIDGE_X[1]}" y2="1300" stroke="#f80" stroke-width="3"/>
 </svg>`)
 // Separación entre los dos caminos fuera de las bocas.

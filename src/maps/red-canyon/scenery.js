@@ -10,8 +10,10 @@ export default {
     // Patios llanos: mina, paddock y gradas naturales.
     flat:[{x:85,z:-195,rx:105,rz:190},{x:-40,z:-130,rx:42,rz:190},{x:842,z:-170,rx:30,rz:46},
       {x:955,z:40,rx:30,rz:55},{x:4,z:116,rx:28,rz:24}],
-    // La montaña que atraviesa el túnel y el espolón entre las dos rutas.
+    // La montaña que atraviesa el túnel y los espolones entre las dos rutas.
     massif:[
+      // La loma de la galería, con su frente de roca visible al bifurcarse.
+      {x:205,z:-283,rx:100,rz:36,angle:.785,height:19},
       // Loma de roca con matorral en el interior de la horquilla.
       {x:770,z:-192,rx:19,rz:27,angle:.15,height:12},
       {x:505,z:-277,rx:120,rz:54,angle:-.4,height:23},{x:322,z:-258,rx:78,rz:28,height:13},
@@ -26,7 +28,7 @@ export default {
   outcrops:[[175,-353,6],[197,-338,9],[227,-319,11],[262,-296,8],[731,-353,8],[777,-187,8],[770,-196,5]],
 
   // Matorral apretado [x, z, radio, matas] sobre las lomas que se ven de cerca.
-  patches:[[773,-190,22,90],[505,-277,60,70],[262,-96,30,40]],
+  patches:[[204,-284,42,60],[773,-190,22,90],[505,-277,60,70],[262,-96,30,40]],
 
   // ----- Cierres (lo que no se cite es baranda de acero) -----
   barriers:[

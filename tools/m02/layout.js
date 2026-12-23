@@ -42,8 +42,10 @@ export const BRANCH_GUIDES={
   // carril de incorporación: así en la nariz ambos caminos van casi a la par.
   merge:{through:[2060,480],angle:28,turn:40,radius:60}
 }
-// Bocas del túnel y apoyos del puente, por x en el plano.
-export const TUNNEL_X=[1330,1660]
+// Bocas del túnel en metros de la Ruta B. La boca va adelantada respecto al
+// plano para que se vea desde la bifurcación, como en la imagen del sector 2.
+export const TUNNEL_M=[124,293]
+// Apoyos del puente, por x en el plano.
 export const BRIDGE_X=[1945,1540]
 
 const D=Math.PI/180
