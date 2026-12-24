@@ -56,7 +56,7 @@ const streakVertex=/*glsl*/`
     vec3 a=(viewMatrix*vec4(ember.xyz,1.)).xyz;
     vec3 b=a+mat3(viewMatrix)*streak.xyz;
     vec2 delta=b.xy-a.xy*(b.z/min(a.z,-.001));
-    float size=max(ember.w,-.00228*a.z);
+    float size=max(ember.w,-.0052*a.z);
     float len=length(delta);
     vec2 tangent=len>.0001?delta/len:vec2(0.,-1.);
     vec2 normal=vec2(tangent.y,-tangent.x);
@@ -78,7 +78,7 @@ const streakFragment=/*glsl*/`
     float halo=(1.-u)*(1.-u)*.243*cap;
     float head=(1.-.77*v)*energy.y;
     vec3 hot=mix(vec3(1.,.092,.006),vec3(1.,.614,.192),energy.x);
-    vec3 bright=hot*(core*1.95+halo)+vec3(.439,.361,.271)*pow(energy.x,5.)*core;
+    vec3 bright=hot*(core*3.1+halo*1.7)+vec3(.439,.361,.271)*pow(energy.x,5.)*core;
     vec3 glass=vec3(.721,.87,1.)*(core*1.54+halo*.54);
     gl_FragColor=vec4(mix(bright,glass,energy.z)*head,1.);
   }
@@ -326,7 +326,9 @@ export function crashPasses(u,heat,plane){
       {uniforms,vertexShader:cloudVertex,fragmentShader:cloudFragment,...smoke},116),
     halos:new Batch('Impact glow',limits.halos,{flash:4,strength:2},
       {uniforms,vertexShader:haloVertex,fragmentShader:haloFragment,...add},118),
+    // Sin depth test: nacen en el punto de contacto, dentro de la
+    // carrocería o de la baranda, y con profundidad quedaban tapadas.
     streaks:new Batch('Sparks and glints',limits.streaks,{ember:4,streak:4,radiance:2},
-      {uniforms,vertexShader:streakVertex,fragmentShader:streakFragment,...add},121)
+      {uniforms,vertexShader:streakVertex,fragmentShader:streakFragment,...add,depthTest:false},121)
   }
 }

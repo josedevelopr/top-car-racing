@@ -448,7 +448,7 @@ export class CrashFX {
       const outward=sliding?(.5+2.6*r()*(0.4+jet)):((r()-.418)*(1.79+7.82*force))
       const carry=sliding?(.195+r()*.546):(.15+r()*.337)
       const sweep=slip*carry+otherSlip*(1-carry)*.62
-      a.p.copy(p).addScaledVector(n,.025+r()*.078).addScaledVector(u,(r()-.5)*.24)
+      a.p.copy(p).addScaledVector(n,sliding?.14+r()*.18:.025+r()*.078).addScaledVector(u,(r()-.5)*.24)
       a.p.addScaledVector(along,(r()-.5)*span*2)
       a.v.copy(along).multiplyScalar(sweep+spray).addScaledVector(n,outward+normalCarry*(.27+.54*r()))
       a.v.addScaledVector(u,lift+.137*e.lift)
