@@ -1194,7 +1194,22 @@ confirmarse en playtest.
 -   **Decisión pendiente:** ¿pose única para todos o pose por piloto /
     personalidad (enlaza con 16.1)? ¿Se puede saltar con un botón?
 
-### 16.16. Orden recomendado de adopción
+### 16.16. Autos del día a día (idea del director, 2026-12-23)
+
+-   **Idea:** incluir autos cotidianos, de los que se ven en la calle,
+    además de los deportivos de la biblia. Candidatos nombrados por el
+    director: **Changan CS15** y **Kia Sorento**.
+-   **Licencias:** los modelos de marca reales encontrados en tiendas
+    3D prohíben redistribuir los archivos fuente, lo que choca con el
+    repo público y con servir el GLB en web. La ruta limpia es
+    modelarlos propios como «inspirados en» sin logos ni insignias,
+    o conseguir permiso escrito.
+-   **Encaje:** flota (meta de 14 autos); clase SUV/familiar por
+    definir en la biblia de diseño si se adopta.
+-   **Decisión pendiente:** ¿entran dentro de los 14 o como clase
+    extra? ¿Qué otros cotidianos se suman a la lista?
+
+### 16.17. Orden recomendado de adopción
 
 1.  **Candidatas al MVP** (baratas, refuerzan pilares existentes, sin
     contenido nuevo): 16.2 señalización del trazado, 16.10 derrape
@@ -1205,7 +1220,7 @@ confirmarse en playtest.
     cámara, 16.11 explosión cómica con conductor huyendo y 16.12
     motor sobrecalentado que hierve y 16.13 derrape con humo y
     fuego en las ruedas, 16.14 trompo en choques grandes y 16.15
-    cinemática de ganadores.
+    cinemática de ganadores y 16.16 autos del día a día.
 3.  **Post-MVP** (v0.2, pero con decisiones que conviene tomar ya):
     16.5 construcción con efecto físico, 16.8 escalada de series y
     16.9 tráfico móvil.
