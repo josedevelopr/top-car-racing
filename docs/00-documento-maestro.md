@@ -1181,7 +1181,20 @@ confirmarse en playtest.
 -   **Decisión pendiente:** ¿el trompo es solo visual o el jugador
     pierde el control hasta que el auto se detiene?
 
-### 16.15. Orden recomendado de adopción
+### 16.15. Cinemática de ganadores (idea del director, 2026-12-23)
+
+-   **Idea:** al terminar la carrera, los tres primeros se bajan del
+    auto y hacen una pose ganadora mirando a cámara, como foto de
+    podio.
+-   **Estado actual:** no hay modelo ni animación de conductor; la
+    pantalla de resultados es interfaz. Comparte esa necesidad con
+    16.11 (conductor huyendo en llamas): un mismo sistema de
+    conductores animados sirve para ambas.
+-   **Encaje:** presentación (Fase 5), cierre de carrera y campeonato.
+-   **Decisión pendiente:** ¿pose única para todos o pose por piloto /
+    personalidad (enlaza con 16.1)? ¿Se puede saltar con un botón?
+
+### 16.16. Orden recomendado de adopción
 
 1.  **Candidatas al MVP** (baratas, refuerzan pilares existentes, sin
     contenido nuevo): 16.2 señalización del trazado, 16.10 derrape
@@ -1191,7 +1204,8 @@ confirmarse en playtest.
     16.4 contacto sin daño, 16.6 estructura abierta / sonido /
     cámara, 16.11 explosión cómica con conductor huyendo y 16.12
     motor sobrecalentado que hierve y 16.13 derrape con humo y
-    fuego en las ruedas y 16.14 trompo en choques grandes.
+    fuego en las ruedas, 16.14 trompo en choques grandes y 16.15
+    cinemática de ganadores.
 3.  **Post-MVP** (v0.2, pero con decisiones que conviene tomar ya):
     16.5 construcción con efecto físico, 16.8 escalada de series y
     16.9 tráfico móvil.
