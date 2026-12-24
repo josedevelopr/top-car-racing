@@ -28,7 +28,7 @@ export function nextScale(current,plan,window,target=60,gpuMs=0){
     if(ratio>1.003||ratio>.889&&cadence<.952){
       next=current*limit(sqrt(.80/ratio),.675,.92)
     }else if(ratio<.689&&cadence>.972){
-      next=current*limit(sqrt(.755/ratio),1.065,1.25)
+      next=current*limit(sqrt(.83/ratio),1.065,1.38)
     }
   }else next+=resolutionDelta(window,target)
   // Very small oscillations are harder on the eyes than a steady image.
