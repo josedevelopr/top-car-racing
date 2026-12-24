@@ -43,6 +43,8 @@ test('Nothing solid or leafy stands on the M01 track',()=>{
     const name=mesh.material.name,what=layer.name+'/'+name
     // Las copas lejanas son carteles de los mismos árboles que se revisan abajo.
     if(name==='plants')return
+    // Los potenciadores flotan sobre la calzada a propósito: se recogen.
+    if(name==='glow')return
     const tint=name==='palm'&&mesh.geometry.attributes.tint
     const kind=layer.name==='Cierres'?'barrier':'solid'
     const kindOf=tint?v=>tint.getX(v)?'foliage':'solid':()=>kind

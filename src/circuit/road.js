@@ -5,6 +5,7 @@ import {at,right,forward,half,rail,racingLine,branches,samples,lap,wrap,def,map}
 import {Mesher,Sections} from './geometry.js'
 import {clamp,lerp,noise2,smooth} from './noise.js'
 import {gridPosition} from '../race.js'
+import {pickups} from '../hazards.js'
 
 export const INK={
   white:[.9,.89,.85],yellow:[.93,.73,.12],red:[.74,.12,.085],blue:[.085,.23,.58],
@@ -243,6 +244,9 @@ export function buildRoad(materials,scenery){
     const color=p.kind.endsWith('shield')?[.34,.66,.93]:[.33,.86,.74]
     stroke([[s-1.5,l],[s,l+1.1],[s+1.5,l],[s,l-1.1],[s-1.5,l]],.22,color)
   }
+  // El kit de recuperación no viene en los props del trazado: rombo rojo.
+  for(const p of pickups)if(p.kind==='recovery')
+    stroke([[p.s-1.5,p.l],[p.s,p.l+1.1],[p.s+1.5,p.l],[p.s,p.l-1.1],[p.s-1.5,p.l]],.22,[.9,.25,.2])
 
   // ----- Bifurcación: cuña pavimentada y rayada en V -----
   const wedge=new Sections(lap,240,()=>new Mesher())

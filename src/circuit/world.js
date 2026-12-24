@@ -10,6 +10,7 @@ import {buildStructures} from './structures.js'
 import {buildRocks} from './rocks.js'
 import {buildFlora} from './flora.js'
 import {bakeOcclusion} from './occlusion.js'
+import {buildPickups} from './pickups.js'
 
 export function buildCircuitWorld({materials,plants,habitat,u,models=null}){
   const {scenery}=map
@@ -18,8 +19,9 @@ export function buildCircuitWorld({materials,plants,habitat,u,models=null}){
   const flora=buildFlora({materials,plants,habitat,terrain,scenery,tops:rocks.tops,u})
   const world=new T.Group()
   world.name=map.title
+  const props=buildPickups(materials.glow)
   world.add(terrain.group,buildRoad(materials,scenery),buildBarriers(materials,scenery),
-    buildSigns(materials,scenery),buildStructures(materials,terrain,scenery,models),rocks.group,flora.group)
+    buildSigns(materials,scenery),buildStructures(materials,terrain,scenery,models),rocks.group,flora.group,props.group)
   bakeOcclusion(world,terrain)
-  return {world,terrain,flora}
+  return {world,terrain,flora,props}
 }

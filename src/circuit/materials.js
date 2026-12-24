@@ -584,6 +584,17 @@ void main(){
   gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*(P-cameraPosition),1.);
 }`
 
+// Potenciadores flotantes: color propio que late. tone = color.
+const glowFragment=head+/*glsl*/`
+void main(){
+  vec3 n=normalize(N);
+  vec3 v=normalize(cameraPosition-P);
+  float rim=pow(1.-abs(dot(n,v)),2.);
+  float beat=.5+.5*sin(clock*4.6+P.x*.3);
+  vec3 c=C*(.82+.24*beat+rim*.9);
+  gl_FragColor=vec4(c,1.);
+}`
+
 export function circuitMaterials(u,maps){
   const uniforms={...u,...maps}
   const make=(fragmentShader,extra={})=>new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader,side:T.FrontSide,...extra})
@@ -602,6 +613,7 @@ export function circuitMaterials(u,maps){
     tinted:make(solidFragment,{defines:{TINT:1},side:T.DoubleSide}),
     model:make(modelFragment,{defines:{MODEL:1},side:T.DoubleSide}),
     sign:make(signFragment,{side:T.DoubleSide}),
+    glow:make(glowFragment,{side:T.DoubleSide}),
     fence:make(fenceFragment,{side:T.DoubleSide}),
     kerb:make(kerbFragment,{side:T.DoubleSide}),
     palm:make(palmFragment,{defines:{TINT:1,SWAY:1},side:T.DoubleSide}),
