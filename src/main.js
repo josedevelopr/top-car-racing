@@ -393,7 +393,12 @@ export class Strada {
     if(type==='pickup')hud.toast(data==='shield'?'Shield up':'Nitro ready   Shift',1.5)
     if(type==='rock'){
       hud.toast(data.blocked?'Shield blocked the rocks':'Rocks',1.3)
-      if(!data.blocked)this.input.feedback.impact({deltaV:data.speed*.4})
+      if(!data.blocked){
+        this.input.feedback.impact({deltaV:data.speed*.4})
+        // La roca también echa chispas en el punto de contacto.
+        g.crashes.impact({deltaV:Math.max(1.2,data.speed*.35),side:data.side,speed:s.vel,
+          point:[data.side*.85,.32,-1.7],normal:[data.side,0,-.45],scrape:false,traffic:false})
+      }
     }
     if(type==='pilot')this.audio.cue(data?'confirm':'back')
     if(type==='split')hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)

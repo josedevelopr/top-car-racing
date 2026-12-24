@@ -303,7 +303,7 @@ export class CrashFX {
     const blown=mask&~this.burstMask
     this.burstMask=mask
     if(blown)this.traces.burst(this,this.player,s,blown)
-    const scraping=s.scrape>.069&&s.contact?.scrape&&abs(s.vel)>2.35
+    const scraping=s.scrape>.04&&s.contact?.scrape&&abs(s.vel)>1.8
     if(!(this.root.visible||this.queue.length||this.rivals.length||scraping||this.traces.sources.size))return
     this.wet=clamp(.71*(s.rain||0)+.35*(s.ride?.water||0),0,1)
     if(dt>.35){
@@ -334,7 +334,7 @@ export class CrashFX {
     this.queue.length=0
     this.rivals.length=0
     if(scraping&&dt>0){
-      this.grind+=min(.075,dt)*s.scrape*(38+min(111,abs(s.vel)*2.65))
+      this.grind+=min(.075,dt)*s.scrape*(85+min(240,abs(s.vel)*5.8))
       const count=Math.floor(this.grind)
       if(count){
         const e=frame(car,contactFrame(s.contact),s,s.vel,s.contact,s.contact.other&&trafficLookup?.(s.contact.other))
@@ -440,20 +440,20 @@ export class CrashFX {
     const span=.068+.44*force+.29*jet
     for(let i=0;i<count;i++){
       const fragment=flash&&r()<.32
-      const a=this.sparks.spawn((.18+r()*.45)*(1+force*.39+Number(fragment)*.68),flash?r()*.13:0)
+      const a=this.sparks.spawn((.18+r()*.45)*(1+force*.39+Number(fragment)*.68)*(sliding?1.45:1),flash?r()*.13:0)
       const glint=!sliding&&!flash&&r()<.178
       const skew=(r()-.5)*2
       const lift=(r()-.16)*(3.1+jet*2.7+force*5.2)+(flash?1.77:0)
       const spray=skew*(2.5+jet*3.4+force*10.8)
-      const outward=sliding?(.16-.44*r()):((r()-.418)*(1.79+7.82*force))
+      const outward=sliding?(.5+2.6*r()*(0.4+jet)):((r()-.418)*(1.79+7.82*force))
       const carry=sliding?(.195+r()*.546):(.15+r()*.337)
       const sweep=slip*carry+otherSlip*(1-carry)*.62
       a.p.copy(p).addScaledVector(n,.025+r()*.078).addScaledVector(u,(r()-.5)*.24)
       a.p.addScaledVector(along,(r()-.5)*span*2)
       a.v.copy(along).multiplyScalar(sweep+spray).addScaledVector(n,outward+normalCarry*(.27+.54*r()))
       a.v.addScaledVector(u,lift+.137*e.lift)
-      a.radius=(.0047+r()**3*.017)*(glint?.81:1)
-      a.luminance=(.41+.84*r())*(glint?.73:1)
+      a.radius=(.0047+r()**3*.017)*(glint?.81:1)*(sliding?2.3:1)
+      a.luminance=(.41+.84*r())*(glint?.73:1)*(sliding?1.9:1)
       a.shutter=.008+r()*.027
       a.glint=Number(glint)
       a.drag=fragment?2.45:.66+r()*1.14

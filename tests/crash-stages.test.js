@@ -795,3 +795,16 @@ test('A burst with no panel collision folds real rubber, casts tread strips only
     end()
   }
 })
+
+test('grinding along a barrier throws a continuous visible spark shower',()=>{
+  const {s,fx,tick,end}=run()
+  s.vel=25;s.scrape=.9
+  s.contact={scrape:true,side:1,point:[.95,.4,-.6],normal:[1,0,0],slipSpeed:-25,deltaV:.4}
+  for(let i=0;i<30;i++)tick(1/60)
+  assert.ok(fx.sparks.active.length>40,'only '+fx.sparks.active.length+' sparks while grinding')
+  assert.ok(fx.sparks.active.some(p=>p.radius>.012&&p.luminance>1),'sparks too small or dim')
+  s.scrape=0;s.contact=null
+  for(let i=0;i<90;i++)tick(1/60)
+  assert.equal(fx.sparks.active.length,0,'sparks kept coming after leaving the barrier')
+  end()
+})
