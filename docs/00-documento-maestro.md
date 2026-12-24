@@ -1126,15 +1126,27 @@ confirmarse en playtest.
 -   **Decisión pendiente:** ¿el mini-turbo convive con el nitro como
     recurso separado o alimenta la misma barra de `nitroCapacity`?
 
-### 16.11. Orden recomendado de adopción
+### 16.11. Explosión cómica con conductor huyendo (idea del director, 2026-12-23)
+
+-   **Idea:** cuando un choque grande deja el auto inservible y en
+    llamas, el auto debería explotar y el conductor salir huyendo
+    despavorido en una animación graciosa, en vez de limitarse al
+    estado de siniestro actual.
+-   **Encaje:** presentación del estado wrecked / reparación obligada;
+    candidata a Fase 5 (presentación y sensación), junto a 16.1 y
+    16.4. Requiere modelo/animación de conductor, que hoy no existe.
+-   **Decisión pendiente:** ¿aplica también a rivales de la IA o solo
+    al jugador? ¿La explosión es solo visual o afecta a autos cercanos?
+
+### 16.12. Orden recomendado de adopción
 
 1.  **Candidatas al MVP** (baratas, refuerzan pilares existentes, sin
     contenido nuevo): 16.2 señalización del trazado, 16.10 derrape
     que carga mini-turbo, 16.3 dificultad adaptativa entre carreras
     y 16.7 metas de tres horizontes.
 2.  **Presentación y sensación** (Fase 5): 16.1 personalidad de la IA,
-    16.4 contacto sin daño y 16.6 estructura abierta / sonido /
-    cámara.
+    16.4 contacto sin daño, 16.6 estructura abierta / sonido /
+    cámara y 16.11 explosión cómica con conductor huyendo.
 3.  **Post-MVP** (v0.2, pero con decisiones que conviene tomar ya):
     16.5 construcción con efecto físico, 16.8 escalada de series y
     16.9 tráfico móvil.
