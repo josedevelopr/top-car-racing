@@ -260,12 +260,13 @@ const final=/*glsl*/`
     // más donde la imagen ya brilla.
     if(nitro>.001){
       float edge=smoothstep(.03,.42,vig);
+      // Una sola lectura extra a pantalla completa: el fantasma radial
+      // aporta el eco y, mezclando sus canales contra la imagen, la
+      // separación cromática sin muestrear dos veces más.
       vec3 ghost=texture2D(accumulated,.5+off*(1.-.05*nitro)).rgb;
       c=mix(c,ghost,.22*nitro*edge);
-      vec2 dir=off/max(.001,length(off));
-      vec2 shift=dir*displayPixel*(1.5+7.*edge)*nitro;
-      c.r=mix(c.r,texture2D(accumulated,uv+shift).r,.55*nitro*edge);
-      c.b=mix(c.b,texture2D(accumulated,uv-shift).b,.55*nitro*edge);
+      c.r=mix(c.r,ghost.r,.38*nitro*edge);
+      c.b=mix(c.b,c.b+(c.b-ghost.b),.38*nitro*edge);
       float ang=atan(off.y,off.x);
       vec3 rainbow=.5+.5*cos(6.28318*(vig*2.4+ang*.15915+vec3(0.,.333,.667)));
       c+=rainbow*smoothstep(.14,.5,vig)*nitro*.055*(.3+lum(c));

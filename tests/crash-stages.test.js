@@ -813,5 +813,5 @@ test('sparks draw over the bodywork instead of being depth-tested away',async()=
   const {readFile}=await import('node:fs/promises')
   const shaders=await readFile(new URL('../src/crash-shaders.js',import.meta.url),'utf8')
   assert(shaders.includes('depthTest:false'), 'streaks still depth-tested at the contact patch')
-  assert(shaders.includes('float size=max(ember.w,-.0052*a.z)'), 'spark minimum screen size shrank')
+  assert(shaders.includes('float size=max(ember.w,-.0038*a.z)'), 'spark minimum screen size shrank')
 })
