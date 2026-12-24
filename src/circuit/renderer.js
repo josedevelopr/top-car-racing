@@ -25,7 +25,7 @@ import {loadLampGlass} from '../lamp-glass.js'
 import {collectLamps} from '../lamp-field.js'
 import {setCoat} from '../patina.js'
 import {Glance} from '../glance.js'
-import {chaseCamera} from '../chase-camera.js'
+import {chaseCamera,boostEnvelope} from '../chase-camera.js'
 import {syncTraffic} from '../car-views.js'
 import {attachNitroFx} from '../nitro-fx.js'
 import {profiles,renderPixelCap,screenScale,effectPlan} from '../fidelity.js'
@@ -399,7 +399,7 @@ export class CircuitRenderer{
       const sunWidth=this.view.shadow||this.shadowTex?.width||0
       this.cockpit.sunMap.update(this.r,sunWidth,!!orbit,reframe)
     }
-    this.optics.expose(this.camera,this.car,time,reframe,still||!!orbit||time===0,this.motion,0,this.lens)
+    this.optics.expose(this.camera,this.car,time,reframe,still||!!orbit||time===0,this.motion,0,this.lens,boostEnvelope(s))
     this.prevView=this.camIndex
     this.force=false
     this.r.setRenderTarget(this.mainTarget)

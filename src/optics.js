@@ -22,7 +22,7 @@ const common=/*glsl*/`
   uniform mat4 worldFlow,bodyFlow,skyFlow;
   uniform vec2 px,smallPixel,displayPixel;
   uniform vec4 jitter;
-  uniform float dusk,elapsed,carry,shutter,aspect,woods,inside,sampleMix,airQuality;
+  uniform float dusk,elapsed,carry,shutter,aspect,woods,inside,sampleMix,airQuality,nitro;
   uniform vec3 lightUV;
   uniform vec4 aperture;
   float noise(vec2 p){return fract(52.982*.999*fract(dot(p,vec2(.06711056,.00583715))));}
@@ -253,6 +253,23 @@ const final=/*glsl*/`
     }
     vec2 off=uv-.5;
     float vig=dot(off,off);
+    // Nitro: la aceleración se lee como un eco de la imagen y un halo
+    // iridiscente en los bordes, no como temblor. Una copia fantasma
+    // escalada hacia el centro deja estela radial, los canales se separan
+    // unos píxeles hacia afuera y un arcoíris suave tiñe la periferia,
+    // más donde la imagen ya brilla.
+    if(nitro>.001){
+      float edge=smoothstep(.03,.42,vig);
+      vec3 ghost=texture2D(accumulated,.5+off*(1.-.05*nitro)).rgb;
+      c=mix(c,ghost,.22*nitro*edge);
+      vec2 dir=off/max(.001,length(off));
+      vec2 shift=dir*displayPixel*(1.5+7.*edge)*nitro;
+      c.r=mix(c.r,texture2D(accumulated,uv+shift).r,.55*nitro*edge);
+      c.b=mix(c.b,texture2D(accumulated,uv-shift).b,.55*nitro*edge);
+      float ang=atan(off.y,off.x);
+      vec3 rainbow=.5+.5*cos(6.28318*(vig*2.4+ang*.15915+vec3(0.,.333,.667)));
+      c+=rainbow*smoothstep(.14,.5,vig)*nitro*.055*(.3+lum(c));
+    }
     vec2 p=smallPixel*.81;
     vec4 aura=texture2D(veil,uv);
     if(airQuality>.756){
@@ -322,7 +339,7 @@ export class Optics{
       shadeDepth:u.shadeDepth,shadeLast:u.shadeLast,shadeHistory:u.shadeHistory,viewToPreviousLight:unit(new M()),
       weatherRain:u.rainCloud,framePhase:unit(0),airQuality:unit(1),viewShift:unit(new V2()),canopySample:u.canopySample??unit(new V2()),
       bright:unit(this.light.texture),veil:unit(this.scatter.texture),dusk:u.dusk,elapsed:u.clock,inside:u.under,
-      aperture:unit(new T.Vector4()),sampleMix:unit(0),carry:unit(0),shutter:unit(0),woods:u.forest,aspect:unit(1),lightUV:unit(new V3())}
+      aperture:unit(new T.Vector4()),sampleMix:unit(0),carry:unit(0),shutter:unit(0),woods:u.forest,aspect:unit(1),lightUV:unit(new V3()),nitro:unit(0)}
     this.sun=u.sun.value
     this.shadowVP=u.shadeVP.value
     this.lastShadowVP=u.shadeLastVP?.value??this.shadowVP
@@ -356,8 +373,9 @@ export class Optics{
   }
   // Compute reprojection on the CPU in double precision. This is important
   // for the last few kilometres where the global coordinates are large.
-  expose(cam,car,time,reset,still,motion,sample=0,lens=null){
+  expose(cam,car,time,reset,still,motion,sample=0,lens=null,nitro=0){
     const u=this.u,dt=time-this.time
+    u.nitro.value=still?0:nitro
     const continuous=this.valid&&!reset&&dt>0&&dt<.136&&!still
     this.time=time
     u.aspect.value=cam.aspect

@@ -11,6 +11,9 @@ const defaultViews=[
   {z:-2.34,y:.76,tilt:.038,fov:65},
   {z:.18,y:1.105,tilt:.054,fov:64}
 ]
+// Sobre del turbo 0..1: entra rápido al activarse y sale antes de que la
+// carga se agote. Lo comparten la cámara y el eco/halo de la óptica.
+export const boostEnvelope=s=>s.boost>0?smooth(0,.35,s.boost)*smooth(2.6,2.2,s.boost):0
 export function chaseCamera(view,s,orbit){
   const {d,l,vel}=s
   const cam=view.camera,aspect=cam.aspect
@@ -39,21 +42,21 @@ export function chaseCamera(view,s,orbit){
     // El turbo también se siente en la cámara: se aleja un poco, abre el FOV
     // y vibra con el chorro. Entra y sale suave con la carga; en cabina la
     // vibración baja a la mitad para no marear.
-    const boost=s.boost>0?smooth(0,.35,s.boost)*smooth(2.6,2.2,s.boost):0
+    const boost=boostEnvelope(s)
     const t=s.time||0
     const shake=boost*(look?.5:1)
     const z=v.z+(look?0:(relAspect-1)*1.13+speed*.28+boost*.45)
     const y=v.y+(!look?(relAspect-1)*.52+boost*.05:0)
     const da=rot+(look?.04:.196)*(lead+(s.camLead||0))
     cam.position.copy(view.car.position)
-    cam.position.x-=Math.sin(rot)*z-Math.cos(rot)*shake*.014*Math.sin(t*47+1.3)
-    cam.position.z+=Math.cos(rot)*z+Math.sin(rot)*shake*.014*Math.sin(t*47+1.3)
-    cam.position.y+=y-g*z+(s.shake||0)+shake*(.03*Math.sin(t*39)+.012*Math.sin(t*83))
+    cam.position.x-=Math.sin(rot)*z-Math.cos(rot)*shake*.006*Math.sin(t*47+1.3)
+    cam.position.z+=Math.cos(rot)*z+Math.sin(rot)*shake*.006*Math.sin(t*47+1.3)
+    cam.position.y+=y-g*z+(s.shake||0)+shake*(.012*Math.sin(t*39)+.005*Math.sin(t*83))
     cam.fov=v.fov+(relAspect-1)*(look?8:14)+speed*6+boost*(look?2.2:5.5)
     cam.rotation.set(
-      Math.atan(g)-v.tilt+(s.pitch||0)*.32+shake*.0035*Math.sin(t*53+1),
+      Math.atan(g)-v.tilt+(s.pitch||0)*.32+shake*.0016*Math.sin(t*53+1),
       -da,
-      (s.camRoll||0)+road.bank(d)*.48+shake*.005*Math.sin(t*43),
+      (s.camRoll||0)+road.bank(d)*.48+shake*.0022*Math.sin(t*43),
       'YXZ')
   }
   cam.updateProjectionMatrix();cam.updateMatrixWorld()
