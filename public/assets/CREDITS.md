@@ -134,6 +134,14 @@ las pistas. El suelo de la portada usa `red_laterite_soil_stones` y
   Project Authors, SIL Open Font License 1.1 (texto en `public/fonts/OFL-1.1.txt`).
   Es la copia que distribuye Blender 5.2, sin cambios; el juego usa sus letras latinas.
 
+## Nitro (`public/assets/nitro/`)
+
+- `flame-atlas.webp`: atlas 4×2 armado el 2026-12-23 con las máscaras
+  `flame_01`–`flame_06`, `fire_01` y `fire_02` del Particle Pack 1.1 de
+  Kenney Vleugels (https://kenney.nl/assets/particle-pack), CC0 1.0 según el
+  `License.txt` del pack; reescaladas a 256 px por cuadro y reunidas en un
+  solo atlas. Es la llama del turbo en los circuitos.
+
 ## Código de terceros
 
 - three.js (`three`, incluidos `Sky`, `Water`, `GLTFLoader`, `KTX2Loader`, pases de
