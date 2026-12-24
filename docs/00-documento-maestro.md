@@ -1126,12 +1126,12 @@ confirmarse en playtest.
 -   **Decisión pendiente:** ¿el mini-turbo convive con el nitro como
     recurso separado o alimenta la misma barra de `nitroCapacity`?
 
-### 16.11. Explosión cómica con conductor huyendo (idea del director, 2026-12-23)
+### 16.11. Explosión cómica con conductor huyendo en llamas (idea del director, 2026-12-23)
 
 -   **Idea:** cuando un choque grande deja el auto inservible y en
     llamas, el auto debería explotar y el conductor salir huyendo
-    despavorido en una animación graciosa, en vez de limitarse al
-    estado de siniestro actual.
+    despavorido **envuelto en llamas** en una animación graciosa, en
+    vez de limitarse al estado de siniestro actual.
 -   **Encaje:** presentación del estado wrecked / reparación obligada;
     candidata a Fase 5 (presentación y sensación), junto a 16.1 y
     16.4. Requiere modelo/animación de conductor, que hoy no existe.
