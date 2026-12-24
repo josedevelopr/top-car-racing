@@ -111,7 +111,8 @@ const pickups=[
   {kind:'nitro',s:1248,l:3.2},
   // El atajo también repone: un nitro a la salida del túnel (metros de ramal).
   {kind:'nitro',alt:1,m:340,l:0},
-  {kind:'nitro',s:round(bridge[1]+28),l:0}
+  {kind:'nitro',s:round(bridge[1]+28),l:0},
+  {kind:'recovery',s:1720,l:2.6}
 ]
 
 // ------------------------------------------------------------ puntos de control

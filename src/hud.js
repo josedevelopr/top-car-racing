@@ -63,7 +63,11 @@ export class HUD{
         <div id="fps" hidden></div>
       </div>
       <div class="navigator"><canvas id="map" width="448" height="448" aria-label="Route ahead"></canvas></div>
-      <div class="boosts" id="boosts" role="status" hidden><span id="nitroCharges"></span><span id="shieldTime"></span></div>
+      <div class="boosts" id="boosts" role="status" hidden>
+        <span class="item" id="nitroItem">`+icon('nitro',26)+`<b id="nitroCharges"></b></span>
+        <span class="item" id="shieldItem">`+icon('shield',26)+`<b id="shieldTime"></b></span>
+        <span class="item" id="repairItem">`+icon('recovery',26)+`<b id="repairCharges"></b></span>
+      </div>
       <div class="instruments">
         `+dial()+`
         <span id="gear">1</span>
@@ -133,12 +137,15 @@ export class HUD{
     // Potenciadores de circuito: en carrera y contrarreloj las cargas se ven
     // siempre (también vacías, para saber que el nitro existe y se repone
     // recogiendo bombonas); activo, la barra se vacía con la carga.
-    const boosted=circuit&&(s.nitro>0||s.boost>0||s.shield>0||s.competing||s.racing)
+    const boosted=circuit&&(s.nitro>0||s.boost>0||s.shield>0||s.repairCharges>0||s.competing||s.racing)
     if($('boosts').hidden===boosted)$('boosts').hidden=!boosted
     if(boosted){
-      text($('nitroCharges'),s.boost>0?'NITRO '+'█'.repeat(Math.max(1,Math.ceil(s.boost/2.6*5))):
-        'NITRO '+'▮'.repeat(s.nitro)+'▯'.repeat(Math.max(0,2-s.nitro))+(s.nitro?'  Shift':''))
-      text($('shieldTime'),s.shield>0?'SHIELD '+Math.ceil(s.shield):'')
+      text($('nitroCharges'),s.boost>0?'█'.repeat(Math.max(1,Math.ceil(s.boost/2.6*5))):
+        '▮'.repeat(s.nitro)+'▯'.repeat(Math.max(0,2-s.nitro))+(s.nitro?' Shift':''))
+      text($('shieldTime'),s.shield>0?Math.ceil(s.shield)+'s':'')
+      $('shieldItem').classList.toggle('off',!(s.shield>0))
+      text($('repairCharges'),s.repairCharges>0?'R':'')
+      $('repairItem').classList.toggle('off',!(s.repairCharges>0))
     }
     if(now>=this.nextMap){
       // The Corsa and Falco show the route on their passenger-side

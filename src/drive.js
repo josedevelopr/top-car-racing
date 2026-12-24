@@ -93,7 +93,11 @@ export class Drive {
     this.hitHistory.clear()
     this.pair?.resetCar()
     const forced=this.wrecked
-    const penalty=this.racing&&this.started&&!forced?5:0
+    // Con kit de recuperación guardado, reparar por elección no espera ni
+    // penaliza: el ítem se consume. Tras un siniestro no se gasta.
+    const kit=!forced&&this.repairCharges>0
+    if(kit)this.repairCharges--
+    const penalty=this.racing&&this.started&&!forced&&!kit?5:0
     this.penalty+=penalty
     // Search backwards, never skip metres of the timed course. Stay in
     // the forward lane and clear both wrecks and following traffic.
@@ -119,7 +123,7 @@ export class Drive {
     // la obliga el juego tras un choque grave, no hay espera extra: ya se
     // pagó el tiempo del siniestro.
     this.vel=0
-    this.recovery=forced?0:2
+    this.recovery=forced||kit?0:2
     this.rpm=clamp(this.setRatio(true),955,this.maxRPM)
     this.prevHeading=roadOf(this).heading(d)
     this.passing=null

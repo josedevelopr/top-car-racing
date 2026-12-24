@@ -16,7 +16,7 @@ export const BOOST=2.6,SHIELD=8,CHARGES=2
 export function resetHazards(s){
   // Se sale con una carga: el Shift tiene que hacer algo desde la primera
   // recta, y los potenciadores de la pista reponen hasta CHARGES.
-  s.boost=0;s.nitro=armed?1:0;s.shield=0;s.lastRock=-1;s.taken=new Set()
+  s.boost=0;s.nitro=armed?1:0;s.shield=0;s.repairCharges=0;s.lastRock=-1;s.taken=new Set()
 }
 // Un potenciador o una roca se puede usar una vez por vuelta.
 export const hazardKey=(d,i)=>Math.floor(d/STAGE)*64+i
@@ -42,6 +42,7 @@ export function stepHazards(s,control,dt){
     if(s.taken.has(key))continue
     s.taken.add(key)
     if(p.kind==='shield')s.shield=SHIELD
+    else if(p.kind==='recovery')s.repairCharges=Math.min(1,(s.repairCharges||0)+1)
     else s.nitro=Math.min(CHARGES,s.nitro+1)
     s.event('pickup',p.kind)
   }

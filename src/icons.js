@@ -33,6 +33,9 @@ const paths={
   road:'<path d="M3 21 9 3m6 0 6 18m-9-1v-5m0-4V8m0-3V3"/>',
   steer:'<circle cx="12" cy="12" r="9.5"/><path d="M3 10q9-2 18 0M3 11q8 1 8 10m2 0q1-9 8-10"/><circle cx="12" cy="12" r="1"/>',
   brake:'<path d="M7 3q-10 9 0 18M17 3q10 9 0 18M12 8v5m0 3v.1"/><circle cx="12" cy="12" r="7"/>',
+  nitro:'<path d="M10.2 2.6h3.6v2.1h-3.6zM11 4.7v1.8c0 .5-.3.9-.8 1.2C8.7 8.6 8 10 8 11.7V19a2.5 2.5 0 0 0 2.5 2.5h3A2.5 2.5 0 0 0 16 19v-7.3c0-1.7-.7-3.1-2.2-4-.5-.3-.8-.7-.8-1.2V4.7"/><path d="M8 12.4h8M8 17.8h8"/><path d="M12 13.9c.9 1.1 1.4 1.9 1.4 2.7a1.4 1.4 0 1 1-2.8 0c0-.8.5-1.6 1.4-2.7Z" fill="currentColor" stroke="none"/>',
+  shield:'<path d="M12 2.8 19 5v6.2c0 4.6-2.9 8-7 10-4.1-2-7-5.4-7-10V5Z"/><path d="M12 5.4 16.4 6.8v4.5c0 3.3-1.9 5.8-4.4 7.3-2.5-1.5-4.4-4-4.4-7.3V6.8Z"/><path d="M12 8.6v6.4M9.2 11.8h5.6"/>',
+  recovery:'<rect x="3" y="9" width="18" height="11" rx="2"/><path d="M9 9V6.5A2.5 2.5 0 0 1 11.5 4h1A2.5 2.5 0 0 1 15 6.5V9M3 13.5h18"/><path d="M12 15.2v3.6M10.2 17h3.6"/>',
 }
 export const icon=(name,size=22)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[name]+'</svg>'
 export const brand='<div class="brand"><img src="'+asset('./brand/logo-clean.png')+'" alt="TopCar Racing" draggable="false"></div>'

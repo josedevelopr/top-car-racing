@@ -32,9 +32,9 @@ export default {
   // Qué dibuja el mundo y qué no existe en un circuito.
   // Los rombos pintados en la calzada (props pickup-*) son los potenciadores:
   // misma posición, con el lateral ya en la convención de la simulación.
-  pickups:track.props.filter(p=>p.kind.startsWith('pickup')).map(p=>({
+  pickups:[...track.props.filter(p=>p.kind.startsWith('pickup')).map(p=>({
     kind:p.kind.endsWith('shield')?'shield':'nitro',s:p.at*lap,l:-(p.offset??0)
-  })),
+  })),{kind:'recovery',s:lap*.62,l:2.4}],
   world:'circuit',
   dry:true,
   traffic:false,

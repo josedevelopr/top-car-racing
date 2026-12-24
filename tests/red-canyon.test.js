@@ -180,3 +180,18 @@ test('Cars on different routes still collide where the fork converges',async()=>
   vehicleContact(s2,t2)
   assert(!s2.contact,'phantom contact through the rock')
 })
+
+test('recovery kit pickup grants a charge that repairs without waiting',()=>{
+  const s=new Drive(()=>{})
+  s.trafficEnabled=false;s.select(0);s.reset(0,'race')
+  const kit=pickups.find(p=>p.kind==='recovery')
+  assert(kit,'no recovery pickup on the map')
+  s.tick({throttle:.1})
+  Object.assign(s,{d:kit.s-1,l:kit.l,vel:20})
+  for(let i=0;i<30&&!s.repairCharges;i++)s.tick({throttle:.5})
+  assert.equal(s.repairCharges,1)
+  s.recover()
+  assert.equal(s.repairCharges,0,'kit not consumed')
+  assert.equal(s.recovery,0,'kit repair still waited')
+  assert.equal(s.vel,0)
+})

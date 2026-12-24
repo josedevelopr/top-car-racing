@@ -390,7 +390,7 @@ export class Strada {
       hud.toast(data?.penalty?'Car repaired   +'+data.penalty+' s':'Car repaired',1.55)
     }
     if(type==='shiftLimit')hud.toast('Too fast for that gear',1.18)
-    if(type==='pickup')hud.toast(data==='shield'?'Shield up':'Nitro ready   Shift',1.5)
+    if(type==='pickup')hud.toast(data==='shield'?'Shield up':data==='recovery'?'Repair kit ready   R':'Nitro ready   Shift',1.5)
     if(type==='rock'){
       hud.toast(data.blocked?'Shield blocked the rocks':'Rocks',1.3)
       if(!data.blocked){

@@ -8,7 +8,7 @@ import {forkRoad} from '../../route.js'
 import {boulderGeometry} from './rocks.js'
 
 const V=(x,y,z)=>new T.Vector3(x,y,z)
-const ORANGE=[1,.56,.06],WHITE=[1,.95,.82],BLUE=[.16,.5,1],PALE=[.72,.9,1]
+const ORANGE=[1,.56,.06],WHITE=[1,.95,.82],BLUE=[.16,.5,1],PALE=[.72,.9,1],RED=[.85,.12,.1]
 
 // Bombona de nitro: cuerpo, ojiva y dos aros.
 function nitroGeometry(){
@@ -39,6 +39,21 @@ function shieldGeometry(){
   return m.geometry()
 }
 
+// Kit de recuperación: caja roja con asa y cruz blanca.
+function recoveryGeometry(){
+  const m=new Mesher()
+  m.box(0,-.1,0,.95,.62,.55,0,RED,0,0,false)
+  m.box(0,.28,0,.6,.1,.3,0,WHITE,0,0,false)
+  m.tube(V(-.28,.33,0),V(-.28,.52,0),.05,.05,8,WHITE)
+  m.tube(V(.28,.33,0),V(.28,.52,0),.05,.05,8,WHITE)
+  m.tube(V(-.28,.52,0),V(.28,.52,0),.05,.05,8,WHITE)
+  for(const side of [1,-1]){
+    const z=.29*side
+    m.quad(m.v(-.07,-.32,z,WHITE),m.v(.07,-.32,z,WHITE),m.v(.07,.12,z,WHITE),m.v(-.07,.12,z,WHITE))
+    m.quad(m.v(-.24,-.17,z,WHITE),m.v(.24,-.17,z,WHITE),m.v(.24,-.03,z,WHITE),m.v(-.24,-.03,z,WHITE))
+  }
+  return m.geometry()
+}
 export function canyonProps(canyon){
   const group=new T.Group()
   group.name='Interactivos'
@@ -59,7 +74,7 @@ export function canyonProps(canyon){
 
   const boosts=new T.Group()
   boosts.name='Potenciadores'
-  const shapes={nitro:nitroGeometry(),shield:shieldGeometry()}
+  const shapes={nitro:nitroGeometry(),shield:shieldGeometry(),recovery:recoveryGeometry()}
   const items=pickups.map((p,i)=>{
     const mesh=new T.Mesh(shapes[p.kind],canyon.glow)
     const home=p.alt&&forkRoad?forkRoad.point(p.m,p.l,1.1):at(p.s,p.l,1.1)

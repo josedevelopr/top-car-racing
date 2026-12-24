@@ -9,9 +9,10 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 const HZ=120
 
 test('Pacific Coast pickups are connected and nitro starts charged',()=>{
-  assert.equal(pickups.length,4)
+  assert.equal(pickups.length,5)
   assert.equal(pickups.filter(p=>p.kind==='nitro').length,3)
   assert.equal(pickups.filter(p=>p.kind==='shield').length,1)
+  assert.equal(pickups.filter(p=>p.kind==='recovery').length,1)
   const s=new Drive(()=>{})
   s.trafficEnabled=false;s.reset(0)
   assert.equal(s.nitro,1,'no starting charge')
