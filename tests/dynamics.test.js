@@ -262,7 +262,7 @@ test('Trial hits, wreck recovery and voluntary repair charge the intended penalt
   s.recover()
   assert.equal(s.penalty,8)
   assert.equal(get('recover')[0].penalty,0)
-  advance(s,3.4,{throttle:1})
+  advance(s,1.4,{throttle:1})
   assert.ok(s.vel>4,'recovery lockout never released')
   s.recover()
   assert.equal(s.vel,0,'recovery must restart from a standstill')
@@ -441,4 +441,19 @@ test('voluntary recovery is slow and restarts from zero, not a drift escape',()=
   assert.equal(s.recovery>0,true,'recovery could be spammed to skip the lockout')
   advance(s,1.5,{throttle:1})
   assert.ok(s.vel>3,'car never released after recovery')
+})
+
+test('forced repair after a wreck waits nothing, voluntary waits two seconds',()=>{
+  const {s}=fixture({start:400})
+  s.wrecked=true
+  s.recover()
+  assert.equal(s.recovery,0)
+  advance(s,1,{throttle:1})
+  assert.ok(s.vel>4,'forced repair held the car')
+  s.recover()
+  assert.equal(s.recovery,2)
+  advance(s,1.8,{throttle:1})
+  assert.equal(s.vel,0,'voluntary recovery released early')
+  advance(s,1.2,{throttle:1})
+  assert.ok(s.vel>3,'voluntary recovery never released')
 })

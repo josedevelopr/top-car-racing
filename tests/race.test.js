@@ -255,9 +255,7 @@ test('a major collision disables both cars, rival comes to rest then repairs in 
   assert.ok(s.d<=wreckSite&&s.vel===0)
   assert.equal(s.wrecked,false)
   advance(s,1,{throttle:1})
-  assert.equal(s.vel,0,'recovery must hold the car still before releasing it')
-  advance(s,2.6,{throttle:1})
-  assert.ok(s.vel>4)
+  assert.ok(s.vel>4,'forced repair after a wreck must not wait')
 })
 
 test('cars crossing on one tick use substep timing to determine the winner and lock the result',()=>{

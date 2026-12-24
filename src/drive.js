@@ -92,7 +92,8 @@ export class Drive {
     if(this.finished||this.recovery>0)return
     this.hitHistory.clear()
     this.pair?.resetCar()
-    const penalty=this.racing&&this.started&&!this.wrecked?5:0
+    const forced=this.wrecked
+    const penalty=this.racing&&this.started&&!forced?5:0
     this.penalty+=penalty
     // Search backwards, never skip metres of the timed course. Stay in
     // the forward lane and clear both wrecks and following traffic.
@@ -112,11 +113,13 @@ export class Drive {
     this.l=l
     if(this.weather!=null)climate(this,this.weather,d)
     resetChassis(this)
-    // Recuperarse no es un atajo: el auto vuelve detenido y sin control
-    // unos segundos, así que usarlo para evitar un derrape o ganar tiempo
-    // sale más caro que seguir conduciendo.
+    // Recuperarse por elección no es un atajo: el auto vuelve detenido y
+    // sin control 2 segundos, así que usarlo para evitar un derrape o
+    // ganar tiempo sale más caro que seguir conduciendo. Si la reparación
+    // la obliga el juego tras un choque grave, no hay espera extra: ya se
+    // pagó el tiempo del siniestro.
     this.vel=0
-    this.recovery=2.2
+    this.recovery=forced?0:2
     this.rpm=clamp(this.setRatio(true),955,this.maxRPM)
     this.prevHeading=roadOf(this).heading(d)
     this.passing=null
