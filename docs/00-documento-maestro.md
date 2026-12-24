@@ -1167,7 +1167,21 @@ confirmarse en playtest.
 -   **Decisión del director (2026-12-23):** solo visual; no marca
     daño ni pérdida de agarre del neumático.
 
-### 16.14. Orden recomendado de adopción
+### 16.14. Trompo en choques grandes (idea del director, 2026-12-23)
+
+-   **Idea:** en choques grandes, que el auto salga girando (trompo
+    completo) en vez de quedarse casi detenido en el sitio, tanto
+    para el jugador como para los rivales de la IA.
+-   **Estado actual:** la asistencia de estabilidad limita el giro del
+    jugador a velocidad de carrera y los rivales apenas rotan al
+    chocar; el trompo libre hoy solo ocurre con freno de mano o a
+    baja velocidad.
+-   **Encaje:** sensación y presentación (Fase 5); enlaza con 16.11
+    (explosión cómica) como escalada del siniestro.
+-   **Decisión pendiente:** ¿el trompo es solo visual o el jugador
+    pierde el control hasta que el auto se detiene?
+
+### 16.15. Orden recomendado de adopción
 
 1.  **Candidatas al MVP** (baratas, refuerzan pilares existentes, sin
     contenido nuevo): 16.2 señalización del trazado, 16.10 derrape
@@ -1177,7 +1191,7 @@ confirmarse en playtest.
     16.4 contacto sin daño, 16.6 estructura abierta / sonido /
     cámara, 16.11 explosión cómica con conductor huyendo y 16.12
     motor sobrecalentado que hierve y 16.13 derrape con humo y
-    fuego en las ruedas.
+    fuego en las ruedas y 16.14 trompo en choques grandes.
 3.  **Post-MVP** (v0.2, pero con decisiones que conviene tomar ya):
     16.5 construcción con efecto físico, 16.8 escalada de series y
     16.9 tráfico móvil.
