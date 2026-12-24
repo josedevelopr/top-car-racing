@@ -1164,8 +1164,8 @@ confirmarse en playtest.
     reutilizarse como base.
 -   **Encaje:** presentación y sensación (Fase 5); enlaza con 16.10
     (derrape que carga mini-turbo) y con el desgaste de neumáticos.
--   **Decisión pendiente:** ¿el fuego es solo visual o marca daño /
-    sobrecalentamiento real del neumático con pérdida de agarre?
+-   **Decisión del director (2026-12-23):** solo visual; no marca
+    daño ni pérdida de agarre del neumático.
 
 ### 16.14. Orden recomendado de adopción
 
