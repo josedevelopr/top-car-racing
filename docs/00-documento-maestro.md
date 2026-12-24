@@ -1135,8 +1135,10 @@ confirmarse en playtest.
 -   **Encaje:** presentación del estado wrecked / reparación obligada;
     candidata a Fase 5 (presentación y sensación), junto a 16.1 y
     16.4. Requiere modelo/animación de conductor, que hoy no existe.
--   **Decisión pendiente:** ¿aplica también a rivales de la IA o solo
-    al jugador? ¿La explosión es solo visual o afecta a autos cercanos?
+-   **Decisión del director (2026-12-23):** aplica también a los
+    rivales de la IA, no solo al jugador.
+-   **Decisión pendiente:** ¿la explosión es solo visual o afecta a
+    autos cercanos?
 
 ### 16.12. Orden recomendado de adopción
 
