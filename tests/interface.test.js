@@ -684,6 +684,9 @@ test('The puncture indicator locates all four corners, separates the warning fro
   assert.equal(button.querySelectorAll('rect[fill="#ff6246"]').length,2)
   s.recover()
   h.update(s,426,60)
+  assert.match(button.querySelector('b').textContent,/Recovering in/)
+  s.recovery=0
+  h.update(s,460,60)
   assert.equal(button.hidden,true)
   assert.equal(button.hasAttribute('aria-label'),false)
 })

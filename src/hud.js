@@ -199,7 +199,8 @@ export class HUD{
     const mechanical=!!(tyre||s.engineDamage>.27||s.tyreDamage?.some(w=>w>.38))
     const touch=this.isTouch.matches
     const repair=!!(s.wrecked||tyre||mechanical&&!this.hot)
-    const note=s.wrecked?'Recovering in '+Math.max(1,Math.ceil(timeToRepair(s)))+' s':
+    const note=s.recovery>0?'Recovering in '+Math.max(1,Math.ceil(s.recovery))+' s':
+      s.wrecked?'Recovering in '+Math.max(1,Math.ceil(timeToRepair(s)))+' s':
       tyre||(this.hot?'Brake temperature high':mechanical?(s.engineDamage>.27?'Engine damage':'Wheel damage'):'')
     let mask=s.ride?.burstMask||0
     if(note)for(let i=0;i<4;i++)if(s.tyreDamage?.[i]>.38||s.ride?.wheels[i]?.pressure<.81)mask|=1<<i

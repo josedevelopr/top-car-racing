@@ -203,17 +203,17 @@ export function stepChassis(s,input,dt){
   const beta=atan2(v,max(2.4,speed))
   const course=s.yaw+dir*beta
   const reverse=dir<0
-  const inputMax=min(speed*.887*cfg.lock/cfg.wb,grip*(pilot?1.06:1.2)/max(3,speed))
+  const inputMax=min(speed*cfg.lock/cfg.wb,grip*(auto?1.06:pilot?1.12:1.26)/max(3,speed))
   const preview=road.curve(s.d+u*(auto ? .138:.103))
   // Timed sectors deliberately leave most of each turn to the driver.
   // En carrera el anticipo de curva ayuda sin llevar el auto sobre raíles:
   // la trazada la sigue eligiendo el jugador.
   const feed=auto?1:s.racing?(tour ? .281:.143):(tour ? .66:.36)
   const rFeed=preview*u*feed/max(.82,1-s.l*preview)
-  const straighten=clamp(speed*.53,.06,pilot?3.92:2.89)
+  const straighten=clamp(speed*.53,.06,pilot?3.92:2.4)
   const headingError=clamp(course,-.47,.47)
-  const aimAssist=reverse?0:(rFeed-straighten*headingError)
-  const demand=(s.angle+s.alignment)*inputMax*dir+(1-.727*s.hand)*aimAssist
+  const aimAssist=reverse?0:(rFeed-straighten*(1-.85*s.hand)*smooth(2,9,speed)*headingError)
+  const demand=(s.angle+s.alignment)*inputMax*dir+(1-.95*s.hand)*aimAssist
   const target=clamp(demand,-inputMax*1.215,inputMax*1.215)
   const low=1-smooth(3,10,speed)
   // Geometric lock, slip compensation, then a stabilizing rack correction.
@@ -277,10 +277,11 @@ export function stepChassis(s,input,dt){
   const corrective=clamp((target-r)*stability+counter,-3.83,3.83)
   const spin=clamp((abs(r)-yawSafe*1.24)*5.58,0,6.6)*sign(r)
   const yawAcc=yawMoment+corrective-spin*(1-.63*s.hand)
-  const maxSpin=auto ? .32:.986
-  // Stability control arrests a developing spin before the car can face
-  // backwards in this road corridor, but leaves the driven axle free to slip.
-  const arrest=smooth(maxSpin*.561,maxSpin,abs(s.yaw))*smooth(.2,3,speed)
+  // El piloto automático no gira nunca; el jugador sí puede dar la vuelta
+  // completa (trompo con freno de mano, media vuelta a baja velocidad).
+  // Antes el control de estabilidad frenaba el giro a ~56° y el auto no
+  // podía ni encarar en sentido contrario: se sentía sobre raíles.
+  const arrest=(auto?smooth(.18,.32,abs(s.yaw)):smooth(.55,.986,abs(s.yaw))*(1-s.hand)*smooth(10,18,speed))*smooth(.2,3,speed)
   let nextR=clamp(r+(yawAcc-sign(s.yaw)*arrest*14)*dt,-3.15,3.15)
   // Integrate momentum in the original frame, then rotate it into the
   // new body frame. An Euler approximation to the rotation added kinetic

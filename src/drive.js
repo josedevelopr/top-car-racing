@@ -73,7 +73,7 @@ export class Drive {
     this.hitHistory.clear()
     this.rails=new RailHistory()
     Object.assign(this,{mode,d,l:1.38,alt:0,time:0,idle:0,penalty:0,runTime:0,peak:0,
-      started:false,finished:false,sector:stageAt(d),entry:d,passes:0,
+      started:false,finished:false,recovery:0,sector:stageAt(d),entry:d,passes:0,
       sectorTimes:[],sectorPeaks:[],legPeak:0,lastGate:0,autopilot:false,valid:mode==='race'||d===0,prevHeading:roadOf(this).heading(d)})
     if(this.weather!=null)climate(this,this.weather,d)
     resetChassis(this)
@@ -89,10 +89,10 @@ export class Drive {
   get racing(){return this.mode==='trial'}
   get competing(){return this.mode==='race'}
   recover(){
-    if(this.finished)return
+    if(this.finished||this.recovery>0)return
     this.hitHistory.clear()
     this.pair?.resetCar()
-    const penalty=this.racing&&this.started&&!this.wrecked?3:0
+    const penalty=this.racing&&this.started&&!this.wrecked?5:0
     this.penalty+=penalty
     // Search backwards, never skip metres of the timed course. Stay in
     // the forward lane and clear both wrecks and following traffic.
@@ -108,12 +108,15 @@ export class Drive {
       if(!occupied||d<=0)break
       d=max(0,d-2.65)
     }
-    const speed=this.wrecked?0:clamp(this.vel,0,9)
     this.d=d
     this.l=l
     if(this.weather!=null)climate(this,this.weather,d)
     resetChassis(this)
-    this.vel=speed
+    // Recuperarse no es un atajo: el auto vuelve detenido y sin control
+    // unos segundos, así que usarlo para evitar un derrape o ganar tiempo
+    // sale más caro que seguir conduciendo.
+    this.vel=0
+    this.recovery=2.2
     this.rpm=clamp(this.setRatio(true),955,this.maxRPM)
     this.prevHeading=roadOf(this).heading(d)
     this.passing=null
@@ -223,6 +226,10 @@ export class Drive {
     }
     if(active&&this.autopilot)this.toggleCruise()
     if(this.autopilot)control=this.pace(dt)
+    if(this.recovery>0){
+      this.recovery=max(0,this.recovery-dt)
+      control={throttle:0,brake:0,hand:1,turn:0}
+    }
     if(!this.started&&(control.throttle>.01||this.vel>.21)){
       this.started=true
       this.event('start')
