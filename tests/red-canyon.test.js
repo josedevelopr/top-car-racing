@@ -190,8 +190,12 @@ test('recovery kit pickup grants a charge that repairs without waiting',()=>{
   Object.assign(s,{d:kit.s-1,l:kit.l,vel:20})
   for(let i=0;i<30&&!s.repairCharges;i++)s.tick({throttle:.5})
   assert.equal(s.repairCharges,1)
+  const velBefore=s.vel,dBefore=s.d
+  s.damage=.6
   s.recover()
   assert.equal(s.repairCharges,0,'kit not consumed')
   assert.equal(s.recovery,0,'kit repair still waited')
-  assert.equal(s.vel,0)
+  assert.equal(s.vel,velBefore,'kit repair stopped the car')
+  assert.equal(s.d,dBefore,'kit repair teleported the car')
+  assert.equal(s.damage,0,'kit did not repair')
 })
