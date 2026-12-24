@@ -349,10 +349,10 @@ export function stepRace(s,dt){
   // Opponents remain fully simulated even kilometres outside the camera.
   for(let i=0;i<list.length;i++){
     const t=list[i]
-    if(t.finished)continue
+    if(!t.active)continue
     for(let j=0;j<i;j++){
       const b=list[j]
-      if(!b.finished&&abs(t.d-b.d)<5.5)vehicleContact(b,t,false)
+      if(b.active&&abs(t.d-b.d)<5.5)vehicleContact(b,t,false)
     }
     barrierContact(t,false,s.rails)
     suspension(t,dt)

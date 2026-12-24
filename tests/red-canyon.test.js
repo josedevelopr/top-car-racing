@@ -157,3 +157,26 @@ test('The 3×4 grid holds twelve cars on the asphalt without overlap',async()=>{
       assert(Math.abs(a.d-b.d)>=5||Math.abs(a.l-b.l)>=2.4,'two cars share a slot near '+a.d+', '+a.l)
   }
 })
+
+test('Cars on different routes still collide where the fork converges',async()=>{
+  const {vehicleContact}=await import('../src/contact.js')
+  const events=[],s=new Drive(k=>events.push(k))
+  s.trafficEnabled=false;s.select(0);s.reset(0,'race');s.tick({throttle:.1})
+  // Jugador saliendo del atajo y rival en la principal, solapados en el mundo.
+  Object.assign(s,{d:fork.merge-6,l:1.2,vel:30,alt:1})
+  const t=s.traffic[0]
+  Object.assign(t,{d:fork.merge-3,l:1.2,speed:20,alt:0})
+  const p=route.roadOf(s).roadPoint(s.d,s.l),q=route.roadOf(t).roadPoint(t.d,t.l)
+  assert(Math.hypot(p.x-q.x,p.z-q.z)<4.5,'cars are not actually overlapping')
+  vehicleContact(s,t)
+  assert(s.contact?.traffic,'no contact across the converging routes')
+  assert(events.includes('impact'))
+  // Separados por la roca a mitad del ramal, el mismo d/l no debe chocar.
+  const s2=new Drive(()=>{})
+  s2.trafficEnabled=false;s2.select(0);s2.reset(0,'race');s2.tick({throttle:.1})
+  Object.assign(s2,{d:fork.split+400,l:0,vel:30,alt:1})
+  const t2=s2.traffic[0]
+  Object.assign(t2,{d:fork.split+402,l:0,speed:20,alt:0})
+  vehicleContact(s2,t2)
+  assert(!s2.contact,'phantom contact through the rock')
+})

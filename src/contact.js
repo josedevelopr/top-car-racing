@@ -255,9 +255,13 @@ export function receiveReaction(s,t,hit){
 }
 
 export function vehicleContact(player,traffic,isPlayer=true){
-  // Quien va por el ramal está al otro lado de la roca de quien va por la principal.
-  if((player.alt|0)!==(traffic.alt|0))return
-  if(abs(player.d-traffic.d)>5.49||abs(player.l-traffic.l)>5.07)return
+  // Ramales distintos solo se tocan donde las rutas convergen (bifurcación y
+  // reincorporación): el test de cascos trabaja en coordenadas del mundo, así
+  // que dos autos separados por la roca nunca se solapan y no hace falta
+  // saltar el contacto por ramal. El lateral de cada ruta no es comparable
+  // entre ramales, por eso ese pre-filtro solo aplica en la misma ruta.
+  if(abs(player.d-traffic.d)>5.49)return
+  if((player.alt|0)===(traffic.alt|0)&&abs(player.l-traffic.l)>5.07)return
   const a=proxy(player,isPlayer),b=proxy(traffic,false)
   const hit=faceContact(a,b)
   if(hit)solve(a,b,hit,0)

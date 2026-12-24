@@ -245,7 +245,8 @@ export class Drive {
       this.updateTraffic(h)
       for(const other of this.nearby){
         if(abs(other.d-this.d)>5.49)break
-        if(!other.finished&&(!other.remote||this.pair?.solid))vehicleContact(this,other)
+        // Un rival que ya terminó sigue siendo sólido mientras está en pista.
+        if(other.active!==false&&(!other.remote||this.pair?.solid))vehicleContact(this,other)
       }
       barrierContact(this)
       this.lat=this.vel*sin(this.yaw)+this.sideVel*cos(this.yaw)

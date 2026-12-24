@@ -401,3 +401,14 @@ test('Pro rivals finish 24 km on their own clocks and never respawn for a stoppe
   near(s.race.leaderGapTime,s.runTime-winner)
   assert.equal(events.filter(e=>e.kind==='finish').length,1)
 })
+
+test('a finished rival still on track remains solid',()=>{
+  const {s,events}=race()
+  s.tick({throttle:.1})
+  const t=s.traffic[0]
+  Object.assign(t,{d:104,l:s.l,speed:0,finished:true,finishTime:99,active:true})
+  for(const q of s.traffic)if(q!==t)q.d+=900
+  Object.assign(s,{d:96,vel:26})
+  advance(s,1.2,{throttle:1})
+  assert(events.some(e=>e.kind==='impact'),'drove through the finished rival')
+})
