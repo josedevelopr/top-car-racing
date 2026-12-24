@@ -1154,7 +1154,20 @@ confirmarse en playtest.
 -   **Decisión pendiente:** ¿sobrecalentar solo avisa, o también
     recorta potencia / daña el motor si se ignora?
 
-### 16.13. Orden recomendado de adopción
+### 16.13. Derrape con humo y fuego en las ruedas (idea del director, 2026-12-23)
+
+-   **Idea:** al derrapar mucho, que salga humo de las ruedas y, si el
+    derrape se sostiene, un poco de fuego, como escalada visual del
+    abuso al neumático.
+-   **Estado actual:** no hay humo de derrape; sí existe el sistema de
+    partículas de choque (humo y fuego turbulentos) que puede
+    reutilizarse como base.
+-   **Encaje:** presentación y sensación (Fase 5); enlaza con 16.10
+    (derrape que carga mini-turbo) y con el desgaste de neumáticos.
+-   **Decisión pendiente:** ¿el fuego es solo visual o marca daño /
+    sobrecalentamiento real del neumático con pérdida de agarre?
+
+### 16.14. Orden recomendado de adopción
 
 1.  **Candidatas al MVP** (baratas, refuerzan pilares existentes, sin
     contenido nuevo): 16.2 señalización del trazado, 16.10 derrape
@@ -1163,7 +1176,8 @@ confirmarse en playtest.
 2.  **Presentación y sensación** (Fase 5): 16.1 personalidad de la IA,
     16.4 contacto sin daño, 16.6 estructura abierta / sonido /
     cámara, 16.11 explosión cómica con conductor huyendo y 16.12
-    motor sobrecalentado que hierve.
+    motor sobrecalentado que hierve y 16.13 derrape con humo y
+    fuego en las ruedas.
 3.  **Post-MVP** (v0.2, pero con decisiones que conviene tomar ya):
     16.5 construcción con efecto físico, 16.8 escalada de series y
     16.9 tráfico móvil.
