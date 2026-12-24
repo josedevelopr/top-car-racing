@@ -36,18 +36,25 @@ export function chaseCamera(view,s,orbit){
     const look=view.camIndex>=2
     const lead=road.heading(d+12+speed*8)-a
     const rot=a+(s.camYaw??s.yaw??0)*(look?.87:.42)+(s.camOffset||0)*(look?.224:1)
-    // El turbo también se siente en la cámara, leve: se aleja un poco, abre
-    // el FOV y vibra apenas. Entra y sale suave con la carga.
+    // El turbo también se siente en la cámara: se aleja un poco, abre el FOV
+    // y vibra con el chorro. Entra y sale suave con la carga; en cabina la
+    // vibración baja a la mitad para no marear.
     const boost=s.boost>0?smooth(0,.35,s.boost)*smooth(2.6,2.2,s.boost):0
+    const t=s.time||0
+    const shake=boost*(look?.5:1)
     const z=v.z+(look?0:(relAspect-1)*1.13+speed*.28+boost*.45)
     const y=v.y+(!look?(relAspect-1)*.52+boost*.05:0)
     const da=rot+(look?.04:.196)*(lead+(s.camLead||0))
     cam.position.copy(view.car.position)
-    cam.position.x-=Math.sin(rot)*z
-    cam.position.z+=Math.cos(rot)*z
-    cam.position.y+=y-g*z+(s.shake||0)+boost*.008*Math.sin((s.time||0)*39)
+    cam.position.x-=Math.sin(rot)*z-Math.cos(rot)*shake*.014*Math.sin(t*47+1.3)
+    cam.position.z+=Math.cos(rot)*z+Math.sin(rot)*shake*.014*Math.sin(t*47+1.3)
+    cam.position.y+=y-g*z+(s.shake||0)+shake*(.03*Math.sin(t*39)+.012*Math.sin(t*83))
     cam.fov=v.fov+(relAspect-1)*(look?8:14)+speed*6+boost*(look?2.2:5.5)
-    cam.rotation.set(Math.atan(g)-v.tilt+(s.pitch||0)*.32,-da,(s.camRoll||0)+road.bank(d)*.48,'YXZ')
+    cam.rotation.set(
+      Math.atan(g)-v.tilt+(s.pitch||0)*.32+shake*.0035*Math.sin(t*53+1),
+      -da,
+      (s.camRoll||0)+road.bank(d)*.48+shake*.005*Math.sin(t*43),
+      'YXZ')
   }
   cam.updateProjectionMatrix();cam.updateMatrixWorld()
   view.u.eyePos.value.copy(cam.position)
