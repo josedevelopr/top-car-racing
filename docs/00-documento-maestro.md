@@ -1140,7 +1140,21 @@ confirmarse en playtest.
 -   **Decisión pendiente:** ¿la explosión es solo visual o afecta a
     autos cercanos?
 
-### 16.12. Orden recomendado de adopción
+### 16.12. Motor sobrecalentado que hierve (idea del director, 2026-12-23)
+
+-   **Idea:** cuando el motor se sobrecalienta, que se note que está
+    hirviendo: vapor saliendo del capó, aguja de temperatura en rojo
+    y avisos claros antes de que el daño sea grave.
+-   **Estado actual:** no hay temperatura de motor en la simulación;
+    la feature incluye crearla (sube con uso sostenido a fondo, nitro
+    y daño al radiador; baja al soltar o con aire a velocidad) y su
+    presentación (vapor, HUD/cabina, sonido).
+-   **Encaje:** presentación y sensación (Fase 5), enlaza con 16.11:
+    un motor hirviendo puede ser la antesala del siniestro en llamas.
+-   **Decisión pendiente:** ¿sobrecalentar solo avisa, o también
+    recorta potencia / daña el motor si se ignora?
+
+### 16.13. Orden recomendado de adopción
 
 1.  **Candidatas al MVP** (baratas, refuerzan pilares existentes, sin
     contenido nuevo): 16.2 señalización del trazado, 16.10 derrape
@@ -1148,7 +1162,8 @@ confirmarse en playtest.
     y 16.7 metas de tres horizontes.
 2.  **Presentación y sensación** (Fase 5): 16.1 personalidad de la IA,
     16.4 contacto sin daño, 16.6 estructura abierta / sonido /
-    cámara y 16.11 explosión cómica con conductor huyendo.
+    cámara, 16.11 explosión cómica con conductor huyendo y 16.12
+    motor sobrecalentado que hierve.
 3.  **Post-MVP** (v0.2, pero con decisiones que conviene tomar ya):
     16.5 construcción con efecto físico, 16.8 escalada de series y
     16.9 tráfico móvil.
