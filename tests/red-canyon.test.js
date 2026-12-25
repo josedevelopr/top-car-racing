@@ -192,10 +192,14 @@ test('recovery kit pickup grants a charge that repairs without waiting',()=>{
   assert.equal(s.repairCharges,1)
   const velBefore=s.vel,dBefore=s.d
   s.damage=.6
+  Object.assign(s.ride.wheels[0],{burst:true,pressure:0,shred:.8,fold:.05,leak:1})
+  s.ride.burstMask=1
   s.recover()
   assert.equal(s.repairCharges,0,'kit not consumed')
   assert.equal(s.recovery,0,'kit repair still waited')
   assert.equal(s.vel,velBefore,'kit repair stopped the car')
   assert.equal(s.d,dBefore,'kit repair teleported the car')
   assert.equal(s.damage,0,'kit did not repair')
+  assert(s.ride.wheels.every(w=>!w.burst&&w.pressure===1&&!w.shred),'kit left tyres burst or flat')
+  assert.equal(s.ride.burstMask,0)
 })

@@ -2,6 +2,7 @@ import {climate} from './climate.js'
 import {stepCoat} from './patina.js'
 import {RailHistory} from './rails.js'
 import {resetRide} from './ride.js'
+import {newCasing} from './casing.js'
 import {lineup} from './motor.js'
 import {clamp,stageAt,STAGE,LENGTH,LINE,roadOf} from './route.js'
 import {steerRoute} from './branch.js'
@@ -102,6 +103,13 @@ export class Drive {
       this.repairCharges--
       this.damage=0;this.bodyWear=0;this.alignment=0;this.engineDamage=0
       this.tyreDamage=[0,0,0,0];this.incident=null;this.hitTimer=0
+      this.scrape=0;this.grinding=0
+      // Las llantas también: carcasa nueva en cada esquina (presión,
+      // reventón, deshilachado) sin perder la geometría de la rueda.
+      if(this.ride){
+        for(const w of this.ride.wheels)Object.assign(w,newCasing())
+        this.ride.burstMask=0
+      }
       this.event('recover',{penalty:0,kit:true})
       return
     }
