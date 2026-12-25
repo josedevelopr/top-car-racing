@@ -263,13 +263,13 @@ const final=/*glsl*/`
       // Una sola lectura extra a pantalla completa: el fantasma radial
       // aporta el eco y, mezclando sus canales contra la imagen, la
       // separación cromática sin muestrear dos veces más.
-      vec3 ghost=texture2D(accumulated,.5+off*(1.-.05*nitro)).rgb;
-      c=mix(c,ghost,.22*nitro*edge);
-      c.r=mix(c.r,ghost.r,.38*nitro*edge);
-      c.b=mix(c.b,c.b+(c.b-ghost.b),.38*nitro*edge);
+      vec3 ghost=texture2D(accumulated,.5+off*(1.-.09*nitro)).rgb;
+      c=mix(c,ghost,.3*nitro*edge);
+      c.r=mix(c.r,ghost.r,.5*nitro*edge);
+      c.b=mix(c.b,c.b+(c.b-ghost.b),.5*nitro*edge);
       float ang=atan(off.y,off.x);
       vec3 rainbow=.5+.5*cos(6.28318*(vig*2.4+ang*.15915+vec3(0.,.333,.667)));
-      c+=rainbow*smoothstep(.14,.5,vig)*nitro*.055*(.3+lum(c));
+      c+=rainbow*smoothstep(.08,.42,vig)*nitro*.16*(.35+lum(c));
     }
     vec2 p=smallPixel*.81;
     vec4 aura=texture2D(veil,uv);

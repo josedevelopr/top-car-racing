@@ -45,7 +45,7 @@ test('nitro reads as an image echo and iridescent halo, not camera shake',async(
   const {readFile}=await import('node:fs/promises')
   const optics=await readFile(new URL('../src/optics.js',import.meta.url),'utf8')
   assert(optics.includes('uniform float dusk,elapsed,carry,shutter,aspect,woods,inside,sampleMix,airQuality,nitro'))
-  assert(optics.includes('vec3 ghost=texture2D(accumulated,.5+off*(1.-.05*nitro)).rgb'),'no radial echo')
+  assert(optics.includes('vec3 ghost=texture2D(accumulated,.5+off*(1.-.09*nitro)).rgb'),'no radial echo')
   assert(optics.includes('vec3 rainbow='),'no iridescent halo')
   const camera=await readFile(new URL('../src/chase-camera.js',import.meta.url),'utf8')
   assert(camera.includes('shake*(.012*Math.sin(t*39)+.005*Math.sin(t*83))'),'shake crept back up')
