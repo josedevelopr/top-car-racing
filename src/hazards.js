@@ -3,6 +3,7 @@
 import {activeMap as map} from './maps/registry.js'
 import {STAGE,clamp,forkRoad} from './route.js'
 import {lineup} from './motor.js'
+import {newCasing} from './casing.js'
 
 export const rocks=map.rocks??[]
 // Un potenciador del ramal se declara por sus metros de ramal (`m`, `alt:1`);
@@ -20,6 +21,19 @@ export function resetHazards(s){
 }
 // Un potenciador o una roca se puede usar una vez por vuelta.
 export const hazardKey=(d,i)=>Math.floor(d/STAGE)*64+i
+
+// Reparación completa al 100 %: carrocería, motor, alineación y las
+// cuatro llantas con carcasa nueva. La usan el botiquín del jugador y
+// la IA rival, para que nadie quede con una llanta reventada eterna.
+export function repairCar(s){
+  s.damage=0;s.bodyWear=0;s.alignment=0;s.engineDamage=0
+  s.tyreDamage=[0,0,0,0];s.incident=null;s.hitTimer=0
+  s.scrape=0;s.grinding=0
+  if(s.ride){
+    for(const w of s.ride.wheels)Object.assign(w,newCasing())
+    s.ride.burstMask=0
+  }
+}
 
 /** Se llama en cada paso de física, tras mover el auto. */
 export function stepHazards(s,control,dt){

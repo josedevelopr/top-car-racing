@@ -6,7 +6,7 @@ import {shellOf} from './cars/registry.js'
 import {activeMap} from './maps/registry.js'
 import {LENGTH,STAGE,clamp,curve,smooth,random,roadOf,forkRoad,mainRoad} from './route.js'
 import {steerRoute} from './branch.js'
-import {resetHazards,stepHazards} from './hazards.js'
+import {resetHazards,stepHazards,repairCar,pickups} from './hazards.js'
 
 const {abs,cos,sin,max,min,sign,sqrt}=Math
 export const difficultyNames=['Club','Pro']
@@ -263,6 +263,15 @@ function plan(s,t){
       lane=forkRoad.side*min(max(4.6,offset),mainRoad.walls(t.d,forkRoad.side)-2.4)
     }
   }
+  // Dañado y sin botiquín: apunta al carril del próximo kit de su ruta.
+  if(!t.repairCharges&&(t.damage>.3||t.ride?.burstMask)){
+    const u=((t.d%STAGE)+STAGE)%STAGE
+    for(const p of pickups){
+      if(p.kind!=='recovery'||(p.alt?1:0)!==(t.alt?1:0))continue
+      const ahead=((p.s-u)%STAGE+STAGE)%STAGE
+      if(ahead>8&&ahead<170)lane=clamp(p.l,-2.87,2.87)
+    }
+  }
   t.side=side
   t.targetSpeed=target
   t.targetLane=lane
@@ -294,6 +303,12 @@ function navigate(t,dt){
   const throttle=t.power+(1-t.power)*(1-smooth(42,104,t.d))
   input.throttle=waiting?0:clamp(.19+deficit*.364,0,throttle)
   input.brake=waiting?(u>.1 ? .44:.25):want<.4&&u<1 ? .36:clamp(-deficit*.173,0,.91)
+  // Botiquín: si lleva carga y el auto está tocado, se repara en marcha.
+  const hurt=t.damage>.35||t.engineDamage>.3||t.ride?.burstMask||
+    (t.tyreDamage||[]).some(d=>d>.5)
+  if(t.repairCharges>0&&hurt&&!t.wrecked){
+    t.repairCharges--;repairCar(t);t.repairs++
+  }
   // Nitro solo en recta y lanzado.
   const road=roadOf(t)
   input.boost=t.nitro>0&&t.boost<=0&&u>20&&abs(road.curve(t.d+30))<.004&&abs(road.curve(t.d+90))<.004?1:0

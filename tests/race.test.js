@@ -412,3 +412,17 @@ test('a finished rival still on track remains solid',()=>{
   advance(s,1.2,{throttle:1})
   assert(events.some(e=>e.kind==='impact'),'drove through the finished rival')
 })
+
+test('a damaged rival spends its repair kit and restores the car',()=>{
+  const {s}=race(0,1)
+  advance(s,3,{throttle:1})
+  const t=s.traffic[0]
+  t.damage=.7;t.engineDamage=.5;t.repairCharges=1
+  Object.assign(t.ride.wheels[1],{burst:true,pressure:0,shred:.6})
+  t.ride.burstMask=2
+  advance(s,1,{throttle:1})
+  assert.equal(t.repairCharges,0,'rival kept the kit')
+  assert.equal(t.damage,0)
+  assert.equal(t.ride.burstMask,0)
+  assert(t.ride.wheels.every(w=>!w.burst&&w.pressure===1))
+})
